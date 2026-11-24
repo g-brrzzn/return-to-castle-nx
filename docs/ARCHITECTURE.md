@@ -56,12 +56,12 @@ Each is marked with a "Return to Castle NX" comment:
 | `nx_profiler.c` | A sampling profiler on the console (`RTC_PROFILE`): pauses the main thread every few ms, records where it is, its frame phase and A/B label, into `profile.txt`; `nx/tools/profile_report.py` names it |
 | `nx_cores.c` | Core and thread use (`RTC_CORES_LOG`): a thread on each application core reads its idle time; `--wrap=threadCreate` catches every thread created and who created it |
 | `nx_draw.c` | `glDrawRangeElements` for the renderer's draws (`nx_drawRange`) |
-| `nx_gputime.c` | The GPU timeline (`nx_gpuTimeline`): timestamps the GPU writes into a buffer per frame, at the frame's start and end and at each change of the kind of surface; the `[gpu]` line |
+| `nx_gputime.c` | The GPU timeline (`nx_gpuTimeline`): timestamps the GPU writes into a buffer per frame, at the frame's start and end and at each change of the kind of surface; the `[gpu]` line; the GPU clock's rate against real time, from the frame periods (`NX_GpuClockScale`) |
 | `nx_flares.c` | Flares without waiting for the GPU: occlusion queries whose results the GPU writes into a buffer per frame (`nx_flareAsync`) |
 | `nx_textinput.c` | The Switch's software keyboard for the menus' text fields (hooked in `ui_shared.c`) |
 | `nx_gyro.c` | Gyro aiming from libnx's six-axis sensor (`nx_gyro`, off by default; axes UNVERIFIED) |
 | `nx_stats.c` | `--wrap` of `SV_Frame`, `CL_Frame`, `S_Update`, `GLimp_EndFrame`, `Cbuf_Execute`, `CL_CGameRendering`, `RE_RenderScene`, `RB_ExecuteRenderCommands`, `FS_ReadFile`, `FS_Read`: wall and CPU time per piece of a frame, GPU timer queries (whole frame and 3D scenes), percentiles, hitches, the main thread's phase |
-| `nx_sys.c` | System, memory, battery, temperature and clock (`[RTC-CLOCK]`) lines; `nx_gpuBoost`, and for tests `nx_perfConfig` and `nx_gpuClockMHz` (put back on exit); `nx_abLabel` |
+| `nx_sys.c` | System, memory, battery, temperature and clock (`[RTC-CLOCK]`) lines; the CPU boost only while loading (`nx_cpuBoost`, `--wrap` of `SV_SpawnServer` and `CL_InitCGame`); `nx_gpuBoost`, and for tests `nx_perfConfig`, `nx_gpuClockMHz` and `nx_cpuClockMHz` (put back on exit); `nx_abLabel` |
 | `nx_watchdog.c` | A thread that reports stalls and hangs (`[RTC-STALL]`) |
 | `nx_readback.c` | Whole-frame reads for screenshots in Ryubing (`nx_readbackWide`), from recomp-playbook `gl_readback_wide.c` |
 | `nx_modules.c` | The table of built-in game modules |

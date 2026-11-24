@@ -1,16 +1,13 @@
-RETURN TO CASTLE NX - SESSAO DE TESTE NO CONSOLE (kit5)
+RETURN TO CASTLE NX - SESSAO DE TESTE NO CONSOLE (kit6)
 =======================================================
 
-O kit4 mostrou que esperar a GPU antes de mandar o quadro para a tela nao
-ajuda, e que a GPU leva bem mais tempo por quadro do que o cronometro dela
-dizia (forest em 720p: ~27 ms, 30 fps). Este kit descobre por que:
-- se a GPU esta lenta por causa do clock dela (307 MHz, o padrao de um
-  homebrew no portatil) ou da memoria: testa as configuracoes de desempenho
-  do proprio sistema (GPU 384 e 460 MHz, memoria 1600 MHz) e registra os
-  clocks que o sistema realmente usou;
-- do que e feito o quadro da GPU (ceu, paredes, transparencias, neblina...);
-- resolucoes intermediarias entre 720p e 540p.
-Bem mais curto que o kit4: ~7 minutos.
+O kit5 achou o motivo dos 30 fps: a GPU ficava a 76,8 MHz o jogo inteiro.
+O port ligava, ao abrir, o "boost de CPU para carregamento" do sistema, que
+sobe a CPU mas derruba a GPU para 76,8 MHz, e nunca desligava. Com a GPU a
+460 MHz, a forest em 720p rodou a 60 fps.
+Agora o boost so fica ligado durante os carregamentos. Este kit confirma os
+clocks no jogo, compara algumas configuracoes de desempenho do sistema para
+escolher a melhor, e mede um trecho jogando. ~5 minutos.
 Basta trocar o .nro e o env.txt pelos deste kit (os paks continuam).
 
 ANTES DE COMECAR
@@ -18,29 +15,30 @@ ANTES DE COMECAR
 1. Copie o conteudo da pasta "sd" deste kit para a RAIZ do cartao SD.
 2. Console no modo PORTATIL (fora do dock), bateria acima de 30%.
 
-PARTE AUTOMATICA (~7 min, nao toque em nada)
+PARTE AUTOMATICA (~5 min, nao toque em nada)
 --------------------------------------------
 3. Abra o jogo PELO TITLE OVERRIDE (segure R ao abrir um jogo instalado).
-4. Ele carrega a forest e depois a escape1 (a cela). Em cada uma fica PARADO
-   uns 3 minutos: a imagem reinicia algumas vezes e fica um pouco mais
-   borrada por alguns segundos. E de proposito: cada trecho mede uma coisa.
-   O console pode esquentar um pouco mais que o normal em alguns trechos
-   (GPU mais rapida); no fim tudo volta ao padrao.
+4. Ele carrega a forest e depois a escape1 (a cela). Em cada uma fica parado
+   pouco mais de 1 minuto e depois anda e atira sozinho por uns 17 segundos.
+   Num trecho de 8 s por fase o jogo volta a ficar a 30 fps: e de proposito
+   (e o jeito antigo, para comparar).
 
-PARTE MANUAL (~2 min, opcional)
--------------------------------
-5. Na escape1, quando puder andar: jogue 1-2 minutos, como o jogo vem.
+PARTE MANUAL (~2-3 min, importante desta vez)
+---------------------------------------------
+5. Na escape1, quando puder andar: jogue 2-3 minutos, como o jogo vem.
+   Anote se ficou fluido (60 fps), se a mira ficou melhor, e se em algum
+   momento engasgou.
 6. Feche o jogo: HOME, depois X no jogo.
 
 O QUE ME MANDAR
 ---------------
 - sdmc:/return-to-castle/logs/return-to-castle-nx.log
 - sdmc:/return-to-castle/logs/profile.txt
-- Suas anotacoes (algo estranho na imagem, se esquentou muito).
+- Suas anotacoes (fluidez, engasgos, algo estranho na imagem, se esquentou).
 
 NAO mande os arquivos do jogo (.pk3), saves ou chaves.
 
 DEPOIS DO TESTE
 ---------------
 Para jogar normalmente, renomeie sdmc:/return-to-castle/env.txt para
-env-teste.txt.
+env-teste.txt. A correcao do boost fica no .nro: o jogo normal ja roda com ela.

@@ -30,6 +30,11 @@ GPLv3 with the additional terms in SP/COPYING.txt.
 // latency (from the CPU sending a mark to the GPU reaching it), and the time
 // per kind of surface. NX_GpuTimeText gives the averages for the [perf] line.
 //
+// The GPU's clock runs at its own rate (0.614 of real time on the console,
+// kit5): every time printed is scaled to real ms by the rate measured from the
+// frame periods (NX_GpuClockScale, "clock" on the line), and so are the [perf]
+// line's GL_TIME_ELAPSED values (nx_stats.c).
+//
 // nx_gpuTimeline 0 turns it off.
 
 #include <string.h>
@@ -76,8 +81,20 @@ typedef struct {
 	u8   region[NX_TL_MARKS];
 	u64  cpuNs[NX_TL_MARKS];     // when the CPU sent each mark (its own clock)
 	int  frame;
-	s64  cpuToGpu;               // GPU clock minus CPU clock, measured after the swap; 0 unknown
+	u64  cpuAtSwap;              // after the swap: the CPU clock, and
+	s64  gpuAtSwap;              // the GPU's (glGetInteger64v GL_TIMESTAMP); 0 unknown
 } nxTlFrame_t;
+
+// The GPU clock's rate against the CPU's, kept across GL contexts. kit5: on the
+// console the GPU's timestamps (and GL_TIME_ELAPSED) run at 0.614 of real time,
+// so a frame's 33.3 ms showed as 20.5 (span and gap) and the GPU's time looked
+// 1.6 times shorter than it was. Over many frames the GPU starts frames exactly
+// as often as the CPU does, so their frame periods give the rate.
+static struct {
+	int    frame;                // the last frame counted, its first mark on
+	u64    gpu0, cpu0;           // both clocks
+	double gpu, cpu;             // sums of frame periods, ns on each clock
+} nxTlRate = { -100 };
 
 static struct {
 	void *context;
@@ -195,6 +212,14 @@ static void NX_TlCollect( int slot )
 	if ( !t[0] || t[f->count - 1] < t[0] ) {
 		return;   // no timestamps here (the emulator gives 0)
 	}
+	if ( f->frame == nxTlRate.frame + 1 && t[0] > nxTlRate.gpu0 && f->cpuNs[0] > nxTlRate.cpu0 &&
+		 f->cpuNs[0] - nxTlRate.cpu0 < 200000000ULL ) {
+		nxTlRate.gpu += (double)( t[0] - nxTlRate.gpu0 );
+		nxTlRate.cpu += (double)( f->cpuNs[0] - nxTlRate.cpu0 );
+	}
+	nxTlRate.frame = f->frame;
+	nxTlRate.gpu0 = t[0];
+	nxTlRate.cpu0 = f->cpuNs[0];
 	nxTl.span += (double)( t[f->count - 1] - t[0] );
 	for ( k = 0; k + 1 < f->count; k++ ) {
 		if ( f->region[k] < NX_GPU_REGIONS && t[k + 1] >= t[k] ) {
@@ -206,11 +231,13 @@ static void NX_TlCollect( int slot )
 		nxTl.gaps++;
 	}
 	nxTl.lastEnd = t[f->count - 1];
-	if ( f->cpuToGpu ) {
-		// from the CPU sending the frame's first mark to the GPU reaching it
-		s64 lat = (s64)t[0] - ( (s64)f->cpuNs[0] + f->cpuToGpu );
-		if ( lat > 0 && lat < 1000000000LL ) {
-			nxTl.latency += (double)lat;
+	if ( f->gpuAtSwap > 0 && nxTlRate.cpu > 2e9 ) {
+		// From the CPU sending the frame's first mark to the GPU reaching it:
+		// how long before the swap the GPU got there, on the CPU's clock.
+		double lat = (double)( f->cpuAtSwap - f->cpuNs[0] ) -
+			( (double)f->gpuAtSwap - (double)t[0] ) * NX_GpuClockScale();
+		if ( lat > 0 && lat < 1e9 ) {
+			nxTl.latency += lat;
 			nxTl.latencies++;
 		}
 	}
@@ -231,7 +258,8 @@ void NX_GpuTimeFrameStart( void )
 	f = &nxTl.frames[nxTl.current];
 	f->count = 0;
 	f->frame = nxTl.frame;
-	f->cpuToGpu = 0;
+	f->cpuAtSwap = 0;
+	f->gpuAtSwap = 0;
 	nxTl.region = -1;
 	NX_GpuMark( NX_GPU_PRE );
 }
@@ -258,7 +286,8 @@ void NX_GpuTimeFrameEnd( void )
 		cpuNow = NX_CpuNs();
 		nxTl.getInteger64v( GL_TIMESTAMP, &gpuNow );
 		if ( gpuNow > 0 ) {
-			f->cpuToGpu = (s64)gpuNow - (s64)cpuNow;
+			f->cpuAtSwap = cpuNow;
+			f->gpuAtSwap = gpuNow;
 			nxTl.clockKnown = 1;
 		}
 	}
@@ -266,20 +295,29 @@ void NX_GpuTimeFrameEnd( void )
 	nxTl.frame++;
 }
 
+// Real time per GPU clock unit: 1 until two seconds of frames have been seen.
+float NX_GpuClockScale( void )
+{
+	return nxTlRate.cpu > 2e9 && nxTlRate.gpu > 0 ? (float)( nxTlRate.cpu / nxTlRate.gpu ) : 1.0f;
+}
+
 // Averages per frame since the last call, for the [perf] line; resets them.
+// In real ms: the GPU's times are scaled by NX_GpuClockScale ("clock").
 void NX_GpuTimeText( char *out, int size )
 {
+	double ms = NX_GpuClockScale() / 1e6;
 	int i, len;
 
 	if ( !nxTl.counted ) {
 		Com_sprintf( out, size, "gpu timeline -" );
 		return;
 	}
-	len = Com_sprintf( out, size, "gpu span %.2f gap %.2f latency %s |",
-		nxTl.span / nxTl.counted / 1e6, nxTl.gaps ? nxTl.gap / nxTl.gaps / 1e6 : 0.0,
-		nxTl.latencies ? va( "%.2f", nxTl.latency / nxTl.latencies / 1e6 ) : "?" );
+	len = Com_sprintf( out, size, "gpu span %.2f gap %.2f latency %s clock %s |",
+		nxTl.span / nxTl.counted * ms, nxTl.gaps ? nxTl.gap / nxTl.gaps * ms : 0.0,
+		nxTl.latencies ? va( "%.2f", nxTl.latency / nxTl.latencies / 1e6 ) : "?",
+		nxTlRate.cpu > 2e9 ? va( "x%.3f", NX_GpuClockScale() ) : "?" );
 	for ( i = 0; i < NX_GPU_REGIONS && len < size - 16; i++ ) {
-		len += Com_sprintf( out + len, size - len, " %s %.2f", nxRegionNames[i], nxTl.regions[i] / nxTl.counted / 1e6 );
+		len += Com_sprintf( out + len, size - len, " %s %.2f", nxRegionNames[i], nxTl.regions[i] / nxTl.counted * ms );
 	}
 	nxTl.span = nxTl.gap = nxTl.latency = 0;
 	memset( nxTl.regions, 0, sizeof( nxTl.regions ) );

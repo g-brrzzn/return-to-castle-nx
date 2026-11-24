@@ -106,6 +106,9 @@ void NX_SysLogStart( void );
 void NX_SysLogMemory( const char *why );
 void NX_SysFrame( void );
 void NX_SysExit( void );
+void NX_SysLoadBegin( const char *why );
+void NX_SysLoadEnd( const char *why );
+float NX_GpuClockScale( void );
 
 // nx_watchdog.c
 void NX_WatchdogStart( void );

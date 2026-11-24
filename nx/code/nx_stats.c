@@ -606,6 +606,7 @@ static float NX_Avg( const nxTimer_t *t )
 void NX_StatsPerfText( char *out, int size )
 {
 	float p50 = 0, p95 = 0, p99 = 0;
+	float gpuScale = NX_GpuClockScale();   // the GPU clock's units to real time (nx_gputime.c)
 	unsigned int flareProbes, flareResults, flareLate, flareMissing;
 
 	NX_FlareStats( &flareProbes, &flareResults, &flareLate, &flareMissing );
@@ -624,11 +625,11 @@ void NX_StatsPerfText( char *out, int size )
 		p50, p95, p99,
 		NX_Avg( &nxSv ), NX_TicksToMs( nxSv.max ), NX_Avg( &nxCl ), NX_TicksToMs( nxCl.max ),
 		NX_Avg( &nxSnd ), NX_Avg( &nxSwap ), NX_TicksToMs( nxSwap.max ),
-		nxGpuCount ? nxGpuTotalNs / 1e6f / nxGpuCount : 0.0f, nxGpuMaxNs / 1e6f, nxGpuCount,
+		nxGpuCount ? nxGpuTotalNs * gpuScale / 1e6f / nxGpuCount : 0.0f, nxGpuMaxNs * gpuScale / 1e6f, nxGpuCount,
 		NX_Avg( &nxFrameCpu ), NX_Avg( &nxClCpu ),
 		NX_Avg( &nxCg ), NX_Avg( &nxCgCpu ), NX_Avg( &nxFront ), NX_Avg( &nxFrontCpu ),
 		NX_Avg( &nxBack ), NX_Avg( &nxBackCpu ),
-		nxGpuCount ? nxGpuSceneNs / 1e6f / nxGpuCount : 0.0f, nxGpuSceneCount,
+		nxGpuCount ? nxGpuSceneNs * gpuScale / 1e6f / nxGpuCount : 0.0f, nxGpuSceneCount,
 		flareProbes, flareResults, flareLate, flareMissing );
 	memset( &nxCg, 0, sizeof( nxCg ) );
 	memset( &nxCgCpu, 0, sizeof( nxCgCpu ) );

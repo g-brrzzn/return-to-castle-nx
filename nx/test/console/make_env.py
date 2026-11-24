@@ -36,38 +36,40 @@ def scale(s):
 
 
 def states():
-    # P3 the usual handheld configuration (GPU 307.2 MHz, memory 1331.2), then
-    # P1 memory 1600, P4 GPU 384, P8 GPU 460.8, P7 GPU 460.8 + memory 1600;
-    # C460 the GPU clock set straight to 460.8 (in case P8 is accepted and the
-    # clock does not move); T0 the GPU timeline off (its own cost); R90, R80,
-    # R75 the resolution scaled (1152x648, 1024x576, 960x540); R75P8 960x540
-    # with GPU 460.8; P3b P3 again (the null control).
+    # N3 as shipped: the CPU boost only while loading, so in play the usual
+    # handheld configuration (CPU 1020, GPU 307.2, memory 1331.2); N2 CPU 1224
+    # with GPU 230.4 and memory 1600; N4 GPU 384; N8 GPU 460.8; K17 the CPU set
+    # straight to 1785 (the GPU at 307.2); B2 the boost left on as up to kit5
+    # (GPU 76.8: the control that should give 30 fps again); N3b N3 again.
+    # Then the script plays 17 s as shipped (more work than standing still).
     return [
-        setting("nx_perfConfig", "0x00020003"), still("P3"),
-        setting("nx_perfConfig", "0x00020001"), still("P1"),
-        setting("nx_perfConfig", "0x00020004"), still("P4"),
-        setting("nx_perfConfig", "0x92220008"), still("P8"),
-        setting("nx_perfConfig", "0x92220007"), still("P7"),
+        still("N3"),
+        setting("nx_perfConfig", "0x00020002"), still("N2"),
+        setting("nx_perfConfig", "0x00020004"), still("N4"),
+        setting("nx_perfConfig", "0x92220008"), still("N8"),
         setting("nx_perfConfig", "0"),
-        setting("nx_gpuClockMHz", "460.8"), still("C460"), setting("nx_gpuClockMHz", "0"),
-        setting("nx_gpuTimeline", "0", 1000), still("T0"), setting("nx_gpuTimeline", "1", 1000),
-        scale(0.9), still("R90"),
-        scale(0.8), still("R80"),
-        scale(0.75), still("R75"),
-        setting("nx_perfConfig", "0x92220008"), still("R75P8"), setting("nx_perfConfig", "0"),
-        scale(1), still("P3b"),
+        setting("nx_cpuClockMHz", "1785"), still("K17"), setting("nx_cpuClockMHz", "0"),
+        setting("nx_cpuBoost", "2"), still("B2"), setting("nx_cpuBoost", "1"),
+        still("N3b"),
+        "0:set nx_abLabel play", PLAY, "0:set nx_abLabel -",
     ]
 
 
-HEADER = """# Return to Castle NX -- console test session kit5 (docs/TESTING.md, LEIA-ME.txt).
-# Whether the GPU is held back by its clock or by memory, and what the GPU's
-# frame is made of. On forest and escape1, standing still, 8 s per state, by
-# nx_abLabel: the handheld performance configurations (P3 usual, P1 memory
-# 1600, P4 GPU 384, P8 GPU 460.8, P7 both), with [RTC-CLOCK] lines saying
-# what the clocks really were; C460 the GPU clock set straight; T0 the GPU
-# timeline off; R90/R80/R75 the resolution scaled; R75P8 960x540 with GPU
-# 460.8; P3b the control. The [gpu] lines: the GPU's frame by kind of surface.
-# Then the tester plays escape1 as shipped. Logs: sdmc:/return-to-castle/logs/
+# Walk, turn, fire: ~17 s of play by script.
+PLAY = "|".join([
+    "0:@hold lup 3000", "0:@hold rright 500", "0:@hold lup 3000", "0:@hold rleft 1000",
+    "0:@key zr", "500:@hold lup 3000", "0:@hold rright 500", "0:@hold lup 3000", "0:@hold ldown 2000",
+])
+
+HEADER = """# Return to Castle NX -- console test session kit6 (docs/TESTING.md, LEIA-ME.txt).
+# kit5 found the GPU at 76.8 MHz all game: the CPU boost the port asked for
+# at start (for loading) is a configuration of its own that wins over every
+# other. Now it is on only while loading. On forest and escape1, standing
+# still, 8 s per state, by nx_abLabel: N3 as shipped (CPU 1020, GPU 307.2),
+# N2 CPU 1224 / GPU 230.4 / memory 1600, N4 GPU 384, N8 GPU 460.8, K17 CPU
+# 1785 set straight, B2 the boost left on (the old way: the control), N3b N3
+# again; then 17 s of play by script. [RTC-CLOCK] says what the clocks really
+# were. Then the tester plays escape1 as shipped. Logs: sdmc:/return-to-castle/logs/
 """
 
 

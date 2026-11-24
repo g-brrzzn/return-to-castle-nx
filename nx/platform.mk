@@ -59,6 +59,7 @@ CLIENT_LDFLAGS := -specs=$(LIBNX)/switch.specs $(NX_ARCH_FLAGS) \
   -Wl,--wrap=FS_ReadFile -Wl,--wrap=FS_Read \
   -Wl,--wrap=threadCreate -Wl,--wrap=threadClose \
   -Wl,--wrap=CL_CGameRendering -Wl,--wrap=RE_RenderScene -Wl,--wrap=RB_ExecuteRenderCommands \
+  -Wl,--wrap=SV_SpawnServer -Wl,--wrap=CL_InitCGame \
   -L$(PORTLIBS)/lib -L$(LIBNX)/lib
 
 # NX_MODULE_OBJS is defined in nx/rules.mk; lazy expansion lets the client

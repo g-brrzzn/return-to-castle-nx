@@ -44,7 +44,7 @@ can be compared with itself.
 | `[RTC] ...` | Version, image base, the full command line |
 | `[RTC-LEVEL] <map> (load frame N ms)` | A map finished loading; the frame it loaded in took N ms |
 | `[perf] <t>s fps <f> frame_ms <ms> max_ms <ms> batches <n> verts <n> tris <n> map <map> ab <label> \| p50 p95 p99 \| sv avg/max cl avg/max snd swap avg/max \| gpu avg/max (n) \| cpu frame cl \| cg front back (wall/cpu) \| gpu3d \| flares` | Since the last line: frame rate, frame time percentiles, work per rendered frame (batches are the renderer's shader flushes), and where the time went, in ms: `sv` server and game logic, `cl` the client (cgame, renderer, sound, swap), `snd` sound mixing, `swap` the buffer swap (with vsync, mostly waiting for the screen), `gpu` the GPU's own time from GL timer queries (n results), `cpu` the main thread's CPU time per frame and in the client (from the kernel; the rest of the frame is waiting: GPU, vsync, locks); then the client in pieces, wall and CPU ms per frame: `cg` cgame (which includes `front`), `front` the renderer's front end (culling, sorting, building the surface list), `back` its back end (the GL calls and the swap); `gpu3d` the GPU's time in 3D scenes per frame (the rest of `gpu` is 2D: HUD, menus); `flares` probed, results used, late, unmatched (`nx_flares.c`). `ab` is `nx_abLabel` |
-| `[gpu] map <map> ab <label> \| gpu span gap latency \| pre clear sky opaque alpha fog blend post 2d` | Right after each `[perf]` line, the GPU's own clock per frame (`nx_gputime.c`), in ms: `span` from the frame's first GPU timestamp to its last, `gap` the GPU with nothing of ours to do since the previous frame, `latency` from the CPU sending the frame's first command to the GPU reaching it, then the time per kind of surface (by shader sort: sky and portals, opaque, alpha-tested, fog, blended; `post` the sun, shadows and flares after each scene's list, `2d` the HUD and menus). `nx_gpuTimeline 0` turns it off |
+| `[gpu] map <map> ab <label> \| gpu span gap latency \| pre clear sky opaque alpha fog blend post 2d` | Right after each `[perf]` line, the GPU's own clock per frame (`nx_gputime.c`), in ms: `span` from the frame's first GPU timestamp to its last, `gap` the GPU with nothing of ours to do since the previous frame, `latency` from the CPU sending the frame's first command to the GPU reaching it, `clock` the GPU clock's units to real time (every time on the line is already scaled by it; `?` for the first 2 s), then the time per kind of surface (by shader sort: sky and portals, opaque, alpha-tested, fog, blended; `post` the sun, shadows and flares after each scene's list, `2d` the HUD and menus). `nx_gpuTimeline 0` turns it off |
 | `[RTC-CLOCK] <why>: cpu .. gpu .. memory .. MHz` | The clocks the system really runs (clkrst): at start, after each `nx_perfConfig` / `nx_gpuBoost` / `nx_gpuClockMHz` change and every `RTC_SYS_LOG` s |
 | `[RTC-HITCH] <ms>: server .. client .. (sound .. swap ..)` | One frame of at least `RTC_HITCH_MS`, split by piece |
 | `[RTC-STALL] no frame for N ms ...` / `[RTC-STALL] over ...` | No frame for `RTC_HANG_SECS` while in focus, and what the main thread was doing. A long map load is one; a stall with no `over` after it is a hang |
@@ -220,17 +220,17 @@ builds the app with the label in its version and makes `release/console-kit1/`: 
 The session is generated: `python nx/test/console/make_env.py` writes `nx/test/console/env.txt` and, with the same
 steps and 2 s states, `nx/test/console-quick/env.txt`, which runs in the emulator first to check that the session
 goes through (`emu_run.ps1 -Test console-quick`). Each state is a label (`nx_abLabel`) standing still in the same
-scene, 8 s; what changes between states happens under the label `-`. The current one (kit5), about 7 minutes
-automatic and 2 optional, handheld, on `forest` and `escape1`:
+scene, 8 s; what changes between states happens under the label `-`. The current one (kit6), about 5 minutes
+automatic and 2-3 of play, handheld, on `forest` and `escape1`:
 
-1. **Performance configurations:** `P3` the usual one (GPU 307.2 MHz, memory 1331.2), `P1` memory 1600, `P4` GPU
-   384, `P8` GPU 460.8, `P7` GPU 460.8 and memory 1600 (`nx_perfConfig`), with `[RTC-CLOCK]` saying whether the
-   clocks moved; `C460` the GPU clock set straight to 460.8 (`nx_gpuClockMHz`), in case a configuration is accepted
-   and the clock stays.
-2. **`T0`:** the GPU timeline off, to see that it costs nothing on the console.
-3. **Resolution:** `R90`, `R80`, `R75` (1152x648, 1024x576, 960x540), `R75P8` 960x540 with GPU 460.8, and `P3b`
-   (`P3` again: the null control, whose difference from `P3` is the session's noise).
-4. **Manual, optional:** free play on `escape1` as shipped.
+1. **As shipped:** `N3`, the CPU boost only while loading (`nx_cpuBoost 1`), so the usual configuration in play
+   (CPU 1020 MHz, GPU 307.2, memory 1331.2), with `[RTC-CLOCK]` to confirm it.
+2. **Configurations:** `N2` CPU 1224 / GPU 230.4 / memory 1600 (`0x00020002`), `N4` GPU 384, `N8` GPU 460.8
+   (`nx_perfConfig`); `K17` the CPU set straight to 1785 (`nx_cpuClockMHz`), the GPU at 307.2.
+3. **`B2`:** the boost left on (`nx_cpuBoost 2`, as up to kit5): the control that should give 30 fps again.
+   `N3b` is `N3` again (the null control, whose difference from `N3` is the session's noise).
+4. **`play`:** 17 s of walking, turning and firing by script, as shipped.
+5. **Manual:** free play on `escape1` as shipped, with the tester's notes.
 
 Every line of the log is on: `[perf]` and `[gpu]` every second, the profile, cores and threads every 5 s, battery,
 temperatures, clocks and memory every 10 s, every hitch and stall.
@@ -304,3 +304,21 @@ The tests wait for the game (`@waitlevel`, `@cursor`, `@waitgame`) instead of pr
   no fog -18% / -13%, `r_lodbias 2` -26% / 0, no flares 0 / -8%; dynamic lights, bilinear filtering, the sun,
   `r_picmip 1` and detail textures about 0. Texture size changing nothing points away from texture bandwidth.
 - The main thread's CPU: 4-7 ms a frame, a fifth of one core at 30 fps. The CPU is not what holds it back.
+
+**kit5, 2026-11-24, handheld:** standing still, 720p. ~7 minutes.
+- **The GPU ran at 76.8 MHz the whole game** (`[RTC-CLOCK]`). The port asked for the CPU boost at start
+  (`appletSetCpuBoostMode(FastLoad)`, for loading) and never turned it off; it is a configuration of its own
+  (`0x9222000A`: CPU 1785, GPU 76.8, memory 1331.2) that wins over the others. Every `nx_perfConfig` was accepted
+  and read back, and the clocks did not move: that is why `nx_gpuBoost` never did anything (kit2).
+- With the GPU set straight to 460.8 MHz (`C460`): **forest and escape1 at 1280x720 ran at 60 fps**, the GPU at
+  3.6 and 3.0 ms on its timer (17.0 and 13.7 at 76.8 MHz). Fixed: the boost only while loading (`nx_cpuBoost`).
+- **The GPU's clock runs at 0.614 of real time:** frames 33.3 ms apart were 20.48 apart on it in every 30 fps
+  state (a frame's `span` plus `gap`), and 10.24 in the 60 fps ones. So the GL timer read 1.63 times short (kit4's
+  1.6-1.8). The `[gpu]` line and the `[perf]` line's `gpu` and `gpu3d` are now scaled to real time by the ratio
+  measured from the frame periods (`clock` on the `[gpu]` line). In real time, forest at 720p: 27.6 ms of GPU at
+  76.8 MHz, 5.8 at 460.8.
+- The GPU's frame: opaque surfaces 73-78% in forest and 60-67% in escape1, sky 7-11%, what follows the scene's
+  list (sun, shadows, flares) 6-13%, blended 5-14%; the 2D almost nothing. Resolution cuts the GPU time less than
+  the pixels: forest R90/R80/R75 -15%, -29%, -36% (pixels -19%, -36%, -44%). The timeline costs nothing (`T0`).
+- The main thread at 60 fps (CPU at 1785 MHz): 42% running, about 7 ms a frame. Without the boost the CPU runs at
+  1020 MHz in play; kit6 measures it.

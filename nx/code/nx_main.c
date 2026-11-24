@@ -145,8 +145,9 @@ void userAppInit( void )
 	NX_LogPrintf( "\n" );
 	NX_LogFlush();
 
-	// Keep the CPU at full clock while loading levels and shaders.
-	appletSetCpuBoostMode( ApmCpuBoostMode_FastLoad );
+	// The CPU at full clock while the engine starts; nx_sys.c turns it off
+	// at the main menu and on again for each load (nx_cpuBoost).
+	NX_SysLoadBegin( "start" );
 }
 
 void userAppExit( void )
