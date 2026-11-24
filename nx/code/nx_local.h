@@ -47,6 +47,12 @@ void NX_LogClose( void );
 void NX_ScreenSize( int *width, int *height );   // 1280x720 handheld, 1920x1080 docked
 void NX_AppletFrame( void );
 
+// nx_input.c
+void NX_InputDefaults( void );   // once: controller binds and analog sticks
+
+// nx_uipad.c
+void NX_UiPadFrame( int msec );   // menu cursor from the sticks
+
 // nx_crash.c
 void NX_CrashLogImageBase( void );
 

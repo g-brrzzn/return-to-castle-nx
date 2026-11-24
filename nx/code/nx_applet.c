@@ -33,6 +33,30 @@ void NX_ScreenSize( int *width, int *height )
 	}
 }
 
+// Sets r_mode -1 and the screen's size, with a vid_restart, unless they are
+// already what the renderer uses (or nx_autoResolution is 0).
+static void NX_ApplyScreenSize( const char *why )
+{
+	int w, h;
+
+	if ( !Cvar_VariableIntegerValue( "nx_autoResolution" ) ) {
+		return;
+	}
+
+	NX_ScreenSize( &w, &h );
+	if ( Cvar_VariableIntegerValue( "r_mode" ) == -1 &&
+		 Cvar_VariableIntegerValue( "r_customwidth" ) == w &&
+		 Cvar_VariableIntegerValue( "r_customheight" ) == h ) {
+		return;
+	}
+
+	NX_LogPrintf( "[RTC-APPLET] video %dx%d (%s)\n", w, h, why );
+	Cvar_Set( "r_mode", "-1" );
+	Cvar_Set( "r_customwidth", va( "%d", w ) );
+	Cvar_Set( "r_customheight", va( "%d", h ) );
+	Cbuf_AddText( "vid_restart\n" );
+}
+
 static const char *NX_FocusName( AppletFocusState state )
 {
 	switch ( state ) {
@@ -60,21 +84,17 @@ void NX_AppletFrame( void )
 		Cvar_Get( "s_muteWhenUnfocused", "1", CVAR_ARCHIVE );
 		NX_LogPrintf( "[RTC-APPLET] %s, %s\n", mode == AppletOperationMode_Console ? "docked" : "handheld",
 			NX_FocusName( focus ) );
+
+		// On the very first run the engine applies the game's hardware preset
+		// (highVidhighCPU.cfg and friends), which sets r_mode 3 (640x480).
+		// Keep its quality settings, put the Switch's resolution back.
+		NX_ApplyScreenSize( "first run preset changed the video mode" );
 	}
 
 	if ( mode != lastMode ) {
 		lastMode = mode;
 		NX_LogPrintf( "[RTC-APPLET] %s\n", mode == AppletOperationMode_Console ? "docked" : "handheld" );
-
-		if ( nx_autoResolution->integer ) {
-			int w, h;
-
-			NX_ScreenSize( &w, &h );
-			Cvar_Set( "r_mode", "-1" );
-			Cvar_Set( "r_customwidth", va( "%d", w ) );
-			Cvar_Set( "r_customheight", va( "%d", h ) );
-			Cbuf_AddText( "vid_restart\n" );
-		}
+		NX_ApplyScreenSize( "docked/handheld changed" );
 	}
 
 	if ( focus != lastFocus ) {

@@ -1,0 +1,171 @@
+/*
+===========================================================================
+Return to Castle NX - Nintendo Switch port of iortcw (single player)
+Copyright (C) 2026 Return to Castle NX contributors
+GPLv3 with the additional terms in SP/COPYING.txt.
+===========================================================================
+*/
+
+// nx_uipad.c -- playing the game's menus with a controller.
+//
+// RTCW's menus are made for a mouse: buttons react to the cursor and a click
+// (the pregame screen before every map is one big example). While a menu has
+// the input (KEYCATCH_UI):
+//   - either stick moves the menu cursor,
+//   - A clicks (mouse1), B and + go back (escape), the d-pad sends arrows.
+// nx/platform.mk links with --wrap=Com_QueueEvent, so every input event the
+// engine queues passes through here first. Outside menus nothing changes.
+// The cvar nx_uiPad (1 by default) turns this off.
+
+#include <SDL.h>
+
+#include "../../SP/code/qcommon/q_shared.h"
+#include "../../SP/code/qcommon/qcommon.h"
+#include "../../SP/code/client/keycodes.h"
+
+#include "nx_local.h"
+
+int Key_GetCatcher( void );   // client/cl_keys.c
+
+void __real_Com_QueueEvent( int time, sysEventType_t type, int value, int value2, int ptrLength, void *ptr );
+
+static cvar_t *nx_uiPad;
+static cvar_t *nx_uiCursorSpeed;
+
+// What a pad key turned into when it went down, so the key-up matches it
+// even if the menu closed in between (a stuck mouse1 would mean +attack).
+static int nxMappedDown[MAX_KEYS];
+
+// Stick directions held as keys (pad scripts send these; a stick only does
+// in digital mode). They move the cursor like a real stick at full tilt.
+static qboolean nxStickKeyHeld[MAX_KEYS];
+
+static qboolean NX_UiActive( void )
+{
+	return nx_uiPad && nx_uiPad->integer && ( Key_GetCatcher() & KEYCATCH_UI );
+}
+
+static int NX_UiKeyFor( int key )
+{
+	switch ( key ) {
+	case K_PAD0_A:          return K_MOUSE1;
+	case K_PAD0_B:          return K_ESCAPE;
+	case K_PAD0_START:      return K_ESCAPE;
+	case K_PAD0_DPAD_UP:    return K_UPARROW;
+	case K_PAD0_DPAD_DOWN:  return K_DOWNARROW;
+	case K_PAD0_DPAD_LEFT:  return K_LEFTARROW;
+	case K_PAD0_DPAD_RIGHT: return K_RIGHTARROW;
+	default:                return 0;
+	}
+}
+
+static qboolean NX_IsStickKey( int key )
+{
+	return key >= K_PAD0_LEFTSTICK_LEFT && key <= K_PAD0_RIGHTSTICK_DOWN;
+}
+
+void __wrap_Com_QueueEvent( int time, sysEventType_t type, int value, int value2, int ptrLength, void *ptr )
+{
+	if ( type == SE_KEY && value > 0 && value < MAX_KEYS ) {
+		int key = value;
+
+		if ( NX_IsStickKey( key ) ) {
+			nxStickKeyHeld[key] = value2 ? qtrue : qfalse;
+		}
+
+		if ( value2 ) {
+			int mapped = NX_UiActive() ? NX_UiKeyFor( key ) : 0;
+
+			nxMappedDown[key] = mapped;
+			Com_DPrintf( "[RTC-UIPAD] key %d down, catcher 0x%x, %s\n", key, Key_GetCatcher(),
+				mapped ? va( "menu key %d", mapped ) : "not mapped" );
+			if ( mapped ) {
+				__real_Com_QueueEvent( time, SE_KEY, mapped, qtrue, 0, NULL );
+				return;
+			}
+		} else if ( nxMappedDown[key] ) {
+			int mapped = nxMappedDown[key];
+
+			nxMappedDown[key] = 0;
+			__real_Com_QueueEvent( time, SE_KEY, mapped, qfalse, 0, NULL );
+			return;
+		}
+	}
+
+	__real_Com_QueueEvent( time, type, value, value2, ptrLength, ptr );
+}
+
+// -1..1 with a dead zone, from a real stick or held direction keys.
+static float NX_StickAxis( SDL_GameController *pad, SDL_GameControllerAxis axis, int negKey, int posKey )
+{
+	float v = 0.0f;
+
+	if ( pad ) {
+		v = SDL_GameControllerGetAxis( pad, axis ) / 32767.0f;
+		if ( fabs( v ) < 0.2f ) {
+			v = 0.0f;
+		} else {
+			v = ( v > 0 ? v - 0.2f : v + 0.2f ) / 0.8f;
+		}
+	}
+	if ( nxStickKeyHeld[negKey] ) {
+		v = -1.0f;
+	}
+	if ( nxStickKeyHeld[posKey] ) {
+		v = 1.0f;
+	}
+	return v;
+}
+
+// Called once per frame (nx_frame.c): moves the menu cursor.
+void NX_UiPadFrame( int msec )
+{
+	static SDL_GameController *pad;
+	static float carryX, carryY;
+	float x, y, speed;
+	int dx, dy;
+
+	if ( !nx_uiPad ) {
+		nx_uiPad = Cvar_Get( "nx_uiPad", "1", CVAR_ARCHIVE );
+		nx_uiCursorSpeed = Cvar_Get( "nx_uiCursorSpeed", "500", CVAR_ARCHIVE );   // menu units (640 wide) per second
+		Cvar_Get( "nx_readbackWide", "0", 0 );   // nx_readback.c
+	}
+
+	if ( !NX_UiActive() ) {
+		carryX = carryY = 0.0f;
+		return;
+	}
+
+	// SDL counts references, so this handle is independent of sdl_input.c's.
+	if ( pad && !SDL_GameControllerGetAttached( pad ) ) {
+		SDL_GameControllerClose( pad );
+		pad = NULL;
+	}
+	if ( !pad && SDL_WasInit( SDL_INIT_GAMECONTROLLER ) && SDL_NumJoysticks() > 0 && SDL_IsGameController( 0 ) ) {
+		pad = SDL_GameControllerOpen( 0 );
+	}
+
+	x = NX_StickAxis( pad, SDL_CONTROLLER_AXIS_RIGHTX, K_PAD0_RIGHTSTICK_LEFT, K_PAD0_RIGHTSTICK_RIGHT );
+	y = NX_StickAxis( pad, SDL_CONTROLLER_AXIS_RIGHTY, K_PAD0_RIGHTSTICK_UP, K_PAD0_RIGHTSTICK_DOWN );
+	if ( x == 0.0f && y == 0.0f ) {
+		x = NX_StickAxis( pad, SDL_CONTROLLER_AXIS_LEFTX, K_PAD0_LEFTSTICK_LEFT, K_PAD0_LEFTSTICK_RIGHT );
+		y = NX_StickAxis( pad, SDL_CONTROLLER_AXIS_LEFTY, K_PAD0_LEFTSTICK_UP, K_PAD0_LEFTSTICK_DOWN );
+	}
+	if ( x == 0.0f && y == 0.0f ) {
+		carryX = carryY = 0.0f;
+		return;
+	}
+
+	speed = nx_uiCursorSpeed->value * msec / 1000.0f;
+	carryX += x * fabs( x ) * speed;    // squared: fine control near the centre
+	carryY += y * fabs( y ) * speed;
+	dx = (int)carryX;
+	dy = (int)carryY;
+	carryX -= dx;
+	carryY -= dy;
+
+	if ( dx || dy ) {
+		Com_DPrintf( "[RTC-UIPAD] cursor %+d %+d\n", dx, dy );
+		Com_QueueEvent( Sys_Milliseconds(), SE_MOUSE, dx, dy, 0, NULL );
+	}
+}

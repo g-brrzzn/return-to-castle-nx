@@ -48,7 +48,8 @@ $(B)/nx/ui.o: $(Q3UIOBJ) $(NX_DIR)/module.ld.in
 NX_ENGINE_OBJS = $(B)/client/nx_main.o $(B)/client/nx_modules.o \
 	$(B)/client/nx_posix.o $(B)/client/nx_env.o $(B)/client/nx_log.o \
 	$(B)/client/nx_console.o $(B)/client/nx_frame.o $(B)/client/nx_crash.o \
-	$(B)/client/nx_error.o $(B)/client/nx_applet.o
+	$(B)/client/nx_error.o $(B)/client/nx_applet.o $(B)/client/nx_input.o \
+	$(B)/client/nx_uipad.o $(B)/client/nx_readback.o
 Q3OBJ += $(NX_ENGINE_OBJS)
 
 $(B)/$(CLIENTBIN)$(FULLBINEXT): $(NX_MODULE_OBJS) $(NX_ENGINE_OBJS)

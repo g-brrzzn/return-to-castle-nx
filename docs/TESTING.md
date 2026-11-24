@@ -70,7 +70,15 @@ fix (playbook guide 05).
 Example: `RTC_PAD_SCRIPT=3000:a,1500:ddown,500:a:200,10000:wait,0:plus`
 
 The keys go through the engine's own event queue, so the same script plays the same way in the emulator and on the
-console.
+console. Stick directions (`lup`, `rright`, ...) are bound to movement and look (`nx_input.c`), so in play they walk and
+turn; in a menu they move the menu cursor like a stick at full tilt (`nx_uipad.c`), and `a` clicks.
+
+**Menus need the cursor.** Every map opens on its pregame screen, whose forward arrow sits at about (600, 450) of
+the menu's 640x480 space; the cursor starts at (0, 0) each time the UI module loads. The tests use
+`rright:1200,1400:rdown:900,1100:a` at the default `nx_uiCursorSpeed` (500 units/s).
+
+**Single player maps:** use `spdevmap` (or `spmap`). `devmap` starts a free-for-all game, where saving and the
+single-player rules are off.
 
 ## Emulator runs
 
@@ -80,13 +88,16 @@ without its `portable/` data except `Config.json`. Homebrew needs no firmware or
 ```powershell
 powershell -File nx/test/emu_run.ps1 -Test h0
 powershell -File nx/test/emu_run.ps1 -Test smoke -GameDir "D:\Games\RTCW\Main" -Secs 240
-powershell -File nx/test/emu_run.ps1 -Test level -GameDir "D:\Games\RTCW\Main" -ExtraArgs "+devmap assault"
+powershell -File nx/test/emu_run.ps1 -Test level -GameDir "D:\Games\RTCW\Main"
 powershell -File nx/test/emu_run.ps1 -Test h0 -Docked
 ```
 
 - `-Docked` runs in TV mode (Ryubing is docked unless `--disable-docked-mode` is passed, which the script does by
   default).
 - `-ExtraArgs` is appended to the test's `RTC_ARGS`.
+- Each run with `-GameDir` starts from an empty `testhome` (fresh config, no saves) unless `-KeepHome`.
+- `screenshotJPEG` in a command script writes to `testhome/main/screenshots/`. The tests set `nx_readbackWide 1`:
+  Ryubing returns only a quarter of each row on a plain read (`nx_readback.c`).
 - With `-GameDir`, the script also sets `fs_homepath` to `sdmc:/return-to-castle/testhome`, so configs and saves stay
   on the emulated card instead of going through the junction into your game folder.
 
@@ -99,15 +110,18 @@ never a copy). Exit code 0 means the run reached its exit with no `[RTC-CRASH]` 
 | Test | Needs | Covers |
 |---|---|---|
 | `h0` | Nothing: `nx/test/h0/` holds a tiny base game written for this project | Start-up, file system, desktop GL context on Mesa, sound, controller, the built-in UI module, 20 s of menu frames, auto exit |
-| `smoke` | Your game files | 15 s of main menu, `devmap escape1`, walking by pad script, `savegame`, `loadgame` |
-| `level` | Your game files | `+devmap village1` (or `-ExtraArgs "+devmap <map>"`), god mode, walking by pad script |
-| `levels` | Your game files | Every campaign map in order, 40 s each, to catch state carried across map changes |
+| `smoke` | Your game files | 15 s of main menu, `spdevmap escape1`, the pregame screen with the controller, a screenshot, walking and firing by pad script, `savegame`, `loadgame` |
+| `level` | Your game files | `spdevmap village1` (edit the map in its `RTC_CMD_SCRIPT`), pregame with the controller, god mode, play by script, a screenshot |
+| `levels` | Your game files | Every campaign map in order, 40 s each, each one past its pregame screen and played a little, to catch state carried across map changes |
 
-The three game-data tests are written but **not run yet**: the game files are not on the development PC.
-
-### H0 results
+### Results
 
 | Date | Build | Where | Result |
 |---|---|---|---|
 | 2026-11-24 | f11077f7 + phase 1 | Ryubing 1.3.3 | Pass. GL 4.3 compatibility profile on Mesa 20.1 nouveau, 1920x1080, menu frames for 20 s, auto exit. Known: the controller is reopened once per npad slot at start; binding the IPv4 socket fails (`0.0.0.0` does not resolve in the emulator; unknown on the console) |
 | 2026-11-24 | ab089383 + fixes | Ryubing 1.3.3 | Pass, handheld (1280x720) and docked (1920x1080). Controller opened once; the UI module reloaded 3 times (two `vid_restart`), reset to its first state each time; frame limiter at `com_maxfps` (76) by sleeping. Not testable here: docking while running, HOME/sleep focus changes (UNVERIFIED) |
+| 2026-11-24 | 0027182a + input | Ryubing 1.3.3, GOG game files | `smoke` pass: main menu, `spdevmap escape1`, pregame screen with the controller cursor and A, walking and firing, `savegame` wrote `rtcsmoke.svg` (and the game's autosave), `loadgame` reloaded qagame reset to its first state. `level` pass: `village1` at 1280x720, full-width screenshot. `levels` pass: all 26 campaign maps loaded, each pregame passed with the controller, qagame and cgame loaded 26 times each, no error or crash |
+
+Heaviest maps in the `levels` run by median vertices per frame (emulator, so scene load only, **not speed**): `sfm`
+(~12.0k, peak 17.5k), `forest` (~11.9k), `boss2` (~10.8k), `xlabs` (~10.6k). Good candidates for the `level` test
+and for console measurements.

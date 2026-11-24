@@ -6,9 +6,9 @@ It is not an emulator: the engine and the game code are compiled for the Switch'
 
 **Bring your own game files.** This project contains no game data. You need your own copy of the PC game.
 
-> **Status: early development.** The engine boots to its menu in the Ryubing emulator (without game data, see
-> [docs/TESTING.md](docs/TESTING.md)). Not yet run with the real game files, and not yet on a console. See
-> [the roadmap](#roadmap).
+> **Status: early development.** In the Ryubing emulator, with the real game files, the game starts, its menus work
+> with the controller, maps load and play, and saves work ([docs/TESTING.md](docs/TESTING.md)). Not yet run on a
+> console: speed, memory and the real driver are untested.
 
 ## Requirements
 
@@ -36,6 +36,21 @@ sdmc:/
 
 Configs and saves are written under `sdmc:/return-to-castle/`.
 
+## Controls
+
+| Button | In play | In menus |
+|---|---|---|
+| Left stick | Move (click: sprint) | Menu cursor |
+| Right stick | Look (click: crouch) | Menu cursor |
+| ZR / ZL | Fire / binoculars and scopes | |
+| R / L | Next weapon / alternate fire mode | |
+| B / A | Jump / use | Back / click |
+| Y / X | Reload / kick | |
+| D-pad | Previous weapon, use item, lean left and right | Arrow keys |
+| + / - | Menu / notebook | Back |
+
+The layout is applied on the first run and saved with your config, so changes made in the game's controls menu stay.
+
 ## Roadmap
 
 - [x] Switch target in the build (devkitA64, libnx), kept apart from upstream in [`nx/`](nx)
@@ -45,10 +60,11 @@ Configs and saves are written under `sdmc:/return-to-castle/`.
 - [x] Boots to the menu in the emulator with a test base game (desktop GL on Mesa)
 - [x] Resolution follows handheld/docked; network off by default (single player needs none)
 - [x] Built-in game modules start fresh on every reload, like shared libraries
-- [ ] With the real game files in the emulator: menus, a level, a save (tests written: `smoke`, `level`, `levels`)
+- [x] With the real game files in the emulator: menus with the controller, a level, save and load
+- [x] Controller layout; menus playable with the controller (cursor on the sticks)
 - [ ] First run on a console
 - [x] Video: desktop OpenGL through Mesa (EGL), handheld 720p and docked 1080p (switching while running UNVERIFIED)
-- [ ] Input: Joy-Con and Pro Controller, gyro aiming, software keyboard for the console
+- [ ] Input: gyro aiming, software keyboard (save names, console), per-controller tuning
 - [ ] Audio through SDL
 - [ ] Suspend and resume without hanging
 - [ ] Release automation and a HOME-menu forwarder

@@ -255,6 +255,8 @@ void NX_Frame( void )
 		started = qtrue;
 		startTime = lastFlush = lastPerf = lastFrame = now;
 
+		NX_InputDefaults();
+
 		if ( nx_settings.padScript[0] ) {
 			if ( NX_ParsePadScript( nx_settings.padScript ) ) {
 				NX_LogPrintf( "[RTC-PAD] start, %d steps\n", nxNumPadSteps );
@@ -293,6 +295,7 @@ void NX_Frame( void )
 	}
 
 	NX_AppletFrame();
+	NX_UiPadFrame( msec );
 
 	if ( nxNumPadSteps ) {
 		NX_PadFrame( now );

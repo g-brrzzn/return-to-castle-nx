@@ -495,8 +495,17 @@ byte *RB_ReadPixels(int x, int y, int width, int height, size_t *offset, int *pa
 	ri.Free(source);
 #else
 	bufstart = PADP((intptr_t) buffer + *offset, packAlign);
+#ifdef __SWITCH__
+	{
+		// Return to Castle NX: whole-frame reads in Ryubing (nx/code/nx_readback.c)
+		extern qboolean NX_ReadPixelsWide( int x, int y, int width, int height, int rowBytes, byte *dst );
+		if ( !NX_ReadPixelsWide( x, y, width, height, padwidth, bufstart ) )
+			qglReadPixels(x, y, width, height, GL_RGB, GL_UNSIGNED_BYTE, bufstart);
+	}
+#else
 	qglReadPixels(x, y, width, height, GL_RGB, GL_UNSIGNED_BYTE, bufstart);
-#endif	
+#endif
+#endif
 
 	*offset = bufstart - buffer;
 	*padlen = padwidth - linelen;

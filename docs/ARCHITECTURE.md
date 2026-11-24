@@ -28,6 +28,7 @@ Each is marked with a "Return to Castle NX" comment:
 | `SP/code/sys/sys_unix.c` | No `<sys/mman.h>` on the Switch. |
 | `SP/code/qcommon/common.c` | Calls `NX_Frame()` at the end of every `Com_Frame`. |
 | `SP/code/renderer/tr_cmds.c` | Hands each frame's counters to `NX_RenderStatsFrame()` before they are cleared. |
+| `SP/code/renderer/tr_init.c` | `RB_ReadPixels` asks `NX_ReadPixelsWide()` first (whole-frame screenshots in Ryubing, when `nx_readbackWide` is 1). |
 | `SP/code/sdl/sdl_input.c` | Keeps the open controller when SDL announces another npad slot (it announces all 8 at start). |
 | `SP/code/qcommon/net_ip.c` (2) | Reads numeric IPv4 addresses directly (the resolver failed on `0.0.0.0` in Ryubing); `NET_Sleep` sleeps when there is no socket instead of returning at once. |
 | `SP/code/sdl/sdl_glimp.c` | Asks SDL for a desktop GL compatibility context: SDL's Switch driver would give OpenGL ES, which the GL1 renderer cannot use. |
@@ -41,9 +42,12 @@ Each is marked with a "Return to Castle NX" comment:
 | `nx_log.c` | The log file and `svcOutputDebugString` |
 | `nx_console.c` | The engine's system console (`CON_*`), in place of `con_tty.c`/`con_passive.c` |
 | `nx_frame.c` | Per frame: `[RTC-LEVEL]`, `[perf]`, the pad script, the command script, auto exit |
-| `nx_applet.c` | Resolution from the operation mode (1280x720 handheld, 1920x1080 docked), a `vid_restart` on docking or undocking (`nx_autoResolution`), `com_unfocused` when out of focus |
+| `nx_applet.c` | Resolution from the operation mode (1280x720 handheld, 1920x1080 docked), a `vid_restart` on docking or undocking and after the game's first-run hardware preset (which sets 640x480) (`nx_autoResolution`), `com_unfocused` when out of focus |
 | `nx_crash.c` | libnx's exception handler: registers and frame chain as ELF offsets |
 | `nx_error.c` | `--wrap=Sys_ErrorDialog`: fatal errors to the log and the system's error applet |
+| `nx_input.c` | The controller layout, applied once (`nx_inputDefaults`) and saved with the player's config |
+| `nx_uipad.c` | `--wrap=Com_QueueEvent`: in menus, A clicks, B/+ go back, the d-pad sends arrows, a stick moves the menu cursor (`nx_uiPad`, `nx_uiCursorSpeed`) |
+| `nx_readback.c` | Whole-frame reads for screenshots in Ryubing (`nx_readbackWide`), from recomp-playbook `gl_readback_wide.c` |
 | `nx_modules.c` | The table of built-in game modules |
 | `nx_posix.c`, `nx_compat.h` | POSIX and socket gaps in libnx |
 

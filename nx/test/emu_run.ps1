@@ -14,6 +14,7 @@ time limit passes, and prints the game's log lines.
   -Secs     time limit for the whole run
   -Docked   run in docked (TV) mode instead of handheld
   -ExtraArgs  appended to the test's RTC_ARGS, e.g. "+devmap assault"
+  -KeepHome   keep the previous run's config and saves (with -GameDir)
 
 Exit code: 0 when the game reached [RTC-EXIT] with no [RTC-CRASH]/[RTC-ERROR],
 1 otherwise. The emulator proves "nothing broke", never speed.
@@ -24,7 +25,8 @@ param(
     [string]$GameDir = "",
     [int]$Secs = 90,
     [switch]$Docked,
-    [string]$ExtraArgs = ""
+    [string]$ExtraArgs = "",
+    [switch]$KeepHome
 )
 
 $ErrorActionPreference = "Stop"
@@ -60,7 +62,10 @@ if ($GameDir) {
     }
     New-Item -ItemType Junction -Path $main -Target (Resolve-Path $GameDir) | Out-Null
     # The engine writes configs and saves to fs_homepath. Keep them on the
-    # emulated card, never through the junction into your own game folder.
+    # emulated card, never through the junction into your own game folder,
+    # and start each run from a fresh config unless -KeepHome.
+    $testHome = Join-Path $data "testhome"
+    if ((Test-Path $testHome) -and -not $KeepHome) { Remove-Item $testHome -Recurse -Force }
     $ExtraArgs = "+set fs_homepath sdmc:/return-to-castle/testhome $ExtraArgs"
 }
 
