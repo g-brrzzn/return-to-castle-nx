@@ -1,0 +1,14 @@
+# Return to Castle NX: LF in the repository and in the working tree, on every
+# OS, so shell scripts and Makefiles work inside Linux containers too.
+* text=auto eol=lf
+
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+*.ps1  text eol=crlf
+
+*.png  binary
+*.jpg  binary
+*.tga  binary
+*.pk3  binary
+*.nro  binary
+*.elf  binary

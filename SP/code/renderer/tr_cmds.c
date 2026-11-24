@@ -34,6 +34,13 @@ R_PerformanceCounters
 =====================
 */
 void R_PerformanceCounters( void ) {
+#ifdef __SWITCH__
+	{
+		// Return to Castle NX: per-frame work for the [perf] log line (nx/code/nx_frame.c)
+		extern void NX_RenderStatsFrame( int batches, int verts, int tris );
+		NX_RenderStatsFrame( backEnd.pc.c_shaders, backEnd.pc.c_vertexes, backEnd.pc.c_indexes / 3 );
+	}
+#endif
 	if ( !r_speeds->integer ) {
 		// clear the counters even if we aren't printing
 		memset( &tr.pc, 0, sizeof( tr.pc ) );

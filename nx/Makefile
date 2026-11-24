@@ -57,6 +57,9 @@ $(OUT_DIR)/$(TARGET).nro: elf
 	@mkdir -p $(OUT_DIR)
 	$(TOOLS)/nacptool --create "$(APP_TITLE)" "$(APP_AUTHOR)" "$(APP_VERSION)" $(OUT_DIR)/$(TARGET).nacp
 	$(TOOLS)/elf2nro $(ELF) $@ --nacp=$(OUT_DIR)/$(TARGET).nacp $(NRO_ICON)
+	@# Keep the ELF of every build: crash offsets in logs are read against it
+	@# (aarch64-none-elf-addr2line -f -C -i -e release/return-to-castle-nx.elf 0x...).
+	cp $(ELF) $(OUT_DIR)/$(TARGET).elf
 	@echo "Built $@"
 
 clean:

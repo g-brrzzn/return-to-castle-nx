@@ -1,0 +1,52 @@
+/*
+===========================================================================
+Return to Castle NX - Nintendo Switch port of iortcw (single player)
+Copyright (C) 2026 Return to Castle NX contributors
+GPLv3 with the additional terms in SP/COPYING.txt.
+===========================================================================
+*/
+
+// nx_local.h -- the port's own runtime: settings, log, per-frame hooks.
+//
+// This header must not include engine headers: nx_main.c and nx_crash.c
+// run before or outside the engine and only see libnx.
+
+#ifndef NX_LOCAL_H
+#define NX_LOCAL_H
+
+#include <stddef.h>
+
+#define NX_MAX_ARGS 64
+
+// Settings from sdmc:/return-to-castle/env.txt (see docs/TESTING.md).
+typedef struct {
+	int  log;                 // RTC_LOG: 0 off, 1 on (default)
+	char logFile[256];        // RTC_LOG_FILE, "{nro}" replaced by the NRO's name
+	int  debugOut;            // RTC_DEBUG_OUT: mirror the log to svcOutputDebugString (default 1)
+	int  errorDialog;         // RTC_ERROR_DIALOG: show fatal errors in the system applet (default 1)
+	int  autoExitSecs;        // RTC_AUTO_EXIT_SECS: quit after N seconds, 0 off
+	int  perfSecs;            // RTC_PERF_LOG: a [perf] line every N seconds, 0 off
+	char padScript[4096];     // RTC_PAD_SCRIPT: "<ms>:<key>[+<key>][:<hold_ms>],..."
+	char args[1024];          // RTC_ARGS: extra command line, e.g. "+devmap escape1 +set timescale 4"
+} nxSettings_t;
+
+extern nxSettings_t nx_settings;
+
+// nx_env.c
+void NX_LoadSettings( const char *nroPath );
+
+// nx_log.c: the log file and the debug output; safe before the engine starts.
+void NX_LogOpen( void );
+void NX_LogWrite( const char *text );
+void NX_LogPrintf( const char *fmt, ... ) __attribute__(( format( printf, 1, 2 ) ));
+void NX_LogFlush( void );
+void NX_LogClose( void );
+
+// nx_crash.c
+void NX_CrashLogImageBase( void );
+
+// Called by the engine (hooks marked "Return to Castle NX" in SP/).
+void NX_Frame( void );                                          // end of Com_Frame
+void NX_RenderStatsFrame( int batches, int verts, int tris );   // R_PerformanceCounters
+
+#endif

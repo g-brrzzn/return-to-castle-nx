@@ -2894,6 +2894,14 @@ void Com_Frame( void ) {
 
 	Com_ReadFromPipe( );
 
+#ifdef __SWITCH__
+	{
+		// Return to Castle NX: markers, perf report, pad script (nx/code/nx_frame.c)
+		extern void NX_Frame( void );
+		NX_Frame();
+	}
+#endif
+
 	com_frameNumber++;
 }
 

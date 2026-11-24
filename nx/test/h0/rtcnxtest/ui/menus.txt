@@ -1,0 +1,5 @@
+// Return to Castle NX: H0 boot test. A minimal menu written for this
+// project (no id Software files), so the UI module reaches its first frame.
+{
+	loadMenu { "ui/main.menu" }
+}

@@ -6,8 +6,9 @@ It is not an emulator: the engine and the game code are compiled for the Switch'
 
 **Bring your own game files.** This project contains no game data. You need your own copy of the PC game.
 
-> **Status: early development.** The whole game builds into a `.nro`, but it has not been tested on a console yet.
-> See [the roadmap](#roadmap).
+> **Status: early development.** The engine boots to its menu in the Ryubing emulator (without game data, see
+> [docs/TESTING.md](docs/TESTING.md)). Not yet run with the real game files, and not yet on a console. See
+> [the roadmap](#roadmap).
 
 ## Requirements
 
@@ -40,8 +41,10 @@ Configs and saves are written under `sdmc:/return-to-castle/`.
 - [x] Switch target in the build (devkitA64, libnx), kept apart from upstream in [`nx/`](nx)
 - [x] qagame, cgame and ui linked into the executable (the Switch has no `dlopen`)
 - [x] The engine links into a `.nro` (system layer gaps filled in `nx/`)
-- [ ] First boot on a console: menus, a level, a save
-- [ ] Crash log on the SD card
+- [x] Log on the SD card and in the emulator's log, crash handler, test settings (`env.txt`)
+- [x] Boots to the menu in the emulator with a test base game (desktop GL on Mesa)
+- [ ] With the real game files in the emulator: menus, a level, a save
+- [ ] First run on a console
 - [ ] Video: OpenGL through Mesa (EGL), handheld 720p and docked 1080p
 - [ ] Input: Joy-Con and Pro Controller, gyro aiming, software keyboard for the console
 - [ ] Audio through SDL
@@ -52,6 +55,7 @@ Configs and saves are written under `sdmc:/return-to-castle/`.
 ## Building
 
 See [docs/BUILDING.md](docs/BUILDING.md). How the port is put together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Testing, the settings file and the log: [docs/TESTING.md](docs/TESTING.md).
 
 ## Licence and credits
 

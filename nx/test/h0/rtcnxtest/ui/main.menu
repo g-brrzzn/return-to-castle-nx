@@ -1,0 +1,25 @@
+// Return to Castle NX: H0 boot test menu.
+{
+	menuDef {
+		name "main"
+		fullScreen 1
+		rect 0 0 640 480
+		visible 1
+		style 1
+		backcolor 0.1 0.15 0.3 1
+
+		itemDef {
+			name "h0text"
+			text "Return to Castle NX - H0 boot test"
+			rect 120 220 400 40
+			textscale 0.4
+			textalign 1
+			textalignx 200
+			textaligny 30
+			forecolor 1 1 1 1
+			style 0
+			visible 1
+			decoration
+		}
+	}
+}

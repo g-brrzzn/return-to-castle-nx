@@ -26,6 +26,25 @@ Each is marked with a "Return to Castle NX" comment:
 | `SP/code/qcommon/vm.c` | `VM_Create` asks for a built-in module first; `VM_Free` does not unload it. |
 | `SP/code/qcommon/net_ip.c` | No `<ifaddrs.h>` on the Switch (the engine's portable fallback finds the local address). |
 | `SP/code/sys/sys_unix.c` | No `<sys/mman.h>` on the Switch. |
+| `SP/code/qcommon/common.c` | Calls `NX_Frame()` at the end of every `Com_Frame`. |
+| `SP/code/renderer/tr_cmds.c` | Hands each frame's counters to `NX_RenderStatsFrame()` before they are cleared. |
+| `SP/code/sdl/sdl_glimp.c` | Asks SDL for a desktop GL compatibility context: SDL's Switch driver would give OpenGL ES, which the GL1 renderer cannot use. |
+
+## The port's runtime (`nx/code/`)
+
+| File | Does |
+|---|---|
+| `nx_main.c` | `userAppInit`/`userAppExit`: nxlink, SD paths, settings, the log, the command line (defaults, then `RTC_ARGS`, then the loader's arguments) |
+| `nx_env.c` | Reads `sdmc:/return-to-castle/env.txt` |
+| `nx_log.c` | The log file and `svcOutputDebugString` |
+| `nx_console.c` | The engine's system console (`CON_*`), in place of `con_tty.c`/`con_passive.c` |
+| `nx_frame.c` | Per frame: `[RTC-LEVEL]`, `[perf]`, the pad script, auto exit |
+| `nx_crash.c` | libnx's exception handler: registers and frame chain as ELF offsets |
+| `nx_error.c` | `--wrap=Sys_ErrorDialog`: fatal errors to the log and the system's error applet |
+| `nx_modules.c` | The table of built-in game modules |
+| `nx_posix.c`, `nx_compat.h` | POSIX and socket gaps in libnx |
+
+What each setting and log line means, and how to test: [TESTING.md](TESTING.md).
 
 ## Filling the gaps without editing upstream
 

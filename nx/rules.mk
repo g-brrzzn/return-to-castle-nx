@@ -40,13 +40,20 @@ $(B)/nx/ui.o: $(Q3UIOBJ)
 # recipe expands $(Q3OBJ) when it runs, so appending here is enough for the
 # command line; the extra prerequisite line makes sure they get built.
 NX_ENGINE_OBJS = $(B)/client/nx_main.o $(B)/client/nx_modules.o \
-	$(B)/client/nx_posix.o
+	$(B)/client/nx_posix.o $(B)/client/nx_env.o $(B)/client/nx_log.o \
+	$(B)/client/nx_console.o $(B)/client/nx_frame.o $(B)/client/nx_crash.o \
+	$(B)/client/nx_error.o
 Q3OBJ += $(NX_ENGINE_OBJS)
 
 $(B)/$(CLIENTBIN)$(FULLBINEXT): $(NX_MODULE_OBJS) $(NX_ENGINE_OBJS)
 
 $(B)/client/nx_%.o: $(NX_DIR)/code/nx_%.c
 	$(DO_CC)
+
+# Header dependencies of the nx objects (the upstream list only covers its own).
+ifneq ($(B),)
+-include $(NX_ENGINE_OBJS:%.o=%.d)
+endif
 
 # Builds only the three pre-linked game modules. They need no SDL, so this
 # target works before the client's dependencies are installed.

@@ -1,0 +1,4 @@
+// Return to Castle NX: H0 boot test. The in-game menu set, same minimal menu.
+{
+	loadMenu { "ui/main.menu" }
+}

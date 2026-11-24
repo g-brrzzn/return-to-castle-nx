@@ -682,6 +682,15 @@ static int GLimp_SetMode(int mode, qboolean fullscreen, qboolean noborder, qbool
 			SDL_GL_SetAttribute( SDL_GL_ACCELERATED_VISUAL, 1 );
 #endif
 
+#ifdef __SWITCH__
+		// Return to Castle NX: SDL's Switch driver defaults to OpenGL ES, but
+		// Mesa also offers desktop GL through EGL. Ask for it before the window
+		// exists, since that is when SDL picks the EGL config.
+		SDL_GL_SetAttribute( SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY );
+		SDL_GL_SetAttribute( SDL_GL_CONTEXT_MAJOR_VERSION, 2 );
+		SDL_GL_SetAttribute( SDL_GL_CONTEXT_MINOR_VERSION, 1 );
+#endif
+
 		if( ( SDL_window = SDL_CreateWindow( CLIENT_WINDOW_TITLE, x, y,
 				glConfig.vidWidth, glConfig.vidHeight, flags ) ) == NULL )
 		{

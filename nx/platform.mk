@@ -28,7 +28,11 @@ NX_ARCH_FLAGS := -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
 # ARCH_STRING is escaped three times, like the upstream Linux block: the
 # release target passes CFLAGS through one more shell.
 # IOAPI_NO_64: newlib's off_t is already 64-bit, there is no fopen64.
+# -fno-omit-frame-pointer: nx_crash.c walks the x29 chain for crash stacks.
+NX_VERSION ?= $(shell git -C $(NX_DIR) describe --always --dirty 2>/dev/null || echo dev)
+
 BASE_CFLAGS := $(NX_ARCH_FLAGS) -D__SWITCH__ -DNX_STATIC_MODULES \
+  -fno-omit-frame-pointer -DNX_VERSION=\\\"$(NX_VERSION)\\\" \
   -DARCH_STRING=\\\"aarch64\\\" -DNO_VM_COMPILED -DIOAPI_NO_64 \
   -ffunction-sections -fno-strict-aliasing -Wall \
   -I$(NX_DIR)/code -I$(PORTLIBS)/include -I$(LIBNX)/include \
@@ -50,6 +54,7 @@ CLIENT_CFLAGS += $(SDL_CFLAGS)
 
 CLIENT_LDFLAGS := -specs=$(LIBNX)/switch.specs $(NX_ARCH_FLAGS) \
   -Wl,-Map,$(B)/$(CLIENTBIN).map -Wl,--gc-sections \
+  -Wl,--wrap=Sys_ErrorDialog \
   -L$(PORTLIBS)/lib -L$(LIBNX)/lib
 
 # NX_MODULE_OBJS is defined in nx/rules.mk; lazy expansion lets the client

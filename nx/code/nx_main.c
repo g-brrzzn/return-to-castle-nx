@@ -20,11 +20,17 @@ the Free Software Foundation, with the additional terms in SP/COPYING.txt.
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 #include <sys/stat.h>
 #include <switch.h>
 
+#include "nx_local.h"
 #include "nx_paths.h"
+
+#ifndef NX_VERSION
+#define NX_VERSION "dev"
+#endif
 
 static int nxlinkSocket = -1;
 
@@ -34,31 +40,37 @@ extern int    __system_argc;
 extern char **__system_argv;
 
 // Settings the Switch needs on every start, passed to the engine as if they
-// were on the command line. Anything the user passes (nxlink -- args) comes
-// after them and wins.
+// were on the command line. RTC_ARGS from env.txt and anything passed with
+// nxlink come after them and win.
 static char *nxDefaultArgs[] = {
+	// The engine would take the .nro's folder (sdmc:/switch) as its base path.
+	"+set", "fs_basepath", NX_DATA_DIR,
+	"+set", "fs_homepath", NX_DATA_DIR,
 	"+set", "r_mode", "-2",          // the screen's own size: 720p handheld, 1080p docked
 	"+set", "r_fullscreen", "1",
 	"+set", "in_joystick", "1",
 	"+set", "net_enabled", "1",      // IPv4 only: the Switch has no IPv6
 };
 
-static char *nxArgv[64];
+static char *nxArgv[NX_MAX_ARGS + 1];
 
-static void NX_InjectDefaultArgs( void )
+static void NX_BuildArgs( void )
 {
 	int i, n = 0;
-	int numDefaults = sizeof( nxDefaultArgs ) / sizeof( nxDefaultArgs[0] );
+	char *tok, *save = NULL;
 
-	if ( __system_argc < 1 || __system_argc + numDefaults >= 64 ) {
-		return;
-	}
-
-	nxArgv[n++] = __system_argv[0];
-	for ( i = 0; i < numDefaults; i++ ) {
+	// Started without the Homebrew Menu's loader (an emulator opening the
+	// .nro directly, some forwarders) there is no argv at all.
+	nxArgv[n++] = ( __system_argc > 0 && __system_argv[0] ) ? __system_argv[0] : NX_DEFAULT_NRO;
+	for ( i = 0; i < (int)( sizeof( nxDefaultArgs ) / sizeof( nxDefaultArgs[0] ) ) && n < NX_MAX_ARGS; i++ ) {
 		nxArgv[n++] = nxDefaultArgs[i];
 	}
-	for ( i = 1; i < __system_argc; i++ ) {
+	// RTC_ARGS lives in nx_settings for the whole run, so tokens can point into it.
+	for ( tok = strtok_r( nx_settings.args, " \t", &save ); tok && n < NX_MAX_ARGS;
+		  tok = strtok_r( NULL, " \t", &save ) ) {
+		nxArgv[n++] = tok;
+	}
+	for ( i = 1; i < __system_argc && n < NX_MAX_ARGS; i++ ) {
 		nxArgv[n++] = __system_argv[i];
 	}
 	nxArgv[n] = NULL;
@@ -69,7 +81,7 @@ static void NX_InjectDefaultArgs( void )
 
 void userAppInit( void )
 {
-	NX_InjectDefaultArgs();
+	int i;
 
 	socketInitializeDefault();
 
@@ -82,6 +94,19 @@ void userAppInit( void )
 	chdir( NX_DATA_DIR );
 	setenv( "HOME", NX_DATA_DIR, 1 );
 
+	NX_LoadSettings( __system_argc > 0 && __system_argv[0] ? __system_argv[0] : NX_DEFAULT_NRO );
+	NX_LogOpen();
+	NX_LogPrintf( "[RTC] Return to Castle NX %s (%s %s)\n", NX_VERSION, __DATE__, __TIME__ );
+	NX_CrashLogImageBase();
+
+	NX_BuildArgs();
+	NX_LogPrintf( "[RTC] command line:" );
+	for ( i = 1; i < __system_argc; i++ ) {
+		NX_LogPrintf( " %s", __system_argv[i] );
+	}
+	NX_LogPrintf( "\n" );
+	NX_LogFlush();
+
 	// Keep the CPU at full clock while loading levels and shaders.
 	appletSetCpuBoostMode( ApmCpuBoostMode_FastLoad );
 }
@@ -89,6 +114,9 @@ void userAppInit( void )
 void userAppExit( void )
 {
 	appletSetCpuBoostMode( ApmCpuBoostMode_Normal );
+
+	NX_LogPrintf( "[RTC-EXIT] exit\n" );
+	NX_LogClose();
 
 	if ( nxlinkSocket >= 0 ) {
 		close( nxlinkSocket );
