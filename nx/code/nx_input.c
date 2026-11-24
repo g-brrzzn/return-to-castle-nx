@@ -19,7 +19,8 @@ GPLv3 with the additional terms in SP/COPYING.txt.
 
 #include "nx_local.h"
 
-#define NX_INPUT_DEFAULTS_VERSION 1
+// 2: look speed and menu cursor much slower (console test kit1: far too fast).
+#define NX_INPUT_DEFAULTS_VERSION 2
 
 static const char *nxDefaultBinds[][2] = {
 	// Triggers and shoulders
@@ -68,7 +69,14 @@ void NX_InputDefaults( void )
 	}
 
 	// Sticks as axes: left moves, right looks (the binds above, j_*_axis).
+	// The look speed at full tilt is j_yaw * 32767 degrees a second: the
+	// engine's 0.022 is ~720/s. ~200/s across and ~140/s up and down, with the
+	// response curve in nx_uipad.c (nx_stickCurve) for fine aim near the centre.
 	Cbuf_AddText( "seta in_joystickUseAnalog 1\n" );
+	Cbuf_AddText( "seta j_yaw -0.006\n" );
+	Cbuf_AddText( "seta j_pitch 0.0042\n" );
+	Cbuf_AddText( "seta nx_stickCurve 2\n" );
+	Cbuf_AddText( "seta nx_uiCursorSpeed 250\n" );
 	Cbuf_AddText( "in_restart\n" );
 
 	Cvar_Set( "nx_inputDefaults", va( "%d", NX_INPUT_DEFAULTS_VERSION ) );

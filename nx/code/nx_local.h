@@ -64,6 +64,7 @@ void NX_GyroFrame( int msec );   // gyro aiming (nx_gyro)
 // nx_stats.c
 void NX_StatsFrame( float frameMs, const char *map );
 void NX_StatsPerfText( char *out, int size );
+void NX_StatsFsText( char *out, int size );
 
 // nx_sys.c
 void NX_SysLogStart( void );

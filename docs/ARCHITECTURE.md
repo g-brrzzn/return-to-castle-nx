@@ -30,6 +30,7 @@ Each is marked with a "Return to Castle NX" comment:
 | `SP/code/renderer/tr_cmds.c` | Hands each frame's counters to `NX_RenderStatsFrame()` before they are cleared. |
 | `SP/code/renderer/tr_init.c` | `RB_ReadPixels` asks `NX_ReadPixelsWide()` first (whole-frame screenshots in Ryubing, when `nx_readbackWide` is 1). |
 | `SP/code/ui/ui_shared.c` | Clicking a text field opens the software keyboard (`NX_TextInput`) instead of waiting for a physical one. |
+| `SP/code/sdl/sdl_input.c` (2) | No `SDL_StartTextInput` on the Switch: SDL shows the system keyboard for it. |
 | `SP/code/sdl/sdl_input.c` | Keeps the open controller when SDL announces another npad slot (it announces all 8 at start). |
 | `SP/code/qcommon/net_ip.c` (2) | Reads numeric IPv4 addresses directly (the resolver failed on `0.0.0.0` in Ryubing); `NET_Sleep` sleeps when there is no socket instead of returning at once. |
 | `SP/code/sdl/sdl_glimp.c` | Asks SDL for a desktop GL compatibility context: SDL's Switch driver would give OpenGL ES, which the GL1 renderer cannot use. |
@@ -38,7 +39,7 @@ Each is marked with a "Return to Castle NX" comment:
 
 | File | Does |
 |---|---|
-| `nx_main.c` | `userAppInit`/`userAppExit`: nxlink, SD paths, settings, the log, the command line (defaults, then `RTC_ARGS`, then the loader's arguments) |
+| `nx_main.c` | `SDL_GAMECONTROLLERCONFIG` by button label (SDL's own Switch entry is by position: its A is the B button); `userAppInit`/`userAppExit`: nxlink, SD paths, settings, the log, the command line (defaults, then `RTC_ARGS`, then the loader's arguments) |
 | `nx_env.c` | Reads `sdmc:/return-to-castle/env.txt` |
 | `nx_log.c` | The log file and `svcOutputDebugString` |
 | `nx_console.c` | The engine's system console (`CON_*`), in place of `con_tty.c`/`con_passive.c` |

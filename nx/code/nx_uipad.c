@@ -79,8 +79,31 @@ static qboolean NX_IsStickKey( int key )
 	return key >= K_PAD0_LEFTSTICK_LEFT && key <= K_PAD0_RIGHTSTICK_DOWN;
 }
 
+// Look axes through a power curve (nx_stickCurve, 2 by default): half tilt
+// turns at a quarter of the speed, for fine aim; full tilt is unchanged.
+static int NX_StickCurve( int axis, int v )
+{
+	static cvar_t *curve, *yawAxis, *pitchAxis;
+	float f;
+
+	if ( !curve ) {
+		curve = Cvar_Get( "nx_stickCurve", "2", CVAR_ARCHIVE );
+		yawAxis = Cvar_Get( "j_yaw_axis", "2", CVAR_ARCHIVE );
+		pitchAxis = Cvar_Get( "j_pitch_axis", "3", CVAR_ARCHIVE );
+	}
+	if ( curve->value <= 1.0f || ( axis != yawAxis->integer && axis != pitchAxis->integer ) ) {
+		return v;
+	}
+	f = powf( fabs( v ) / 32767.0f, curve->value ) * 32767.0f;
+	return v < 0 ? -(int)f : (int)f;
+}
+
 void __wrap_Com_QueueEvent( int time, sysEventType_t type, int value, int value2, int ptrLength, void *ptr )
 {
+	if ( type == SE_JOYSTICK_AXIS ) {
+		value2 = NX_StickCurve( value, value2 );
+	}
+
 	if ( type == SE_KEY && value > 0 && value < MAX_KEYS ) {
 		int key = value;
 
@@ -161,7 +184,7 @@ void NX_UiPadFrame( int msec )
 
 	if ( !nx_uiPad ) {
 		nx_uiPad = Cvar_Get( "nx_uiPad", "1", CVAR_ARCHIVE );
-		nx_uiCursorSpeed = Cvar_Get( "nx_uiCursorSpeed", "500", CVAR_ARCHIVE );   // menu units (640 wide) per second
+		nx_uiCursorSpeed = Cvar_Get( "nx_uiCursorSpeed", "250", CVAR_ARCHIVE );   // menu units (640 wide) per second
 		Cvar_Get( "nx_readbackWide", "0", 0 );   // nx_readback.c
 	}
 
@@ -177,6 +200,15 @@ void NX_UiPadFrame( int msec )
 	}
 	if ( !pad && SDL_WasInit( SDL_INIT_GAMECONTROLLER ) && SDL_NumJoysticks() > 0 && SDL_IsGameController( 0 ) ) {
 		pad = SDL_GameControllerOpen( 0 );
+		if ( pad ) {
+			static qboolean logged;
+			if ( !logged ) {
+				char *mapping = SDL_GameControllerMapping( pad );
+				logged = qtrue;
+				NX_LogPrintf( "[RTC] controller mapping: %s\n", mapping ? mapping : "(none)" );
+				SDL_free( mapping );
+			}
+		}
 	}
 
 	x = NX_StickAxis( pad, SDL_CONTROLLER_AXIS_RIGHTX, K_PAD0_RIGHTSTICK_LEFT, K_PAD0_RIGHTSTICK_RIGHT );

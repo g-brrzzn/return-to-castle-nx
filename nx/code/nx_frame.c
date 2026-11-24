@@ -256,8 +256,11 @@ static qboolean NX_CmdAction( const char *step, int now )
 	if ( !Q_stricmp( name, "waitlevel" ) ) {
 		int timeout = a1[0] ? atoi( a1 ) * 1000 : 180000;
 		if ( nxLevelCount > nxCmdLevelAtCommand && ( Key_GetCatcher() & KEYCATCH_UI ) ) {
-			NX_LogPrintf( "[RTC-LOAD] %s: %d ms from the command to its pregame screen\n",
-				Cvar_VariableString( "mapname" ), now - nxCmdCommandTime );
+			char fs[128];
+
+			NX_StatsFsText( fs, sizeof( fs ) );
+			NX_LogPrintf( "[RTC-LOAD] %s: %d ms from the command to its pregame screen; %s\n",
+				Cvar_VariableString( "mapname" ), now - nxCmdCommandTime, fs );
 			return qtrue;
 		}
 		if ( elapsed >= timeout ) {
@@ -371,6 +374,10 @@ static void NX_CmdFrame( int now )
 		if ( cmd[0] != '@' ) {
 			Cbuf_AddText( cmd );
 			Cbuf_AddText( "\n" );
+			if ( !Q_stricmpn( cmd, "spmap", 5 ) || !Q_stricmpn( cmd, "spdevmap", 8 ) || !Q_stricmpn( cmd, "loadgame", 8 ) ) {
+				char fs[128];
+				NX_StatsFsText( fs, sizeof( fs ) );   // start the load's count from zero
+			}
 			nxCmdLevelAtCommand = nxLevelCount;
 			nxCmdCommandTime = now;
 		} else {

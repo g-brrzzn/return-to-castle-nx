@@ -126,6 +126,11 @@ void userAppInit( void )
 	}
 	NX_LogPrintf( "[RTC] Mesa shader disk cache %s\n", nx_settings.mesaCache ? "on, " NX_DATA_DIR "/cache" : "off" );
 
+	// SDL's built-in mapping for the Switch reports buttons by position, like an
+	// Xbox pad: its "A" is the bottom button, which says B on a Switch. Map by
+	// the labels instead, so A confirms and B goes back as on every Switch game.
+	setenv( "SDL_GAMECONTROLLERCONFIG", NX_SDL_PAD_MAPPING, 1 );
+
 	NX_SysLogStart();
 	NX_SysLogMemory( "start" );
 	NX_WatchdogStart();

@@ -168,9 +168,11 @@ builds the app with the label in its version and makes `release/console-kit1/`: 
 
 The session (`nx/test/console/env.txt`), about 15 minutes:
 
-1. **Automatic, ~10 min, handheld:** main menu; `sfm` and `forest` with three states each, `A` (`nx_gpuBoost 0`),
-   `B` (`nx_gpuBoost 1`) and `A2` (off again: the null control, whose difference from `A` is the session's noise);
-   `boss2` and `xlabs`; a `vid_restart`; then `escape1`. A `[perf]` line every second, battery, temperatures and memory
+1. **Automatic, ~12 min, handheld:** main menu; on `sfm` and `forest`, standing still (the same scene in every
+   state), `A` (as shipped), `B` (`nx_gpuBoost 1`) and `A2` (A again: the null control, whose difference from `A` is
+   the session's noise); on `forest` also `V`, `VB`, `V2` with vsync off (`r_swapInterval 0` and a `vid_restart`),
+   which show each frame's real time instead of the 16.7/33.3 ms steps of vsync; some play on each map; `boss2` and
+   `xlabs`; then `escape1`. `[RTC-LOAD]` gives each load's time and how much was read from the card. A `[perf]` line every second, battery, temperatures and memory
    every 10 s, every hitch and stall, memory at each map.
 2. **Manual, ~5 min, each step after a mark:** saving through the menu with the software keyboard; still, yaw and
    pitch movements with `nx_gyroLog 1` (to work out the gyro's axes); HOME and back; sleep and wake; dock and undock;
@@ -179,3 +181,19 @@ The session (`nx/test/console/env.txt`), about 15 minutes:
 
 Compare states only by their `ab` label within one session; compare frame times only between similar loads
 (`batches`, `verts`).
+
+### Console results
+
+**kit1, 2026-11-24, handheld, firmware 23.0.1, title override (full memory):** the automatic part ran through.
+- Heavy scenes ran at **30 fps**: p50 33.3 ms with the GPU at 10-16 ms per frame and `swap` near 0; light scenes
+  (`boss2`, `xlabs`, ~1.1-1.5k vertices) at 60. Double-buffered vsync at 60 Hz: a frame a little over 16.7 ms waits
+  for the next refresh. In free play on `escape1`, 182 frames over 50 ms (median 53 ms), some from game logic
+  (`server` 50+ ms).
+- `nx_gpuBoost` A/B inconclusive: the script walked during the states, so the scenes differed. kit2 stands still.
+- Loads took **26-33 s** per map (9-11 s in Ryubing), almost all of it the client loading after the server
+  spawned (1.4-2 s). kit2 measures the card reads.
+- Heap in use 480-580 MB in play: fine with full memory; applet mode not tried.
+- Found: SDL's text input opened the system keyboard at every input restart and left it up (fixed: no
+  `SDL_StartTextInput` on the Switch); SDL mapped buttons by position, so A went back and B confirmed (fixed:
+  `SDL_GAMECONTROLLERCONFIG` by label); look and menu cursor far too fast (fixed: input defaults version 2,
+  ~200/140 degrees a second at full tilt with a squared curve, cursor 250).

@@ -40,6 +40,8 @@ void __real_CL_Frame( int msec );
 void __real_S_Update( void );
 void __real_GLimp_EndFrame( void );
 void __real_Cbuf_Execute( void );
+long __real_FS_ReadFile( const char *qpath, void **buffer );
+int __real_FS_Read( void *buffer, int len, fileHandle_t f );
 
 typedef struct {
 	u64 total, max;   // ticks
@@ -122,6 +124,44 @@ void __wrap_Cbuf_Execute( void )
 	NX_StatsPhase = "commands (map loads run here)";
 	__real_Cbuf_Execute();
 	NX_StatsPhase = phase;
+}
+
+// File reads (pk3 inflate included), counted from other objects: the
+// renderer's and sound's loads, cgame and the game through the engine.
+// Calls inside files.c itself are not seen.
+static u64 nxFsTicks, nxFsBytes, nxFsFiles;
+
+long __wrap_FS_ReadFile( const char *qpath, void **buffer )
+{
+	u64 start = NX_Ticks();
+	long len = __real_FS_ReadFile( qpath, buffer );
+
+	nxFsTicks += NX_Ticks() - start;
+	if ( buffer && len > 0 ) {
+		nxFsBytes += len;
+		nxFsFiles++;
+	}
+	return len;
+}
+
+int __wrap_FS_Read( void *buffer, int len, fileHandle_t f )
+{
+	u64 start = NX_Ticks();
+	int read = __real_FS_Read( buffer, len, f );
+
+	nxFsTicks += NX_Ticks() - start;
+	if ( read > 0 ) {
+		nxFsBytes += read;
+	}
+	return read;
+}
+
+// File reading since the last call, for [RTC-LOAD]; resets the counters.
+void NX_StatsFsText( char *out, int size )
+{
+	Com_sprintf( out, size, "files read: %lu whole files + streams, %.1f MB in %.0f ms",
+		(unsigned long)nxFsFiles, nxFsBytes / 1048576.0f, NX_TicksToMs( nxFsTicks ) );
+	nxFsTicks = nxFsBytes = nxFsFiles = 0;
 }
 
 //===================================================================
