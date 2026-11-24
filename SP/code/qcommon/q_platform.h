@@ -202,6 +202,26 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #endif
 
+//========================================================= NINTENDO SWITCH ===
+// Return to Castle NX. ARCH_STRING comes from nx/platform.mk.
+
+#if defined(__SWITCH__)
+
+#define OS_STRING "switch"
+#define ID_INLINE inline
+#define PATH_SEP '/'
+
+#if !defined(ARCH_STRING)
+# error ARCH_STRING should be defined by the Makefile
+#endif
+
+#define Q3_LITTLE_ENDIAN
+
+// Game modules are built into the executable; the extension is never opened.
+#define DLL_EXT ".nx"
+
+#endif
+
 //=================================================================== BSD ===
 
 #if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)

@@ -1047,6 +1047,9 @@ endif #NetBSD
 endif #IRIX
 endif #SunOS
 
+# Return to Castle NX: Nintendo Switch settings (only active for PLATFORM=switch)
+-include $(MOUNT_DIR)/../../nx/platform.mk
+
 ifndef CC
   CC=gcc
 endif
@@ -3009,3 +3012,6 @@ endif
 ifneq ($(findstring clean, $(MAKECMDGOALS)),)
 .NOTPARALLEL:
 endif
+
+# Return to Castle NX: Nintendo Switch build rules (only active for PLATFORM=switch)
+-include $(MOUNT_DIR)/../../nx/rules.mk

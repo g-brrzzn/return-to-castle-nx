@@ -1,0 +1,50 @@
+# How the port is put together
+
+## Layout
+
+```text
+SP/            iortcw single player, as upstream except for small marked hooks
+MP/            iortcw multiplayer, untouched for now
+nx/
+  Makefile     top-level Switch build: runs SP/Makefile for PLATFORM=switch, then makes the .nro
+  platform.mk  compiler, flags and libraries for the Switch (included by SP/Makefile)
+  rules.mk     static game modules and Switch-only objects (included at the end of SP/Makefile)
+  code/        Switch-only engine code
+  assets/      icon.jpg (256x256) for the .nro, when there is one
+docs/
+```
+
+## Changes inside `SP/`
+
+Each is marked with a "Return to Castle NX" comment:
+
+| File | Change |
+|---|---|
+| `SP/Makefile` | Two `-include` lines for `nx/platform.mk` and `nx/rules.mk`. Both do nothing unless `PLATFORM=switch`. |
+| `SP/code/qcommon/q_platform.h` | A `__SWITCH__` platform block (OS string, endianness, path separator). |
+| `SP/code/qcommon/qcommon.h` | Declares `Sys_LoadStaticGameModule`. |
+| `SP/code/qcommon/vm.c` | `VM_Create` asks for a built-in module first; `VM_Free` does not unload it. |
+
+## Game modules without dlopen
+
+On PC, the engine loads `qagame`, `cgame` and `ui` as shared libraries and calls their `dllEntry` and `vmMain`. The
+Switch cannot load shared libraries, so they are linked into the executable:
+
+1. `nx/rules.mk` pre-links each module's objects into one relocatable object (`ld -r`).
+2. `objcopy` renames the two entry points (`qagame_vmMain`, `qagame_dllEntry`, ...) and makes every other symbol
+   local. The modules and the engine share many function names (`Q_strncpyz`, the `bg_*` code, ...), and this keeps
+   them apart without touching the module sources.
+3. `nx/code/nx_modules.c` holds the table that `VM_Create` looks in before searching the disk.
+
+Each module still gets its own copy of the shared code and its own globals, as with real shared libraries.
+
+**One difference to watch:** a shared library is unloaded and loaded again on a map change or `vid_restart`, which
+resets its globals. A built-in module keeps its globals. qagame and cgame clear their main state on init (`level`,
+`cg`, `cgs`), but `ui` does not clear `uiInfo`, and any other global that relies on starting at zero could carry stale data into the next map. If
+a bug appears only after a level change, look there first.
+
+## Start-up
+
+libnx calls `userAppInit` before `main()` (in `nx/code/nx_main.c`). It starts the network (for `nxlink`), makes
+`sdmc:/return-to-castle` the current directory (the engine's `fs_basepath`) and `$HOME` (its `fs_homepath`), and
+turns on the CPU boost while loading. The engine's own `main()` in `SP/code/sys/sys_main.c` runs unchanged.

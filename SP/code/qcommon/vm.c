@@ -619,6 +619,17 @@ vm_t *VM_Create( const char *module, intptr_t (*systemCalls)(intptr_t *),
 
 	Q_strncpyz(vm->name, module, sizeof(vm->name));
 
+#ifdef NX_STATIC_MODULES
+	// Return to Castle NX: no dlopen on the Switch, the game modules are
+	// linked into the executable (see nx/code/nx_modules.c).
+	vm->dllHandle = Sys_LoadStaticGameModule(module, &vm->entryPoint, VM_DllSyscall);
+	if(vm->dllHandle)
+	{
+		vm->systemCall = systemCalls;
+		return vm;
+	}
+#endif
+
 	do
 	{
 		retval = FS_FindVM(&startSearch, filename, sizeof(filename), module, (interpret == VMI_NATIVE));
@@ -722,7 +733,9 @@ void VM_Free( vm_t *vm ) {
 		vm->destroy(vm);
 
 	if ( vm->dllHandle ) {
+#ifndef NX_STATIC_MODULES
 		Sys_UnloadDll( vm->dllHandle );
+#endif
 		Com_Memset( vm, 0, sizeof( *vm ) );
 	}
 #if 0	// now automatically freed by hunk

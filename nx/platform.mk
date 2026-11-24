@@ -1,0 +1,57 @@
+#############################################################################
+# Return to Castle NX - Nintendo Switch platform settings
+#
+# Included by SP/Makefile after its own platform detection. Everything here
+# is gated on PLATFORM=switch, so other platforms build exactly as upstream.
+# Invoke through nx/Makefile, which passes the right PLATFORM/ARCH/USE_* set.
+#############################################################################
+
+ifeq ($(PLATFORM),switch)
+
+ifeq ($(strip $(DEVKITPRO)),)
+  $(error DEVKITPRO is not set. Install devkitPro (devkitA64 + libnx) first)
+endif
+
+NX_DIR      := $(abspath $(MOUNT_DIR)/../../nx)
+PORTLIBS    := $(DEVKITPRO)/portlibs/switch
+LIBNX       := $(DEVKITPRO)/libnx
+NX_PREFIX   := $(DEVKITPRO)/devkitA64/bin/aarch64-none-elf-
+
+CC          := $(NX_PREFIX)gcc
+CXX         := $(NX_PREFIX)g++
+RANLIB      := $(NX_PREFIX)gcc-ranlib
+NX_LD       := $(NX_PREFIX)ld
+NX_OBJCOPY  := $(NX_PREFIX)objcopy
+
+NX_ARCH_FLAGS := -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
+
+BASE_CFLAGS := $(NX_ARCH_FLAGS) -D__SWITCH__ -DNX_STATIC_MODULES \
+  -DARCH_STRING=\"aarch64\" -DNO_VM_COMPILED \
+  -ffunction-sections -fno-strict-aliasing -Wall \
+  -I$(NX_DIR)/code -I$(PORTLIBS)/include -I$(LIBNX)/include
+
+OPTIMIZE    := -O2 -ffast-math
+OPTIMIZEVM  := -O2
+
+# Game modules are linked into the executable, not loaded with dlopen.
+SHLIBEXT     := nx
+SHLIBCFLAGS  := -fPIE
+SHLIBLDFLAGS :=
+
+SDL_CFLAGS  := -I$(PORTLIBS)/include/SDL2 -D_REENTRANT
+# The renderers load every GL entry point through SDL_GL_GetProcAddress,
+# so Mesa's desktop GL is reached through EGL without linking a libGL.
+SDL_LIBS    := -lSDL2 -lEGL -lglapi -ldrm_nouveau
+
+CLIENT_LDFLAGS := -specs=$(LIBNX)/switch.specs $(NX_ARCH_FLAGS) \
+  -Wl,-Map,$(B)/$(CLIENTBIN).map -Wl,--gc-sections \
+  -L$(PORTLIBS)/lib -L$(LIBNX)/lib
+
+# NX_MODULE_OBJS is defined in nx/rules.mk; lazy expansion lets the client
+# link line pick up the pre-linked qagame/cgame/ui objects.
+CLIENT_LIBS   = $(NX_MODULE_OBJS) $(SDL_LIBS)
+RENDERER_LIBS :=
+THREAD_LIBS   :=
+LIBS          := -lnx -lm
+
+endif

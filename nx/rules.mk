@@ -1,0 +1,63 @@
+#############################################################################
+# Return to Castle NX - Nintendo Switch build rules
+#
+# Included at the end of SP/Makefile, once the upstream object lists
+# (Q3GOBJ, Q3CGOBJ, Q3UIOBJ) exist.
+#
+# The Switch has no dlopen, so qagame, cgame and ui are linked into the
+# executable. Each module is first pre-linked into one relocatable object,
+# then every symbol except its two entry points is made local and those two
+# are renamed (qagame_vmMain, cgame_dllEntry, ...). That keeps the many
+# functions the modules and the engine share (Q_strncpyz, bg_*, ...) from
+# clashing at link time, without touching the module sources.
+#############################################################################
+
+ifeq ($(PLATFORM),switch)
+
+NX_MODULE_OBJS = $(B)/nx/qagame.o $(B)/nx/cgame.o $(B)/nx/ui.o
+
+define NX_PRELINK_MODULE
+$(echo_cmd) "NX_MODULE $@"
+@$(MKDIR) $(dir $@)
+$(Q)$(NX_LD) -r -o $@.tmp $^
+$(Q)$(NX_OBJCOPY) --redefine-sym vmMain=$(1)_vmMain \
+	--redefine-sym dllEntry=$(1)_dllEntry $@.tmp $@.renamed
+$(Q)$(NX_OBJCOPY) --keep-global-symbol=$(1)_vmMain \
+	--keep-global-symbol=$(1)_dllEntry $@.renamed $@
+@rm -f $@.tmp $@.renamed
+endef
+
+$(B)/nx/qagame.o: $(Q3GOBJ)
+	$(call NX_PRELINK_MODULE,qagame)
+
+$(B)/nx/cgame.o: $(Q3CGOBJ)
+	$(call NX_PRELINK_MODULE,cgame)
+
+$(B)/nx/ui.o: $(Q3UIOBJ)
+	$(call NX_PRELINK_MODULE,ui)
+
+# Switch-only engine code (static module table, libnx start-up). The link
+# recipe expands $(Q3OBJ) when it runs, so appending here is enough for the
+# command line; the extra prerequisite line makes sure they get built.
+NX_ENGINE_OBJS = $(B)/client/nx_main.o $(B)/client/nx_modules.o
+Q3OBJ += $(NX_ENGINE_OBJS)
+
+$(B)/$(CLIENTBIN)$(FULLBINEXT): $(NX_MODULE_OBJS) $(NX_ENGINE_OBJS)
+
+$(B)/client/nx_%.o: $(NX_DIR)/code/nx_%.c
+	$(DO_CC)
+
+# Builds only the three pre-linked game modules. They need no SDL, so this
+# target works before the client's dependencies are installed.
+nx-modules:
+	@$(MAKE) nx-modules-in-build-dir B=$(BR) \
+	  CFLAGS="$(CFLAGS) $(BASE_CFLAGS) $(DEPEND_CFLAGS)" \
+	  OPTIMIZE="-DNDEBUG $(OPTIMIZE)" OPTIMIZEVM="-DNDEBUG $(OPTIMIZEVM)" V=$(V)
+
+nx-modules-in-build-dir: makedirs
+	@$(MAKE) $(NX_MODULE_OBJS) B=$(B) CFLAGS="$(CFLAGS)" \
+	  OPTIMIZE="$(OPTIMIZE)" OPTIMIZEVM="$(OPTIMIZEVM)" V=$(V)
+
+.PHONY: nx-modules nx-modules-in-build-dir
+
+endif

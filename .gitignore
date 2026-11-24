@@ -37,3 +37,11 @@ profile
 # Microsoft Visual Studio
 ####################
 *.sdf
+
+# Return to Castle NX
+####################
+build-nx/
+release/
+*.nro
+*.nacp
+*.elf

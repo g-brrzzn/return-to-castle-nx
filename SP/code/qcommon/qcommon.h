@@ -1123,6 +1123,10 @@ void Sys_LeaveCriticalSection( void *ptr );
 
 // general development dll loading for virtual machine testing
 char* Sys_GetDLLName( const char *name );
+#ifdef NX_STATIC_MODULES
+void	*Sys_LoadStaticGameModule( const char *name, vmMainProc *entryPoint,
+				  intptr_t (QDECL *systemcalls)(intptr_t, ...) );
+#endif
 void	* QDECL Sys_LoadGameDll( const char *name, vmMainProc *entryPoint,
 				  intptr_t (QDECL *systemcalls)(intptr_t, ...) );
 void    Sys_UnloadDll( void *dllHandle );
