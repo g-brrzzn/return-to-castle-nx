@@ -141,7 +141,8 @@ def main():
             chain = [name(o) for o in frames[1:] if o]
             plumbing = ("svc", "_", "mutex", "condvar", "rmutex", "event", "wait", "nv", "binder", "usleep", "fs",
                         "st_", "nvc0", "nouveau", "PUSH", "pipe", "vbo_", "u_", "cli_", "thrd", "cnd_", "mtx_",
-                        "pushbuf", "parcel", "update_program", "_mesa", "glsl")
+                        "pushbuf", "parcel", "update_program", "_mesa", "glsl",
+                        "nwindow", "bq", "framebuffer", "switch_")
             who = next((c for c in chain if not c.startswith(plumbing)), "(deeper than the chain)")
             waiter[who] += n
             # and the Mesa / libnx path it waited in, for the driver side

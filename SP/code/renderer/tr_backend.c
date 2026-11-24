@@ -27,6 +27,12 @@ If you have questions concerning this license or the applicable additional terms
 */
 
 #include "tr_local.h"
+#ifdef __SWITCH__
+// Return to Castle NX: GPU timing (nx/code/nx_stats.c, nx/code/nx_gputime.c)
+void NX_GpuScene( int start );
+void NX_GpuMark( int region );
+int NX_GpuRegionForSort( float sort );
+#endif
 #include "qgl.h"
 
 backEndData_t  *backEndData;
@@ -932,6 +938,9 @@ void RB_RenderDrawSurfList( drawSurf_t *drawSurfs, int numDrawSurfs ) {
 
 				RB_EndSurface();
 			}
+#ifdef __SWITCH__
+			NX_GpuMark( NX_GpuRegionForSort( shader->sort ) );   // Return to Castle NX
+#endif
 			RB_BeginSurface( shader, fogNum );
 			oldShader = shader;
 			oldFogNum = fogNum;
@@ -1069,6 +1078,9 @@ void RB_RenderDrawSurfList( drawSurf_t *drawSurfs, int numDrawSurfs ) {
 	backEnd.or = backEnd.viewParms.world;
 	R_TransformDlights( backEnd.refdef.num_dlights, backEnd.refdef.dlights, &backEnd.or );
 
+#ifdef __SWITCH__
+	NX_GpuMark( 7 );   // Return to Castle NX: NX_GPU_POST, the sun, shadows and flares
+#endif
 	qglLoadMatrixf( backEnd.viewParms.world.modelMatrix );
 	if ( depthRange ) {
 		qglDepthRange( 0, 1 );
@@ -1640,7 +1652,14 @@ const void  *RB_SwapBuffers( const void *data ) {
 #endif
 
 
+#ifdef __SWITCH__
+	// Return to Castle NX: finishCalled stays false in a frame with no 3D view
+	// (menus, the loading and pregame screens), and the glFinish here then
+	// spun the CPU on Mesa's fence. The swap chain already paces the frames.
+	if ( !glState.finishCalled && r_finish->integer ) {
+#else
 	if ( !glState.finishCalled ) {
+#endif
 		qglFinish();
 	}
 
@@ -1663,9 +1682,6 @@ const void  *RB_SwapBuffers( const void *data ) {
 RB_ExecuteRenderCommands
 ====================
 */
-#ifdef __SWITCH__
-void NX_GpuScene( int start );   // Return to Castle NX: nx/code/nx_stats.c
-#endif
 
 void RB_ExecuteRenderCommands( const void *data ) {
 	int t1, t2;
@@ -1696,8 +1712,10 @@ void RB_ExecuteRenderCommands( const void *data ) {
 		case RC_DRAW_SURFS:
 #ifdef __SWITCH__
 			NX_GpuScene( 1 );   // Return to Castle NX: GPU time of the 3D scenes
+			NX_GpuMark( 1 );    // NX_GPU_CLEAR: the view's clear, until its first surface
 			data = RB_DrawSurfs( data );
 			NX_GpuScene( 0 );
+			NX_GpuMark( 8 );    // NX_GPU_2D: what follows, until the next scene or the swap
 #else
 			data = RB_DrawSurfs( data );
 #endif

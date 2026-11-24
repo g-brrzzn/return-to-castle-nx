@@ -22,10 +22,13 @@ GPLv3 with the additional terms in SP/COPYING.txt.
 // vsync, a mutex, sleep), and the report shows it as such.
 //
 // The call chain follows the frame pointers (x29), exact through the game and
-// the port; where it is too short, a stack scan as in lswtcs-nx's
-// hw_profiler.cpp: each word
-// on the stack that points just after a call (BL/BLR) in the code counts as a
-// return address. pc and lr are exact; the rest says what was probably calling.
+// the port. Code without them (Mesa) is found by a stack scan, as in
+// lswtcs-nx's hw_profiler.cpp: each word on the stack that points just after a
+// call (BL/BLR) in the code counts as a return address. It covers the stack
+// below the last frame record (the driver's calls, and the return into the
+// game function that called it; each word checked against the call before it,
+// NX_ProfScanBelow), and the whole stack, unchecked, when the chain is too
+// short. pc and lr are exact; scanned words say what was probably calling.
 // While the main thread is paused it may hold any lock, so nothing between
 // pause and resume allocates, prints or takes a lock.
 
@@ -38,10 +41,11 @@ GPLv3 with the additional terms in SP/COPYING.txt.
 
 #include "nx_local.h"
 
-#define NX_PROF_FRAMES   16           // pc, lr, then return addresses
+#define NX_PROF_FRAMES   20           // pc, lr, then return addresses
 #define NX_PROF_WORDS    2048         // stack words looked at
 #define NX_PROF_TABLE    ( 1 << 14 )  // distinct (phase, label, chain) per window
 #define NX_PROF_WINDOW   30           // seconds
+#define NX_PROF_FUNC_MAX 0x10000      // a function's size, at most (the largest hot one is ~33 KB)
 
 typedef struct {
 	u32 count;
@@ -94,6 +98,101 @@ static qboolean NX_FollowsCall( u64 v )
 	}
 	insn = *(const u32 *)( v - 4 );
 	return ( insn & 0xFC000000u ) == 0x94000000u || ( insn & 0xFFFFFC1Fu ) == 0xD63F0000u;
+}
+
+// The target of the BL just before return address r; 0 for a BLR, a call
+// through a pointer, which tells nothing of where it went.
+static u64 NX_CallTarget( u64 r )
+{
+	u32 insn = *(const u32 *)( r - 4 );
+
+	if ( ( insn & 0xFC000000u ) != 0x94000000u ) {
+		return 0;
+	}
+	return r - 4 + (u64)( (s64)( (s32)( insn << 6 ) >> 6 ) * 4 );
+}
+
+// Whether a call to target can have led to code at inner: inner is in the
+// function that starts at target, as far as one can tell without symbols.
+static qboolean NX_Leads( u64 target, u64 inner )
+{
+	return target && target <= inner && inner - target < NX_PROF_FUNC_MAX;
+}
+
+static int NX_ProfAppend( u32 *frames, int n, u64 v )
+{
+	u32 off = (u32)( v - nxCodeBase );
+
+	if ( n < NX_PROF_FRAMES && off != frames[n - 1] && off != frames[1] ) {
+		frames[n++] = off;
+	}
+	return n;
+}
+
+// The stack below the last frame record, for a sample in code without frame
+// pointers: the return addresses of the calls in between. Code without frame
+// pointers leaves old return addresses in its locals too (from calls made
+// earlier), so each word must fit the chain: the BL before it went into the
+// function of the frame found before it. A call through a pointer (BLR) can't
+// be checked; it is kept only once a later checked call leads into it.
+static int NX_ProfScanBelow( u32 *frames, int n, const ThreadContext *ctx, u64 fp, u64 limit )
+{
+	const u64 *word = (const u64 *)( ctx->sp & ~(u64)7 );
+	u64 known[2] = { ctx->pc.x, ctx->lr };   // the frames last found real
+	u64 pending[3];                          // pointer calls since then
+	int numKnown = 2, numPending = 0, w, k, hit;
+
+	for ( w = 0; word + w < (const u64 *)fp && w < NX_PROF_WORDS && n < NX_PROF_FRAMES - 6; w++ ) {
+		u64 r = word[w], target;
+
+		if ( !NX_FollowsCall( r ) ) {
+			continue;
+		}
+		target = NX_CallTarget( r );
+		if ( !target ) {
+			if ( numPending == ARRAY_LEN( pending ) ) {
+				memmove( pending, pending + 1, sizeof( pending ) - sizeof( pending[0] ) );
+				numPending--;
+			}
+			pending[numPending++] = r;
+			continue;
+		}
+		hit = -1;
+		for ( k = 0; k < numKnown; k++ ) {
+			if ( NX_Leads( target, known[k] ) ) {
+				hit = -2;   // straight from the last real frame: the pointer calls were old words
+			}
+		}
+		for ( k = numPending - 1; hit == -1 && k >= 0; k-- ) {
+			if ( NX_Leads( target, pending[k] ) ) {
+				hit = k;
+			}
+		}
+		if ( hit == -1 ) {
+			continue;   // an old word
+		}
+		for ( k = 0; k <= hit; k++ ) {
+			n = NX_ProfAppend( frames, n, pending[k] );
+		}
+		n = NX_ProfAppend( frames, n, r );
+		known[0] = r;
+		numKnown = 1;
+		numPending = 0;
+	}
+	// The frame chain's first return address checks the pointer calls left.
+	if ( numPending && fp + 16 <= limit && NX_FollowsCall( ( (const u64 *)fp )[1] ) ) {
+		u64 target = NX_CallTarget( ( (const u64 *)fp )[1] );
+
+		for ( hit = -1, k = numPending - 1; hit == -1 && k >= 0; k-- ) {
+			if ( NX_Leads( target, pending[k] ) ) {
+				hit = k;
+			}
+		}
+		for ( k = 0; k <= hit; k++ ) {
+			n = NX_ProfAppend( frames, n, pending[k] );
+		}
+	}
+	return n;
 }
 
 // Whether pc is just after an SVC: the thread is waiting in the kernel.
@@ -175,10 +274,18 @@ static void NX_ProfSample( void )
 			u64 fp = ctx.fp;
 			int w;
 
-			// The frame pointer chain first: the game and the port are built
-			// with frame pointers, and code without them (Mesa, libnx) leaves
-			// x29 alone, so even deep in the driver it leads back through the
-			// game's calls exactly.
+			// Code without frame pointers (Mesa, libnx) leaves x29 alone: it
+			// still points at the frame of the last function with one, so
+			// the calls in between, and the return into that function, are
+			// only in the stack below it. (A function with a frame pointer
+			// puts its frame record at the bottom of its frame: for a sample
+			// in one there is little or nothing there.)
+			if ( fp > ctx.sp && fp <= limit ) {
+				n = NX_ProfScanBelow( frames, n, &ctx, fp, limit );
+			}
+			// Then the frame pointer chain: the game and the port are built
+			// with frame pointers, so even deep in the driver it leads back
+			// through the game's calls exactly.
 			while ( n < NX_PROF_FRAMES && fp >= ctx.sp && fp + 16 <= limit && !( fp & 7 ) ) {
 				const u64 *record = (const u64 *)fp;
 				u64 ret = record[1];

@@ -139,7 +139,6 @@ void NX_AppletFrame( void )
 	static qboolean started;
 	static AppletOperationMode lastMode;
 	static AppletFocusState lastFocus;
-	static cvar_t *nx_autoResolution;
 	AppletOperationMode mode = appletGetOperationMode();
 	AppletFocusState focus = appletGetFocusState();
 
@@ -147,7 +146,7 @@ void NX_AppletFrame( void )
 		started = qtrue;
 		lastMode = mode;
 		lastFocus = focus;
-		nx_autoResolution = Cvar_Get( "nx_autoResolution", "1", CVAR_ARCHIVE );
+		Cvar_Get( "nx_autoResolution", "1", CVAR_ARCHIVE );
 		Cvar_Get( "nx_resolutionScale", "1", CVAR_ARCHIVE );
 		Cmd_AddCommand( "nx_vidRestart", NX_VidRestart_f );
 		Cvar_Get( "s_muteWhenUnfocused", "1", CVAR_ARCHIVE );

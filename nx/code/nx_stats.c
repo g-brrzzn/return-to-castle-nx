@@ -205,8 +205,10 @@ void __wrap_GLimp_EndFrame( void )
 	u64 start = NX_Ticks();
 
 	NX_StatsPhase = "swap";
+	NX_GpuTimeBeforeSwap();
 	NX_SwapWait();
 	__real_GLimp_EndFrame();
+	NX_GpuTimeFrameEnd();
 	nxFrameSwap += NX_Ticks() - start;
 	NX_StatsPhase = phase;
 
@@ -261,6 +263,7 @@ void __wrap_RB_ExecuteRenderCommands( const void *data )
 	u64 start = NX_Ticks(), cpu = NX_ThreadCpuTicks();
 
 	NX_StatsPhase = "renderer back end";
+	NX_GpuTimeFrameStart();
 	__real_RB_ExecuteRenderCommands( data );
 	NX_TimerAdd( &nxBack, NX_Ticks() - start );
 	NX_TimerAdd( &nxBackCpu, NX_ThreadCpuTicks() - cpu );

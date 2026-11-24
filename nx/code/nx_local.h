@@ -74,6 +74,25 @@ void NX_StatsAbLabels( char labels[NX_STATS_MAX_AB][32] );
 // nx_profiler.c
 void NX_ProfilerStart( int periodMs );
 
+// nx_gputime.c: the GPU's frame, by kind of surface (regions)
+#define NX_GPU_PRE      0
+#define NX_GPU_CLEAR    1
+#define NX_GPU_SKY      2
+#define NX_GPU_OPAQUE   3
+#define NX_GPU_ALPHA    4
+#define NX_GPU_FOG      5
+#define NX_GPU_BLEND    6
+#define NX_GPU_POST     7
+#define NX_GPU_2D       8
+#define NX_GPU_REGIONS  9
+#define NX_GPU_END      255
+void NX_GpuMark( int region );
+void NX_GpuTimeFrameStart( void );
+void NX_GpuTimeBeforeSwap( void );
+void NX_GpuTimeFrameEnd( void );
+void NX_GpuTimeText( char *out, int size );
+int NX_GpuRegionForSort( float sort );
+
 // nx_cores.c
 void NX_CoresStart( int seconds );
 void NX_CoresFrame( void );
@@ -86,6 +105,7 @@ void NX_StatsFsText( char *out, int size );
 void NX_SysLogStart( void );
 void NX_SysLogMemory( const char *why );
 void NX_SysFrame( void );
+void NX_SysExit( void );
 
 // nx_watchdog.c
 void NX_WatchdogStart( void );

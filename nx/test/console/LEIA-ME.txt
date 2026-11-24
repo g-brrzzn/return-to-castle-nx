@@ -1,16 +1,16 @@
-RETURN TO CASTLE NX - SESSAO DE TESTE NO CONSOLE (kit4)
+RETURN TO CASTLE NX - SESSAO DE TESTE NO CONSOLE (kit5)
 =======================================================
 
-O kit3 mostrou onde o tempo vai:
-- Na primeira fase, a CPU ficava ~26 ms por quadro esperando a GPU (um
-  glFinish que meus flares novos reativaram sem querer). Corrigido.
-- Na forest, CPU e GPU cabem em 16,7 ms, mas o quadro vai para a tela antes
-  de a GPU terminar e parece perder a vez: 30 fps em vez de 60.
-Este kit testa isso: esperar a GPU terminar antes de mandar o quadro para a
-tela (nx_swapWait), em 720p e 540p. E mede quanto cada recurso grafico custa
-na GPU (luzes dinamicas, filtro de textura, ceu, sol, flares, detalhe dos
-modelos, neblina, resolucao das texturas), para eu otimizar sem precisar de
-mais testes no console. ~17 minutos.
+O kit4 mostrou que esperar a GPU antes de mandar o quadro para a tela nao
+ajuda, e que a GPU leva bem mais tempo por quadro do que o cronometro dela
+dizia (forest em 720p: ~27 ms, 30 fps). Este kit descobre por que:
+- se a GPU esta lenta por causa do clock dela (307 MHz, o padrao de um
+  homebrew no portatil) ou da memoria: testa as configuracoes de desempenho
+  do proprio sistema (GPU 384 e 460 MHz, memoria 1600 MHz) e registra os
+  clocks que o sistema realmente usou;
+- do que e feito o quadro da GPU (ceu, paredes, transparencias, neblina...);
+- resolucoes intermediarias entre 720p e 540p.
+Bem mais curto que o kit4: ~7 minutos.
 Basta trocar o .nro e o env.txt pelos deste kit (os paks continuam).
 
 ANTES DE COMECAR
@@ -18,29 +18,29 @@ ANTES DE COMECAR
 1. Copie o conteudo da pasta "sd" deste kit para a RAIZ do cartao SD.
 2. Console no modo PORTATIL (fora do dock), bateria acima de 30%.
 
-PARTE AUTOMATICA (~15 min, nao toque em nada)
-----------------------------------------------
+PARTE AUTOMATICA (~7 min, nao toque em nada)
+--------------------------------------------
 3. Abra o jogo PELO TITLE OVERRIDE (segure R ao abrir um jogo instalado).
 4. Ele carrega a forest e depois a escape1 (a cela). Em cada uma fica PARADO
-   uns 6 minutos: a imagem reinicia algumas vezes, fica mais borrada ou mais
-   simples (sem ceu, sem neblina, texturas menores...) por alguns segundos.
-   E de proposito: cada trecho mede um recurso.
+   uns 3 minutos: a imagem reinicia algumas vezes e fica um pouco mais
+   borrada por alguns segundos. E de proposito: cada trecho mede uma coisa.
+   O console pode esquentar um pouco mais que o normal em alguns trechos
+   (GPU mais rapida); no fim tudo volta ao padrao.
 
 PARTE MANUAL (~2 min, opcional)
 -------------------------------
-5. Na escape1, quando puder andar: jogue 1-2 minutos, mirando bastante.
-   Anote se ficou mais fluido que antes.
+5. Na escape1, quando puder andar: jogue 1-2 minutos, como o jogo vem.
 6. Feche o jogo: HOME, depois X no jogo.
 
 O QUE ME MANDAR
 ---------------
 - sdmc:/return-to-castle/logs/return-to-castle-nx.log
 - sdmc:/return-to-castle/logs/profile.txt
-- Suas anotacoes (fluidez, algo estranho na imagem).
+- Suas anotacoes (algo estranho na imagem, se esquentou muito).
 
 NAO mande os arquivos do jogo (.pk3), saves ou chaves.
 
 DEPOIS DO TESTE
 ---------------
 Para jogar normalmente, renomeie sdmc:/return-to-castle/env.txt para
-env-teste.txt. O teste deixa os graficos no maximo (o padrao do jogo).
+env-teste.txt.

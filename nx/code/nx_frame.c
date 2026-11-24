@@ -479,13 +479,15 @@ void NX_Frame( void )
 	if ( nx_settings.perfSecs > 0 && now - lastPerf >= nx_settings.perfSecs * 1000 ) {
 		int span = now - lastPerf;
 		int frames = nxRender.frames ? nxRender.frames : 1;
-		char stats[256];
+		char stats[768], gpu[384];
 
 		NX_StatsPerfText( stats, sizeof( stats ) );
+		NX_GpuTimeText( gpu, sizeof( gpu ) );
 		NX_LogPrintf( "[perf] %.1fs fps %.1f frame_ms %.2f max_ms %d batches %d verts %d tris %d map %s ab %s | %s\n",
 			( now - startTime ) / 1000.0f, perfFrames * 1000.0f / span, span / (float)perfFrames,
 			perfMaxMsec, nxRender.batches / frames, nxRender.verts / frames, nxRender.tris / frames,
 			lastMap[0] ? lastMap : "-", Cvar_VariableString( "nx_abLabel" ), stats );
+		NX_LogPrintf( "[gpu] map %s ab %s | %s\n", lastMap[0] ? lastMap : "-", Cvar_VariableString( "nx_abLabel" ), gpu );
 
 		memset( &nxRender, 0, sizeof( nxRender ) );
 		perfFrames = 0;

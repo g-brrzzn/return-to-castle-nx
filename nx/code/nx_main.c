@@ -154,6 +154,7 @@ void userAppExit( void )
 	appletSetCpuBoostMode( ApmCpuBoostMode_Normal );
 
 	NX_WatchdogStop();
+	NX_SysExit();
 	NX_LogPrintf( "[RTC-EXIT] exit\n" );
 	NX_LogClose();
 
