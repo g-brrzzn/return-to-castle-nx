@@ -127,12 +127,85 @@ void __wrap_S_Update( void )
 	NX_StatsPhase = phase;
 }
 
+// nx_swapWait: whether the frame waits for the GPU before it goes to the screen.
+//   0  no (the engine's default with r_finish 0)
+//   1  glFinish (on the Switch's Mesa a busy wait: the CPU spins)
+//   2  a fence, polled with short sleeps: the same wait without spinning
+// kit3 found a frame queued while the GPU still draws it shown at 30 fps even
+// when CPU and GPU fit in 16.7 ms, and 60 fps when the GPU was done first.
+#ifndef GL_SYNC_GPU_COMMANDS_COMPLETE
+#define GL_SYNC_GPU_COMMANDS_COMPLETE 0x9117
+#define GL_ALREADY_SIGNALED 0x911A
+#define GL_CONDITION_SATISFIED 0x911C
+#endif
+typedef struct __GLsync *nxGLsync;
+typedef nxGLsync ( APIENTRY *nxFenceSyncFn )( GLenum, GLbitfield );
+typedef GLenum ( APIENTRY *nxClientWaitSyncFn )( nxGLsync, GLbitfield, GLuint64 );
+typedef void ( APIENTRY *nxDeleteSyncFn )( nxGLsync );
+typedef void ( APIENTRY *nxFinishFn )( void );
+
+static void NX_SwapWait( void )
+{
+	static cvar_t *nx_swapWait;
+	static void *context;
+	static nxFenceSyncFn fenceSync;
+	static nxClientWaitSyncFn clientWaitSync;
+	static nxDeleteSyncFn deleteSync;
+	static nxFinishFn finish;
+	void *current;
+
+	if ( !nx_swapWait ) {
+		nx_swapWait = Cvar_Get( "nx_swapWait", "0", CVAR_ARCHIVE );
+	}
+	if ( !nx_swapWait->integer ) {
+		return;
+	}
+	current = SDL_GL_GetCurrentContext();
+	if ( !current ) {
+		return;
+	}
+	if ( current != context ) {
+		context = current;
+		fenceSync = (nxFenceSyncFn)SDL_GL_GetProcAddress( "glFenceSync" );
+		clientWaitSync = (nxClientWaitSyncFn)SDL_GL_GetProcAddress( "glClientWaitSync" );
+		deleteSync = (nxDeleteSyncFn)SDL_GL_GetProcAddress( "glDeleteSync" );
+		finish = (nxFinishFn)SDL_GL_GetProcAddress( "glFinish" );
+	}
+	if ( nx_swapWait->integer == 1 || !fenceSync || !clientWaitSync || !deleteSync ) {
+		if ( finish ) {
+			finish();
+		}
+		return;
+	}
+	{
+		nxGLsync sync = fenceSync( GL_SYNC_GPU_COMMANDS_COMPLETE, 0 );
+		u64 until = NX_Ticks() + armNsToTicks( 50000000 );   // 50 ms at most
+		int first = 1;
+
+		if ( !sync ) {
+			return;
+		}
+		for ( ;; ) {
+			// The first check flushes the commands to the GPU (SYNC_FLUSH_COMMANDS_BIT).
+			GLenum r = clientWaitSync( sync, first ? 0x00000001 : 0, 0 );
+
+			first = 0;
+			if ( r == GL_ALREADY_SIGNALED || r == GL_CONDITION_SATISFIED || NX_Ticks() > until ) {
+				break;
+			}
+			svcSleepThread( 250000 );   // 0.25 ms
+		}
+		deleteSync( sync );
+	}
+}
+
 void __wrap_GLimp_EndFrame( void )
 {
 	const char *phase = (const char *)NX_StatsPhase;
 	u64 start = NX_Ticks();
 
 	NX_StatsPhase = "swap";
+	NX_SwapWait();
 	__real_GLimp_EndFrame();
 	nxFrameSwap += NX_Ticks() - start;
 	NX_StatsPhase = phase;

@@ -403,10 +403,6 @@ void RB_TestFlare( flare_t *f ) {
 
 	backEnd.pc.c_flareTests++;
 
-	// doing a readpixels is as good as doing a glFinish(), so
-	// don't bother with another sync
-	glState.finishCalled = qfalse;
-
 #ifdef __SWITCH__
 	// Return to Castle NX: an occlusion query read 2 frames later instead of a
 	// depth read that waits for the GPU (nx/code/nx_flares.c).
@@ -419,10 +415,18 @@ void RB_TestFlare( flare_t *f ) {
 				NX_FlareProbe( f );
 			}
 			visible = r ? (qboolean)( ( f->flags & 1 ) && seen ) : f->visible;
+			// No depth read here, and no glState.finishCalled = qfalse below:
+			// that would make RB_SwapBuffers call glFinish, which waits for the
+			// GPU (busily, on the Switch's Mesa) every frame.
 			goto nxTested;
 		}
 	}
 #endif
+
+	// doing a readpixels is as good as doing a glFinish(), so
+	// don't bother with another sync
+	glState.finishCalled = qfalse;
+
 
 	// read back the z buffer contents
 #ifdef USE_OPENGLES
