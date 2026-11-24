@@ -53,6 +53,7 @@ Each is marked with a "Return to Castle NX" comment:
 | `nx_input.c` | The controller layout, applied once (`nx_inputDefaults`) and saved with the player's config |
 | `nx_uipad.c` | `--wrap=Com_QueueEvent`: in menus, A clicks, B/+ go back, the d-pad sends arrows, a stick moves the menu cursor (`nx_uiPad`, `nx_uiCursorSpeed`); in camera cutscenes A, B and + send enter (skip); ZL+ZR+left stick click writes a `[RTC-MARK]` |
 | `nx_profiler.c` | A sampling profiler on the console (`RTC_PROFILE`): pauses the main thread every few ms, records where it is, its frame phase and A/B label, into `profile.txt`; `nx/tools/profile_report.py` names it |
+| `nx_cores.c` | Core and thread use (`RTC_CORES_LOG`): a thread on each application core reads its idle time; `--wrap=threadCreate` catches every thread created and who created it |
 | `nx_flares.c` | Flares without waiting for the GPU: occlusion queries whose results the GPU writes into a buffer per frame (`nx_flareAsync`) |
 | `nx_textinput.c` | The Switch's software keyboard for the menus' text fields (hooked in `ui_shared.c`) |
 | `nx_gyro.c` | Gyro aiming from libnx's six-axis sensor (`nx_gyro`, off by default; axes UNVERIFIED) |

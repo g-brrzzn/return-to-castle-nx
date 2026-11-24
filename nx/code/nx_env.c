@@ -103,6 +103,8 @@ static void NX_SetKey( const char *key, const char *value )
 		nx_settings.hangSecs = atoi( value );
 	} else if ( !strcmp( key, "RTC_SYS_LOG" ) ) {
 		nx_settings.sysLogSecs = atoi( value );
+	} else if ( !strcmp( key, "RTC_CORES_LOG" ) ) {
+		nx_settings.coresLogSecs = atoi( value );
 	} else if ( !strcmp( key, "RTC_PROFILE" ) ) {
 		nx_settings.profileMs = atoi( value );
 	} else if ( !strcmp( key, "RTC_MESA_CACHE" ) ) {

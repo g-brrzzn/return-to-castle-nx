@@ -29,6 +29,7 @@ One `KEY=VALUE` per line, `#` starts a comment. Without the file the game runs w
 | `RTC_HANG_SECS` | `5` | No frame for this long while in focus: `[RTC-STALL]` |
 | `RTC_SYS_LOG` | `0` | Battery, temperatures and memory every N seconds |
 | `RTC_MESA_CACHE` | `1` | Mesa's shader disk cache in `sdmc:/return-to-castle/cache` |
+| `RTC_CORES_LOG` | 0 | Every N s, how busy each application core was and each thread's CPU share (`[RTC-CORES]`, `[RTC-THREADS]`) |
 | `RTC_PROFILE` | 0 | Sample the main thread every N ms (2 is fine) into `profile.txt` next to the log; see Profiling below |
 | `RTC_CMD_SCRIPT` | | Console commands at given times: `<ms>:<command>\|<ms>:<command>...`, each `<ms>` after the previous command (e.g. `15000:devmap escape1\|40000:savegame test`) |
 | `RTC_ARGS` | | Extra command line, e.g. `+devmap escape1 +set timescale 4` |
@@ -49,6 +50,8 @@ can be compared with itself.
 | `[RTC-MEM] <why>: heap in use ... hunk free ...` | Memory at start, at each map load, on marks and stalls, every `RTC_SYS_LOG` s |
 | `[RTC-MARK] ...` | A tester's mark (hold ZL + ZR, click the left stick) or a script's `@mark` |
 | `[RTC] swap interval now N` | The swap interval SDL really uses, at start and on every change (`r_swapInterval` is only a request) |
+| `[RTC-CORES] busy core0 ..% core1 ..% core2 ..%` | How busy each core an application may use was over the last second (core 3 is the system's), from the kernel's idle time |
+| `[RTC-THREADS] <name>#n core mask prio cpu by ...` | Each thread: ideal core, allowed cores, priority, its share of one core since the last line, and who created it (`profile_report.py --log` names the `image+0x...` callers) |
 | `[RTC-SWKBD] ...` | The software keyboard's result |
 | `[RTC-GYRO] ...` | Raw motion sensor values, with `nx_gyroLog 1` |
 | `[RTC-PAD] ...` | The pad script started, finished, or was rejected |
@@ -82,6 +85,9 @@ sample under the frame phase (`cgame`, `renderer front end`, `renderer back end`
 ```
 python nx/tools/profile_report.py profile.txt return-to-castle-nx.elf [--label A] [--phase "back end"] [--top 25]
 ```
+
+With `--log` and the game's log instead of `profile.txt`, it prints the `[RTC-CORES]` and `[RTC-THREADS]` lines with
+the creating calls named.
 
 It prints the split by phase and label, how much was waiting in the kernel, the functions where the thread was (all
 samples, and running ones only: the CPU work), inclusive time, and for waits the game function that waited and the
@@ -242,3 +248,6 @@ and loaded through the menus.
 
 The tests wait for the game (`@waitlevel`, `@cursor`, `@waitgame`) instead of pressing buttons at fixed times: the
 16:9 menus (`cg_fixedAspect 2`) moved what the timed pad scripts clicked.
+- Cores and threads (`RTC_CORES_LOG`): the main thread runs alone on core 0 (mask 1) and does everything; cores 1
+  and 2 sit nearly idle; Mesa starts no thread; the only other one is SDL's audio (any core). A second thread for
+  the renderer's back end or sound would have two free cores.

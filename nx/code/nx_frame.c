@@ -465,6 +465,7 @@ void NX_Frame( void )
 	}
 
 	NX_StatsFrame( frameMs, lastMap[0] ? lastMap : "-" );
+	NX_CoresFrame();
 	NX_SysFrame();
 	NX_AppletFrame();
 	NX_UiPadFrame( msec );

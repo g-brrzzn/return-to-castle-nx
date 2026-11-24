@@ -135,6 +135,7 @@ void userAppInit( void )
 	NX_SysLogMemory( "start" );
 	NX_WatchdogStart();
 	NX_ProfilerStart( nx_settings.profileMs );
+	NX_CoresStart( nx_settings.coresLogSecs );
 
 	NX_BuildArgs();
 	NX_LogPrintf( "[RTC] command line:" );

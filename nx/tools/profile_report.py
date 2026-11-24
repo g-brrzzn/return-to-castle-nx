@@ -52,6 +52,9 @@ def main():
     ap.add_argument("--label", help="only samples with this nx_abLabel")
     ap.add_argument("--phase", help="only samples in a phase containing this text")
     ap.add_argument("--top", type=int, default=25)
+    ap.add_argument("--log", action="store_true",
+                    help="the first file is the game's log: print its [RTC-CORES] / [RTC-THREADS] lines "
+                         "with the creating calls named")
     args = ap.parse_args()
 
     addrs, names = load_symbols(args.elf)
@@ -61,6 +64,25 @@ def main():
             return "?"
         i = bisect.bisect_right(addrs, off) - 1
         return names[i] if i >= 0 else "0x%x" % off
+
+    if args.log:
+        import re
+        plumbing = ("thread", "pthread", "__", "_", "svc")
+        def named(m):
+            fn = name(int(m.group(1), 16))
+            return fn
+        with open(args.profile, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                if line.startswith(("[RTC-CORES]", "[RTC-THREADS]")):
+                    line = re.sub(r"image\+0x([0-9a-f]+)", named, line.rstrip())
+                    # keep the first callers that are not libnx / newlib plumbing
+                    if " by " in line:
+                        head, _, chain = line.partition(" by ")
+                        calls = chain.split()
+                        useful = [c for c in calls if not c.startswith(plumbing)] or calls
+                        line = head + " by " + " < ".join(useful[:3])
+                    print(line)
+        return
 
     samples = []          # (phase, label, waiting, count, frames)
     phases, labels = {}, {}

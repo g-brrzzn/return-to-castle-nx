@@ -34,6 +34,7 @@ typedef struct {
 	int  sysLogSecs;          // RTC_SYS_LOG: battery, temperatures, memory every N s (0 off)
 	int  mesaCache;           // RTC_MESA_CACHE: Mesa's shader disk cache on the SD card (1)
 	int  profileMs;           // RTC_PROFILE: sample the main thread every N ms into profile.txt (0 off)
+	int  coresLogSecs;        // RTC_CORES_LOG: core and thread use every N s (0 off)
 	char args[1024];          // RTC_ARGS: extra command line, e.g. "+devmap escape1 +set timescale 4"
 } nxSettings_t;
 
@@ -72,6 +73,10 @@ void NX_StatsAbLabels( char labels[NX_STATS_MAX_AB][32] );
 
 // nx_profiler.c
 void NX_ProfilerStart( int periodMs );
+
+// nx_cores.c
+void NX_CoresStart( int seconds );
+void NX_CoresFrame( void );
 
 // nx_flares.c
 void NX_FlareStats( unsigned int *probes, unsigned int *results, unsigned int *notReady, unsigned int *missing );

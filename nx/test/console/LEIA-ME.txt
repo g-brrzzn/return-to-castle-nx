@@ -50,7 +50,8 @@ marcador no log. Faca uma marca antes de cada passo (se esquecer, tudo bem).
 O QUE ME MANDAR
 ---------------
 - sdmc:/return-to-castle/logs/return-to-castle-nx.log
-- sdmc:/return-to-castle/logs/profile.txt (onde a CPU gasta o tempo)
+- sdmc:/return-to-castle/logs/profile.txt (onde a CPU gasta o tempo; o uso de
+  cada nucleo e de cada thread vai no log principal)
 - sdmc:/return-to-castle/main/crashlog.txt, se existir
 - sdmc:/atmosphere/crash_reports/ - os arquivos de hoje, se o jogo fechou sozinho
 - Suas anotacoes: imagem, controles, mira, se travou.
