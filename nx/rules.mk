@@ -16,24 +16,30 @@ ifeq ($(PLATFORM),switch)
 
 NX_MODULE_OBJS = $(B)/nx/qagame.o $(B)/nx/cgame.o $(B)/nx/ui.o
 
+# nx/module.ld.in also gathers each module's data and bss into one section
+# each with start/end symbols, so nx_modules.c can reset them on a reload.
+NX_MODULE_SYMS = vmMain dllEntry data_start data_end bss_start bss_end
+
 define NX_PRELINK_MODULE
 $(echo_cmd) "NX_MODULE $@"
 @$(MKDIR) $(dir $@)
-$(Q)$(NX_LD) -r -o $@.tmp $^
+$(Q)sed 's/MODULE/$(1)/g' $(NX_DIR)/module.ld.in > $@.ld
+$(Q)$(NX_LD) -r -T $@.ld -o $@.tmp $(filter %.o,$^)
 $(Q)$(NX_OBJCOPY) --redefine-sym vmMain=$(1)_vmMain \
 	--redefine-sym dllEntry=$(1)_dllEntry $@.tmp $@.renamed
-$(Q)$(NX_OBJCOPY) --keep-global-symbol=$(1)_vmMain \
-	--keep-global-symbol=$(1)_dllEntry $@.renamed $@
-@rm -f $@.tmp $@.renamed
+$(Q)$(NX_OBJCOPY) $(foreach s,vmMain dllEntry,--keep-global-symbol=$(1)_$(s)) \
+	$(foreach s,data_start data_end bss_start bss_end,--keep-global-symbol=nx_$(1)_$(s)) \
+	$@.renamed $@
+@rm -f $@.tmp $@.renamed $@.ld
 endef
 
-$(B)/nx/qagame.o: $(Q3GOBJ)
+$(B)/nx/qagame.o: $(Q3GOBJ) $(NX_DIR)/module.ld.in
 	$(call NX_PRELINK_MODULE,qagame)
 
-$(B)/nx/cgame.o: $(Q3CGOBJ)
+$(B)/nx/cgame.o: $(Q3CGOBJ) $(NX_DIR)/module.ld.in
 	$(call NX_PRELINK_MODULE,cgame)
 
-$(B)/nx/ui.o: $(Q3UIOBJ)
+$(B)/nx/ui.o: $(Q3UIOBJ) $(NX_DIR)/module.ld.in
 	$(call NX_PRELINK_MODULE,ui)
 
 # Switch-only engine code (static module table, libnx start-up). The link
@@ -42,7 +48,7 @@ $(B)/nx/ui.o: $(Q3UIOBJ)
 NX_ENGINE_OBJS = $(B)/client/nx_main.o $(B)/client/nx_modules.o \
 	$(B)/client/nx_posix.o $(B)/client/nx_env.o $(B)/client/nx_log.o \
 	$(B)/client/nx_console.o $(B)/client/nx_frame.o $(B)/client/nx_crash.o \
-	$(B)/client/nx_error.o
+	$(B)/client/nx_error.o $(B)/client/nx_applet.o
 Q3OBJ += $(NX_ENGINE_OBJS)
 
 $(B)/$(CLIENTBIN)$(FULLBINEXT): $(NX_MODULE_OBJS) $(NX_ENGINE_OBJS)

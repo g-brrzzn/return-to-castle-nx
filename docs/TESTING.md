@@ -24,6 +24,7 @@ One `KEY=VALUE` per line, `#` starts a comment. Without the file the game runs w
 | `RTC_AUTO_EXIT_SECS` | `0` | Quit after N seconds |
 | `RTC_PERF_LOG` | `0` | A `[perf]` line every N seconds |
 | `RTC_PAD_SCRIPT` | | Buttons to press by themselves (below) |
+| `RTC_CMD_SCRIPT` | | Console commands at given times: `<ms>:<command>\|<ms>:<command>...`, each `<ms>` after the previous command (e.g. `15000:devmap escape1\|40000:savegame test`) |
 | `RTC_ARGS` | | Extra command line, e.g. `+devmap escape1 +set timescale 4` |
 
 The engine's own cvars are the A/B switches: anything a test changes goes in `RTC_ARGS` as `+set`, so one build
@@ -37,6 +38,9 @@ can be compared with itself.
 | `[RTC-LEVEL] <map>` | A map finished loading |
 | `[perf] <t>s fps <f> frame_ms <ms> max_ms <ms> batches <n> verts <n> tris <n> map <map>` | Averages per rendered frame since the last line; batches are the renderer's shader flushes |
 | `[RTC-PAD] ...` | The pad script started, finished, or was rejected |
+| `[RTC-CMD] <command>` | A command from `RTC_CMD_SCRIPT` ran |
+| `[RTC] module <name>: load <n>, ...` | A built-in game module was loaded; from the second load on, its data and bss were put back to their first state |
+| `[RTC-APPLET] ...` | Docked or handheld, in focus or not (at start and on every change) |
 | `[RTC-ERROR] <text>` | The engine stopped with a fatal error (its usual `crashlog.txt` is written too) |
 | `[RTC-CRASH] ...` | A CPU exception: registers, `image+0x...` offsets and the frame chain, ending with `[RTC-CRASH] end` |
 | `[RTC-EXIT] ...` | Auto exit, or the normal exit |
@@ -76,7 +80,15 @@ without its `portable/` data except `Config.json`. Homebrew needs no firmware or
 ```powershell
 powershell -File nx/test/emu_run.ps1 -Test h0
 powershell -File nx/test/emu_run.ps1 -Test smoke -GameDir "D:\Games\RTCW\Main" -Secs 240
+powershell -File nx/test/emu_run.ps1 -Test level -GameDir "D:\Games\RTCW\Main" -ExtraArgs "+devmap assault"
+powershell -File nx/test/emu_run.ps1 -Test h0 -Docked
 ```
+
+- `-Docked` runs in TV mode (Ryubing is docked unless `--disable-docked-mode` is passed, which the script does by
+  default).
+- `-ExtraArgs` is appended to the test's `RTC_ARGS`.
+- With `-GameDir`, the script also sets `fs_homepath` to `sdmc:/return-to-castle/testhome`, so configs and saves stay
+  on the emulated card instead of going through the junction into your game folder.
 
 The script copies the NRO and the test's files to the emulated card, starts Ryubing headless, stops at
 `[RTC-EXIT]` or a crash, and prints the game's log. `-GameDir` links your own game folder as `main/` (a junction,
@@ -87,12 +99,15 @@ never a copy). Exit code 0 means the run reached its exit with no `[RTC-CRASH]` 
 | Test | Needs | Covers |
 |---|---|---|
 | `h0` | Nothing: `nx/test/h0/` holds a tiny base game written for this project | Start-up, file system, desktop GL context on Mesa, sound, controller, the built-in UI module, 20 s of menu frames, auto exit |
-| `smoke` (to do) | Your game files | Main menu, new game, the first map |
-| `level` (to do) | Your game files | `+devmap <map>` straight into one heavy map |
-| `levels` (to do) | Your game files | A row of maps, to catch state carried across map changes |
+| `smoke` | Your game files | 15 s of main menu, `devmap escape1`, walking by pad script, `savegame`, `loadgame` |
+| `level` | Your game files | `+devmap village1` (or `-ExtraArgs "+devmap <map>"`), god mode, walking by pad script |
+| `levels` | Your game files | Every campaign map in order, 40 s each, to catch state carried across map changes |
+
+The three game-data tests are written but **not run yet**: the game files are not on the development PC.
 
 ### H0 results
 
 | Date | Build | Where | Result |
 |---|---|---|---|
 | 2026-11-24 | f11077f7 + phase 1 | Ryubing 1.3.3 | Pass. GL 4.3 compatibility profile on Mesa 20.1 nouveau, 1920x1080, menu frames for 20 s, auto exit. Known: the controller is reopened once per npad slot at start; binding the IPv4 socket fails (`0.0.0.0` does not resolve in the emulator; unknown on the console) |
+| 2026-11-24 | ab089383 + fixes | Ryubing 1.3.3 | Pass, handheld (1280x720) and docked (1920x1080). Controller opened once; the UI module reloaded 3 times (two `vid_restart`), reset to its first state each time; frame limiter at `com_maxfps` (76) by sleeping. Not testable here: docking while running, HOME/sleep focus changes (UNVERIFIED) |

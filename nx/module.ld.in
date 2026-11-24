@@ -1,0 +1,34 @@
+/*
+ * Return to Castle NX - linker script for pre-linking one game module
+ * (ld -r). nx/rules.mk replaces MODULE with qagame, cgame or ui.
+ *
+ * All of the module's writable data goes into one section and its bss into
+ * another, with start and end symbols, so nx_modules.c can put them back to
+ * their first state when the engine loads the module again, the way a
+ * reloaded shared library starts fresh.
+ *
+ * The names match switch.ld's .data.* and .bss.* patterns, so the final link
+ * places them inside the normal .data and .bss output sections.
+ */
+SECTIONS
+{
+	/* Read-only after relocation: never written, nothing to restore.
+	   Listed first so the .data.* rule below does not take it. */
+	.data.rel.ro 0 : { *(.data.rel.ro.local* .data.rel.ro .data.rel.ro.*) }
+
+	.data.nx_MODULE 0 : ALIGN(16)
+	{
+		nx_MODULE_data_start = .;
+		*(.data .data.* .data.rel .data.rel.local)
+		. = ALIGN(16);
+		nx_MODULE_data_end = .;
+	}
+
+	.bss.nx_MODULE 0 (NOLOAD) : ALIGN(16)
+	{
+		nx_MODULE_bss_start = .;
+		*(.bss .bss.* COMMON)
+		. = ALIGN(16);
+		nx_MODULE_bss_end = .;
+	}
+}

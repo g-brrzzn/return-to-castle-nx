@@ -189,6 +189,57 @@ static void NX_PadFrame( int now )
 }
 
 //===================================================================
+// Command script: console commands at given times
+//===================================================================
+
+static char *nxCmdNext;      // rest of the script, inside nx_settings.cmdScript
+static int   nxCmdTime;      // when the next command runs
+
+// Reads the next "<ms>:<command>" and schedules it after `now`.
+static void NX_CmdSchedule( int now )
+{
+	char *bar, *colon;
+
+	while ( nxCmdNext && *nxCmdNext ) {
+		bar = strchr( nxCmdNext, '|' );
+		colon = strchr( nxCmdNext, ':' );
+		if ( colon && ( !bar || colon < bar ) ) {
+			nxCmdTime = now + atoi( nxCmdNext );
+			return;
+		}
+		NX_LogPrintf( "[RTC-CMD] error: step without ':' skipped\n" );
+		nxCmdNext = bar ? bar + 1 : NULL;
+	}
+	nxCmdNext = NULL;
+}
+
+static void NX_CmdFrame( int now )
+{
+	char *bar, *cmd;
+
+	if ( !nxCmdNext || now < nxCmdTime ) {
+		return;
+	}
+
+	cmd = strchr( nxCmdNext, ':' ) + 1;
+	bar = strchr( cmd, '|' );
+	if ( bar ) {
+		*bar = '\0';
+	}
+
+	NX_LogPrintf( "[RTC-CMD] %s\n", cmd );
+	Cbuf_AddText( cmd );
+	Cbuf_AddText( "\n" );
+
+	nxCmdNext = bar ? bar + 1 : NULL;
+	if ( nxCmdNext ) {
+		NX_CmdSchedule( now );
+	} else {
+		NX_LogPrintf( "[RTC-CMD] done\n" );
+	}
+}
+
+//===================================================================
 // NX_Frame
 //===================================================================
 
@@ -214,6 +265,11 @@ void NX_Frame( void )
 				nxNumPadSteps = 0;
 			}
 		}
+
+		if ( nx_settings.cmdScript[0] ) {
+			nxCmdNext = nx_settings.cmdScript;
+			NX_CmdSchedule( now );
+		}
 	}
 
 	msec = now - lastFrame;
@@ -236,9 +292,12 @@ void NX_Frame( void )
 		lastMap[0] = '\0';
 	}
 
+	NX_AppletFrame();
+
 	if ( nxNumPadSteps ) {
 		NX_PadFrame( now );
 	}
+	NX_CmdFrame( now );
 
 	if ( nx_settings.perfSecs > 0 && now - lastPerf >= nx_settings.perfSecs * 1000 ) {
 		int span = now - lastPerf;

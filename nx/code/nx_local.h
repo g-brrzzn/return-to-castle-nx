@@ -27,6 +27,7 @@ typedef struct {
 	int  autoExitSecs;        // RTC_AUTO_EXIT_SECS: quit after N seconds, 0 off
 	int  perfSecs;            // RTC_PERF_LOG: a [perf] line every N seconds, 0 off
 	char padScript[4096];     // RTC_PAD_SCRIPT: "<ms>:<key>[+<key>][:<hold_ms>],..."
+	char cmdScript[4096];     // RTC_CMD_SCRIPT: "<ms>:<console command>|<ms>:<command>|..."
 	char args[1024];          // RTC_ARGS: extra command line, e.g. "+devmap escape1 +set timescale 4"
 } nxSettings_t;
 
@@ -41,6 +42,10 @@ void NX_LogWrite( const char *text );
 void NX_LogPrintf( const char *fmt, ... ) __attribute__(( format( printf, 1, 2 ) ));
 void NX_LogFlush( void );
 void NX_LogClose( void );
+
+// nx_applet.c
+void NX_ScreenSize( int *width, int *height );   // 1280x720 handheld, 1920x1080 docked
+void NX_AppletFrame( void );
 
 // nx_crash.c
 void NX_CrashLogImageBase( void );

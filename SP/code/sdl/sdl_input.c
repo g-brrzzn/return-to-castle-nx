@@ -1120,6 +1120,12 @@ static void IN_ProcessEvents( void )
 
 			case SDL_CONTROLLERDEVICEADDED:
 			case SDL_CONTROLLERDEVICEREMOVED:
+#ifdef __SWITCH__
+				// Return to Castle NX: SDL announces all 8 npad slots at start.
+				// Keep the open controller while it is still attached.
+				if (stick && SDL_JoystickGetAttached(stick))
+					break;
+#endif
 				if (in_joystick->integer)
 					IN_InitJoystick();
 				break;

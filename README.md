@@ -43,9 +43,11 @@ Configs and saves are written under `sdmc:/return-to-castle/`.
 - [x] The engine links into a `.nro` (system layer gaps filled in `nx/`)
 - [x] Log on the SD card and in the emulator's log, crash handler, test settings (`env.txt`)
 - [x] Boots to the menu in the emulator with a test base game (desktop GL on Mesa)
-- [ ] With the real game files in the emulator: menus, a level, a save
+- [x] Resolution follows handheld/docked; network off by default (single player needs none)
+- [x] Built-in game modules start fresh on every reload, like shared libraries
+- [ ] With the real game files in the emulator: menus, a level, a save (tests written: `smoke`, `level`, `levels`)
 - [ ] First run on a console
-- [ ] Video: OpenGL through Mesa (EGL), handheld 720p and docked 1080p
+- [x] Video: desktop OpenGL through Mesa (EGL), handheld 720p and docked 1080p (switching while running UNVERIFIED)
 - [ ] Input: Joy-Con and Pro Controller, gyro aiming, software keyboard for the console
 - [ ] Audio through SDL
 - [ ] Suspend and resume without hanging

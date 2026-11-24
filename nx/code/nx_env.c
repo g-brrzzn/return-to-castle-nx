@@ -93,6 +93,8 @@ static void NX_SetKey( const char *key, const char *value )
 		nx_settings.perfSecs = atoi( value );
 	} else if ( !strcmp( key, "RTC_PAD_SCRIPT" ) ) {
 		NX_CopyString( nx_settings.padScript, sizeof( nx_settings.padScript ), value );
+	} else if ( !strcmp( key, "RTC_CMD_SCRIPT" ) ) {
+		NX_CopyString( nx_settings.cmdScript, sizeof( nx_settings.cmdScript ), value );
 	} else if ( !strcmp( key, "RTC_ARGS" ) ) {
 		NX_CopyString( nx_settings.args, sizeof( nx_settings.args ), value );
 	}

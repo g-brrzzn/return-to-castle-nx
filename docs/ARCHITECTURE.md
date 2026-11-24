@@ -28,6 +28,8 @@ Each is marked with a "Return to Castle NX" comment:
 | `SP/code/sys/sys_unix.c` | No `<sys/mman.h>` on the Switch. |
 | `SP/code/qcommon/common.c` | Calls `NX_Frame()` at the end of every `Com_Frame`. |
 | `SP/code/renderer/tr_cmds.c` | Hands each frame's counters to `NX_RenderStatsFrame()` before they are cleared. |
+| `SP/code/sdl/sdl_input.c` | Keeps the open controller when SDL announces another npad slot (it announces all 8 at start). |
+| `SP/code/qcommon/net_ip.c` (2) | Reads numeric IPv4 addresses directly (the resolver failed on `0.0.0.0` in Ryubing); `NET_Sleep` sleeps when there is no socket instead of returning at once. |
 | `SP/code/sdl/sdl_glimp.c` | Asks SDL for a desktop GL compatibility context: SDL's Switch driver would give OpenGL ES, which the GL1 renderer cannot use. |
 
 ## The port's runtime (`nx/code/`)
@@ -38,7 +40,8 @@ Each is marked with a "Return to Castle NX" comment:
 | `nx_env.c` | Reads `sdmc:/return-to-castle/env.txt` |
 | `nx_log.c` | The log file and `svcOutputDebugString` |
 | `nx_console.c` | The engine's system console (`CON_*`), in place of `con_tty.c`/`con_passive.c` |
-| `nx_frame.c` | Per frame: `[RTC-LEVEL]`, `[perf]`, the pad script, auto exit |
+| `nx_frame.c` | Per frame: `[RTC-LEVEL]`, `[perf]`, the pad script, the command script, auto exit |
+| `nx_applet.c` | Resolution from the operation mode (1280x720 handheld, 1920x1080 docked), a `vid_restart` on docking or undocking (`nx_autoResolution`), `com_unfocused` when out of focus |
 | `nx_crash.c` | libnx's exception handler: registers and frame chain as ELF offsets |
 | `nx_error.c` | `--wrap=Sys_ErrorDialog`: fatal errors to the log and the system's error applet |
 | `nx_modules.c` | The table of built-in game modules |
@@ -67,10 +70,18 @@ Switch cannot load shared libraries, so they are linked into the executable:
 
 Each module still gets its own copy of the shared code and its own globals, as with real shared libraries.
 
-**One difference to watch:** a shared library is unloaded and loaded again on a map change or `vid_restart`, which
-resets its globals. A built-in module keeps its globals. qagame and cgame clear their main state on init (`level`,
-`cg`, `cgs`), but `ui` does not clear `uiInfo`, and any other global that relies on starting at zero could carry stale data into the next map. If
-a bug appears only after a level change, look there first.
+**Reloads start fresh, as with a shared library.** The engine unloads and loads a module again on a map change,
+`vid_restart` and similar; a shared library then starts with its data as linked and its bss zeroed. A built-in
+module would keep its last globals, so:
+
+1. `nx/module.ld.in` (used by the `ld -r` step) gathers each module's writable data into `.data.nx_<module>` and its
+   bss into `.bss.nx_<module>`, with `nx_<module>_data_start/_end` and `_bss_start/_end` symbols. The names match
+   `switch.ld`'s `.data.*` and `.bss.*`, so they land in the normal sections.
+2. On the first load, `nx_modules.c` copies the data range as linked; on every later load it copies it back and
+   zeroes the bss, before calling `dllEntry`. The log says so: `[RTC] module ui: load 2, ..., reset to its first
+   state`.
+
+`.data.rel.ro` is left out: it is read-only after relocation.
 
 ## Start-up
 

@@ -12,6 +12,8 @@ time limit passes, and prints the game's log lines.
   -Emu      the portable Ryubing folder (default: _work/emu/ryubing-1.3.3)
   -GameDir  your own RTCW "Main" folder; linked (junction) as main/, never copied
   -Secs     time limit for the whole run
+  -Docked   run in docked (TV) mode instead of handheld
+  -ExtraArgs  appended to the test's RTC_ARGS, e.g. "+devmap assault"
 
 Exit code: 0 when the game reached [RTC-EXIT] with no [RTC-CRASH]/[RTC-ERROR],
 1 otherwise. The emulator proves "nothing broke", never speed.
@@ -20,7 +22,9 @@ param(
     [Parameter(Mandatory = $true)][string]$Test,
     [string]$Emu = "",
     [string]$GameDir = "",
-    [int]$Secs = 90
+    [int]$Secs = 90,
+    [switch]$Docked,
+    [string]$ExtraArgs = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -55,12 +59,33 @@ if ($GameDir) {
         $item.Delete()
     }
     New-Item -ItemType Junction -Path $main -Target (Resolve-Path $GameDir) | Out-Null
+    # The engine writes configs and saves to fs_homepath. Keep them on the
+    # emulated card, never through the junction into your own game folder.
+    $ExtraArgs = "+set fs_homepath sdmc:/return-to-castle/testhome $ExtraArgs"
 }
+
+if ($ExtraArgs) {
+    $envFile = Join-Path $data "env.txt"
+    $lines = @(Get-Content $envFile)
+    if ($lines -match '^RTC_ARGS=') {
+        $lines = $lines | ForEach-Object { if ($_ -match '^RTC_ARGS=') { "$_ $ExtraArgs" } else { $_ } }
+    } else {
+        $lines += "RTC_ARGS=$ExtraArgs"
+    }
+    Set-Content -Path $envFile -Value $lines -Encoding ascii
+}
+
+# A run that never starts must not report the previous run's log.
+$gameLog = Join-Path $data "logs\return-to-castle-nx.log"
+if (Test-Path $gameLog) { Remove-Item $gameLog -Force }
 
 $logDir = Join-Path $Emu "portable\Logs"
 $before = @(Get-ChildItem $logDir -ErrorAction SilentlyContinue | ForEach-Object FullName)
 $nro = Join-Path $sd "switch\return-to-castle-nx.nro"
-$emuArgs = @('--no-gui', '--disable-docked-mode', '--skip-user-profiles-manager', '--ignore-controller-applet',
+# Ryubing is docked unless told otherwise; it has no "docked" option.
+$emuArgs = @('--no-gui')
+if (-not $Docked) { $emuArgs += '--disable-docked-mode' }
+$emuArgs += @('--skip-user-profiles-manager', '--ignore-controller-applet',
     '--ignore-missing-services', '--graphics-backend', 'OpenGl', '--vsync-mode', 'Unbounded', '--input-id-1', '0',
     "`"$nro`"")
 $proc = Start-Process -FilePath $exe -ArgumentList $emuArgs -WorkingDirectory $Emu -PassThru
@@ -99,5 +124,21 @@ if ($emuLog) {
 }
 
 $text = if (Test-Path $gameLog) { Get-Content $gameLog -Raw } else { "" }
+
+# Summary: the lines a reviewer looks at first.
+Write-Host "==== summary"
+Write-Host "result: $result"
+$levels = [regex]::Matches($text, '\[RTC-LEVEL\] (\S+)') | ForEach-Object { $_.Groups[1].Value }
+Write-Host ("levels reached ({0}): {1}" -f @($levels).Count, ($levels -join ' '))
+$fps = [regex]::Matches($text, '\[perf\] \S+ fps ([\d.]+)') | ForEach-Object { [double]$_.Groups[1].Value }
+if (@($fps).Count) {
+    $sorted = @($fps | Sort-Object)
+    Write-Host ("perf samples: {0}, median fps {1} (emulator: not a speed measure)" -f $sorted.Count, $sorted[[int]($sorted.Count / 2)])
+}
+foreach ($kind in 'RTC-ERROR', 'RTC-CRASH', 'RTC-PAD\] error', 'RTC-CMD\] error') {
+    $n = ([regex]::Matches($text, "\[$kind")).Count
+    if ($n) { Write-Host "$($kind -replace '\\', '') lines: $n" }
+}
+
 if ($result -eq "exit" -and $text -notmatch "\[RTC-CRASH\]|\[RTC-ERROR\]") { exit 0 }
 exit 1

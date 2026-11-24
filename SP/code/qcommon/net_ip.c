@@ -280,6 +280,21 @@ static qboolean Sys_StringToSockaddr(const char *s, struct sockaddr *sadr, int s
 	memset(sadr, '\0', sizeof(*sadr));
 	memset(&hints, '\0', sizeof(hints));
 
+#ifdef __SWITCH__
+	// Return to Castle NX: the Switch's resolver can fail on plain numeric
+	// addresses such as "0.0.0.0" (seen in Ryubing), so read those directly.
+	if(family != AF_INET6 && sadr_len >= (int)sizeof(struct sockaddr_in))
+	{
+		struct sockaddr_in *sin = (struct sockaddr_in *)sadr;
+
+		if(inet_pton(AF_INET, s, &sin->sin_addr) == 1)
+		{
+			sin->sin_family = AF_INET;
+			return qtrue;
+		}
+	}
+#endif
+
 	hintsp = &hints;
 	hintsp->ai_family = family;
 	hintsp->ai_socktype = SOCK_DGRAM;
@@ -1684,6 +1699,16 @@ void NET_Sleep(int msec)
 	{
 		// windows ain't happy when select is called without valid FDs
 		SleepEx(msec, 0);
+		return;
+	}
+#endif
+#ifdef __SWITCH__
+	if(highestfd == INVALID_SOCKET)
+	{
+		// Return to Castle NX: select() with no sockets returns at once on the
+		// Switch, so the frame limiter would spin. Sleep instead.
+		if(msec > 0)
+			usleep(msec * 1000);
 		return;
 	}
 #endif

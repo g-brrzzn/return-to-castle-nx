@@ -42,22 +42,36 @@ extern char **__system_argv;
 // Settings the Switch needs on every start, passed to the engine as if they
 // were on the command line. RTC_ARGS from env.txt and anything passed with
 // nxlink come after them and win.
+static char nxWidth[8], nxHeight[8];
+
 static char *nxDefaultArgs[] = {
 	// The engine would take the .nro's folder (sdmc:/switch) as its base path.
 	"+set", "fs_basepath", NX_DATA_DIR,
 	"+set", "fs_homepath", NX_DATA_DIR,
-	"+set", "r_mode", "-2",          // the screen's own size: 720p handheld, 1080p docked
+	// 1280x720 handheld, 1920x1080 docked (NX_ScreenSize; nx_applet.c follows
+	// docking later). r_mode -2 would take SDL's desktop size, which is
+	// 1080p even in handheld mode.
+	"+set", "r_mode", "-1",
+	"+set", "r_customwidth", nxWidth,
+	"+set", "r_customheight", nxHeight,
 	"+set", "r_fullscreen", "1",
 	"+set", "in_joystick", "1",
-	"+set", "net_enabled", "1",      // IPv4 only: the Switch has no IPv6
+	// Single player needs no network (the local server is a loopback in
+	// memory). With a socket open the frame limiter waits in select(), which
+	// was coarse in Ryubing (~50 ms). Set 1 (IPv4) to use the network.
+	"+set", "net_enabled", "0",
 };
 
 static char *nxArgv[NX_MAX_ARGS + 1];
 
 static void NX_BuildArgs( void )
 {
-	int i, n = 0;
+	int i, n = 0, w, h;
 	char *tok, *save = NULL;
+
+	NX_ScreenSize( &w, &h );
+	snprintf( nxWidth, sizeof( nxWidth ), "%d", w );
+	snprintf( nxHeight, sizeof( nxHeight ), "%d", h );
 
 	// Started without the Homebrew Menu's loader (an emulator opening the
 	// .nro directly, some forwarders) there is no argv at all.
