@@ -1848,6 +1848,9 @@ Q3OBJ = \
 ifdef MINGW
   Q3OBJ += \
     $(B)/client/con_passive.o
+else ifeq ($(PLATFORM),switch) # Return to Castle NX: no terminal on the Switch
+  Q3OBJ += \
+    $(B)/client/con_passive.o
 else
   Q3OBJ += \
     $(B)/client/con_tty.o

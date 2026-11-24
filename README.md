@@ -6,8 +6,8 @@ It is not an emulator: the engine and the game code are compiled for the Switch'
 
 **Bring your own game files.** This project contains no game data. You need your own copy of the PC game.
 
-> **Status: early development.** The build system and the game modules compile for the Switch; the engine does not
-> boot yet. See [the roadmap](#roadmap).
+> **Status: early development.** The whole game builds into a `.nro`, but it has not been tested on a console yet.
+> See [the roadmap](#roadmap).
 
 ## Requirements
 
@@ -39,7 +39,9 @@ Configs and saves are written under `sdmc:/return-to-castle/`.
 
 - [x] Switch target in the build (devkitA64, libnx), kept apart from upstream in [`nx/`](nx)
 - [x] qagame, cgame and ui linked into the executable (the Switch has no `dlopen`)
-- [ ] System layer: paths, timers, console, crash log on the SD card
+- [x] The engine links into a `.nro` (system layer gaps filled in `nx/`)
+- [ ] First boot on a console: menus, a level, a save
+- [ ] Crash log on the SD card
 - [ ] Video: OpenGL through Mesa (EGL), handheld 720p and docked 1080p
 - [ ] Input: Joy-Con and Pro Controller, gyro aiming, software keyboard for the console
 - [ ] Audio through SDL

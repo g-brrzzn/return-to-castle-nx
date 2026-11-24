@@ -20,10 +20,20 @@ Each is marked with a "Return to Castle NX" comment:
 
 | File | Change |
 |---|---|
-| `SP/Makefile` | Two `-include` lines for `nx/platform.mk` and `nx/rules.mk`. Both do nothing unless `PLATFORM=switch`. |
+| `SP/Makefile` | Two `-include` lines for `nx/platform.mk` and `nx/rules.mk`, which do nothing unless `PLATFORM=switch`; the passive console instead of the terminal one on the Switch. |
 | `SP/code/qcommon/q_platform.h` | A `__SWITCH__` platform block (OS string, endianness, path separator). |
 | `SP/code/qcommon/qcommon.h` | Declares `Sys_LoadStaticGameModule`. |
 | `SP/code/qcommon/vm.c` | `VM_Create` asks for a built-in module first; `VM_Free` does not unload it. |
+| `SP/code/qcommon/net_ip.c` | No `<ifaddrs.h>` on the Switch (the engine's portable fallback finds the local address). |
+| `SP/code/sys/sys_unix.c` | No `<sys/mman.h>` on the Switch. |
+
+## Filling the gaps without editing upstream
+
+- **`nx/code/nx_compat.h`** is force-included in every file (`-include`). It declares `struct ipv6_mreq` and
+  `if_nametoindex`, which libnx's socket headers lack.
+- **`nx/code/nx_posix.c`** provides the POSIX calls `sys_unix.c` links against and libnx does not have:
+  `getuid`, `getpwuid`, `umask`, `mkfifo`, `execl`, `execvp` (all report "not available" in the way the engine
+  already handles) and a `dirname` that keeps the `sdmc:/` root.
 
 ## Game modules without dlopen
 
@@ -45,6 +55,8 @@ a bug appears only after a level change, look there first.
 
 ## Start-up
 
-libnx calls `userAppInit` before `main()` (in `nx/code/nx_main.c`). It starts the network (for `nxlink`), makes
+libnx calls `userAppInit` before `main()` (in `nx/code/nx_main.c`). It first puts the Switch's default settings in
+front of the command line (`r_mode -2` for the screen's own resolution, fullscreen, controller on, IPv4 only), so
+arguments passed with `nxlink` still win. Then it starts the network (for `nxlink`), makes
 `sdmc:/return-to-castle` the current directory (the engine's `fs_basepath`) and `$HOME` (its `fs_homepath`), and
 turns on the CPU boost while loading. The engine's own `main()` in `SP/code/sys/sys_main.c` runs unchanged.

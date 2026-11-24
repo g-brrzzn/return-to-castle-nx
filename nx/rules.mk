@@ -39,7 +39,8 @@ $(B)/nx/ui.o: $(Q3UIOBJ)
 # Switch-only engine code (static module table, libnx start-up). The link
 # recipe expands $(Q3OBJ) when it runs, so appending here is enough for the
 # command line; the extra prerequisite line makes sure they get built.
-NX_ENGINE_OBJS = $(B)/client/nx_main.o $(B)/client/nx_modules.o
+NX_ENGINE_OBJS = $(B)/client/nx_main.o $(B)/client/nx_modules.o \
+	$(B)/client/nx_posix.o
 Q3OBJ += $(NX_ENGINE_OBJS)
 
 $(B)/$(CLIENTBIN)$(FULLBINEXT): $(NX_MODULE_OBJS) $(NX_ENGINE_OBJS)

@@ -28,8 +28,49 @@ the Free Software Foundation, with the additional terms in SP/COPYING.txt.
 
 static int nxlinkSocket = -1;
 
+// Set by libnx's argvSetup before userAppInit; crt0 then calls
+// main(__system_argc, __system_argv).
+extern int    __system_argc;
+extern char **__system_argv;
+
+// Settings the Switch needs on every start, passed to the engine as if they
+// were on the command line. Anything the user passes (nxlink -- args) comes
+// after them and wins.
+static char *nxDefaultArgs[] = {
+	"+set", "r_mode", "-2",          // the screen's own size: 720p handheld, 1080p docked
+	"+set", "r_fullscreen", "1",
+	"+set", "in_joystick", "1",
+	"+set", "net_enabled", "1",      // IPv4 only: the Switch has no IPv6
+};
+
+static char *nxArgv[64];
+
+static void NX_InjectDefaultArgs( void )
+{
+	int i, n = 0;
+	int numDefaults = sizeof( nxDefaultArgs ) / sizeof( nxDefaultArgs[0] );
+
+	if ( __system_argc < 1 || __system_argc + numDefaults >= 64 ) {
+		return;
+	}
+
+	nxArgv[n++] = __system_argv[0];
+	for ( i = 0; i < numDefaults; i++ ) {
+		nxArgv[n++] = nxDefaultArgs[i];
+	}
+	for ( i = 1; i < __system_argc; i++ ) {
+		nxArgv[n++] = __system_argv[i];
+	}
+	nxArgv[n] = NULL;
+
+	__system_argc = n;
+	__system_argv = nxArgv;
+}
+
 void userAppInit( void )
 {
+	NX_InjectDefaultArgs();
+
 	socketInitializeDefault();
 
 	// Remote stdout over the network when the app is started with nxlink -s.

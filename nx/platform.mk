@@ -25,10 +25,14 @@ NX_OBJCOPY  := $(NX_PREFIX)objcopy
 
 NX_ARCH_FLAGS := -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
 
+# ARCH_STRING is escaped three times, like the upstream Linux block: the
+# release target passes CFLAGS through one more shell.
+# IOAPI_NO_64: newlib's off_t is already 64-bit, there is no fopen64.
 BASE_CFLAGS := $(NX_ARCH_FLAGS) -D__SWITCH__ -DNX_STATIC_MODULES \
-  -DARCH_STRING=\"aarch64\" -DNO_VM_COMPILED \
+  -DARCH_STRING=\\\"aarch64\\\" -DNO_VM_COMPILED -DIOAPI_NO_64 \
   -ffunction-sections -fno-strict-aliasing -Wall \
-  -I$(NX_DIR)/code -I$(PORTLIBS)/include -I$(LIBNX)/include
+  -I$(NX_DIR)/code -I$(PORTLIBS)/include -I$(LIBNX)/include \
+  -include $(NX_DIR)/code/nx_compat.h
 
 OPTIMIZE    := -O2 -ffast-math
 OPTIMIZEVM  := -O2
@@ -42,6 +46,7 @@ SDL_CFLAGS  := -I$(PORTLIBS)/include/SDL2 -D_REENTRANT
 # The renderers load every GL entry point through SDL_GL_GetProcAddress,
 # so Mesa's desktop GL is reached through EGL without linking a libGL.
 SDL_LIBS    := -lSDL2 -lEGL -lglapi -ldrm_nouveau
+CLIENT_CFLAGS += $(SDL_CFLAGS)
 
 CLIENT_LDFLAGS := -specs=$(LIBNX)/switch.specs $(NX_ARCH_FLAGS) \
   -Wl,-Map,$(B)/$(CLIENTBIN).map -Wl,--gc-sections \
