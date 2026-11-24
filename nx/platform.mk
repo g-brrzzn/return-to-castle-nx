@@ -55,6 +55,7 @@ CLIENT_CFLAGS += $(SDL_CFLAGS)
 CLIENT_LDFLAGS := -specs=$(LIBNX)/switch.specs $(NX_ARCH_FLAGS) \
   -Wl,-Map,$(B)/$(CLIENTBIN).map -Wl,--gc-sections \
   -Wl,--wrap=Sys_ErrorDialog -Wl,--wrap=Com_QueueEvent \
+  -Wl,--wrap=SV_Frame -Wl,--wrap=CL_Frame -Wl,--wrap=S_Update -Wl,--wrap=GLimp_EndFrame -Wl,--wrap=Cbuf_Execute \
   -L$(PORTLIBS)/lib -L$(LIBNX)/lib
 
 # NX_MODULE_OBJS is defined in nx/rules.mk; lazy expansion lets the client

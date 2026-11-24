@@ -3206,9 +3206,36 @@ void Menu_HandleKey( menuDef_t *menu, int key, qboolean down ) {
 				}
 			} else if ( item->type == ITEM_TYPE_EDITFIELD || item->type == ITEM_TYPE_NUMERICFIELD || item->type == ITEM_TYPE_VALIDFILEFIELD ) {
 				if ( Rect_ContainsPoint( &item->window.rect, DC->cursorx, DC->cursory ) ) {
+#ifdef __SWITCH__
+					// Return to Castle NX: type with the Switch's software keyboard
+					// (nx/code/nx_textinput.c) instead of a physical one.
+					extern qboolean NX_TextInput( const char *initial, char *out, int outSize, int maxChars, qboolean numeric );
+					editFieldDef_t *editPtr = (editFieldDef_t *)item->typeData;
+					char text[256];
+
+					text[0] = '\0';
+					if ( item->cvar ) {
+						DC->getCVarString( item->cvar, text, sizeof( text ) );
+					}
+					if ( item->cvar && NX_TextInput( text, text, sizeof( text ), editPtr ? editPtr->maxChars : 0,
+							item->type == ITEM_TYPE_NUMERICFIELD ) ) {
+						if ( item->type == ITEM_TYPE_VALIDFILEFIELD ) {
+							// Only characters a file name may have (G_SaveGame refuses others).
+							char *in, *out;
+							for ( in = out = text; *in; in++ ) {
+								if ( Q_isforfilename( *in ) ) {
+									*out++ = *in;
+								}
+							}
+							*out = '\0';
+						}
+						DC->setCVar( item->cvar, text );
+					}
+#else
 					item->cursorPos = 0;
 					g_editingField = qtrue;
 					g_editItem = item;
+#endif
 				}
 			} else {
 				if ( Rect_ContainsPoint( &item->window.rect, DC->cursorx, DC->cursory ) ) {

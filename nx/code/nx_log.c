@@ -22,6 +22,7 @@ GPLv3 with the additional terms in SP/COPYING.txt.
 #include "nx_local.h"
 
 static FILE *nxLogFile;
+static RMutex nxLogLock;   // the hang watchdog writes from its own thread
 static char  nxLogBuffer[64 * 1024];
 
 // Makes every directory in path (not the last component).
@@ -88,9 +89,11 @@ void NX_LogWrite( const char *text )
 		}
 		clean[n] = '\0';
 
+		rmutexLock( &nxLogLock );
 		if ( nxLogFile ) {
 			fputs( clean, nxLogFile );
 		}
+		rmutexUnlock( &nxLogLock );
 		if ( nx_settings.debugOut && n ) {
 			svcOutputDebugString( clean, n );
 		}
@@ -111,15 +114,19 @@ void NX_LogPrintf( const char *fmt, ... )
 
 void NX_LogFlush( void )
 {
+	rmutexLock( &nxLogLock );
 	if ( nxLogFile ) {
 		fflush( nxLogFile );
 	}
+	rmutexUnlock( &nxLogLock );
 }
 
 void NX_LogClose( void )
 {
+	rmutexLock( &nxLogLock );
 	if ( nxLogFile ) {
 		fclose( nxLogFile );
 		nxLogFile = NULL;
 	}
+	rmutexUnlock( &nxLogLock );
 }

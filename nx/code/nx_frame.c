@@ -17,13 +17,12 @@ GPLv3 with the additional terms in SP/COPYING.txt.
 
 #include <stdlib.h>
 #include <string.h>
+#include <switch.h>
 
-#include "../../SP/code/qcommon/q_shared.h"
-#include "../../SP/code/qcommon/qcommon.h"
+#include "../../SP/code/client/client.h"
 
 #include "nx_local.h"
 
-int Key_StringToKeynum( char *str );   // client/cl_keys.c
 
 //===================================================================
 // Render stats, fed by R_PerformanceCounters once per rendered frame
@@ -189,13 +188,36 @@ static void NX_PadFrame( int now )
 }
 
 //===================================================================
-// Command script: console commands at given times
+// Command script: console commands and test actions, in order
+//
+// "<ms>:<step>|<ms>:<step>|..." -- each <ms> counts from the end of the
+// previous step. A step is a console command, or one of these actions,
+// some of which wait for the game, so a script follows the console's real
+// loading times instead of guessing them:
+//   @waitlevel [s]   until a map has loaded since the last console command
+//                    (spmap, loadgame...) and a menu has the input (its pregame
+//                    screen); logs the time since that command; gives up after s (180)
+//   @waitgame [s]    until no menu, console or camera cutscene has the input (60)
+//   @skipcam [s]     while a camera cutscene runs, press enter every 0.7 s; ends
+//                    1.5 s after the last cutscene, or after s (30)
+//   @cursor dx dy    move the menu cursor (menu units, 640x480; it clamps)
+//   @key k           press and release key k (pad names as in pad scripts)
+//   @hold k ms       hold key k for ms
+//   @mark text       a [RTC-MARK] line
+//   @mem             a [RTC-MEM] line
 //===================================================================
 
 static char *nxCmdNext;      // rest of the script, inside nx_settings.cmdScript
-static int   nxCmdTime;      // when the next command runs
+static int   nxCmdTime;      // when the next step starts
+static char *nxCmdStep;      // the step running, NULL if none
+static int   nxCmdStepStart;
+static int   nxCmdLastAction;
+static int   nxCmdHoldKey = -1;
+static int   nxLevelCount;   // maps loaded so far ([RTC-LEVEL] lines)
+static int   nxCmdLevelAtCommand;   // nxLevelCount when the last console command was given
+static int   nxCmdCommandTime;      // and when
 
-// Reads the next "<ms>:<command>" and schedules it after `now`.
+// Reads the next "<ms>:<step>" and schedules it after `now`.
 static void NX_CmdSchedule( int now )
 {
 	char *bar, *colon;
@@ -213,25 +235,158 @@ static void NX_CmdSchedule( int now )
 	nxCmdNext = NULL;
 }
 
+static void NX_CmdKey( int key, qboolean down, int now )
+{
+	if ( key >= 0 ) {
+		Com_QueueEvent( now, SE_KEY, key, down, 0, NULL );
+	}
+}
+
+// Runs one frame of an @action. Returns qtrue when it is finished.
+static qboolean NX_CmdAction( const char *step, int now )
+{
+	char name[32], a1[64], a2[64];
+	int elapsed = now - nxCmdStepStart;
+	int n;
+
+	name[0] = a1[0] = a2[0] = '\0';
+	n = sscanf( step, "@%31s %63s %63s", name, a1, a2 );
+	(void)n;
+
+	if ( !Q_stricmp( name, "waitlevel" ) ) {
+		int timeout = a1[0] ? atoi( a1 ) * 1000 : 180000;
+		if ( nxLevelCount > nxCmdLevelAtCommand && ( Key_GetCatcher() & KEYCATCH_UI ) ) {
+			NX_LogPrintf( "[RTC-LOAD] %s: %d ms from the command to its pregame screen\n",
+				Cvar_VariableString( "mapname" ), now - nxCmdCommandTime );
+			return qtrue;
+		}
+		if ( elapsed >= timeout ) {
+			NX_LogPrintf( "[RTC-CMD] error: @waitlevel gave up after %d ms\n", elapsed );
+			return qtrue;
+		}
+		return qfalse;
+	}
+
+	if ( !Q_stricmp( name, "waitgame" ) ) {
+		int timeout = a1[0] ? atoi( a1 ) * 1000 : 60000;
+		if ( !Key_GetCatcher() && !cl.cameraMode && clc.state == CA_ACTIVE ) {
+			NX_LogPrintf( "[RTC-CMD] @waitgame: in play after %d ms\n", elapsed );
+			return qtrue;
+		}
+		if ( elapsed >= timeout ) {
+			NX_LogPrintf( "[RTC-CMD] error: @waitgame gave up after %d ms (catcher 0x%x, camera %d)\n",
+				elapsed, Key_GetCatcher(), cl.cameraMode );
+			return qtrue;
+		}
+		return qfalse;
+	}
+
+	if ( !Q_stricmp( name, "skipcam" ) ) {
+		int timeout = a1[0] ? atoi( a1 ) * 1000 : 30000;
+		if ( cl.cameraMode ) {
+			if ( now - nxCmdLastAction >= 700 ) {
+				nxCmdLastAction = now;
+				NX_CmdKey( K_ENTER, qtrue, now );
+				NX_CmdKey( K_ENTER, qfalse, now );
+				NX_LogPrintf( "[RTC-CMD] @skipcam: enter (cutscene running)\n" );
+			}
+			return elapsed >= timeout;
+		}
+		// No cutscene now: finished 1.5 s after the last one, or after 3 s if
+		// none started (a map may begin with a short fade first).
+		if ( ( nxCmdLastAction ? now - nxCmdLastAction >= 1500 : elapsed >= 3000 ) || elapsed >= timeout ) {
+			return qtrue;
+		}
+		return qfalse;
+	}
+
+	if ( !Q_stricmp( name, "cursor" ) ) {
+		Com_QueueEvent( now, SE_MOUSE, atoi( a1 ), atoi( a2 ), 0, NULL );
+		return qtrue;
+	}
+
+	if ( !Q_stricmp( name, "key" ) ) {
+		int key = NX_PadKey( a1 );
+		NX_CmdKey( key, qtrue, now );
+		NX_CmdKey( key, qfalse, now );
+		if ( key < 0 ) {
+			NX_LogPrintf( "[RTC-CMD] error: unknown key \"%s\"\n", a1 );
+		}
+		return qtrue;
+	}
+
+	if ( !Q_stricmp( name, "hold" ) ) {
+		if ( nxCmdHoldKey < 0 ) {
+			nxCmdHoldKey = NX_PadKey( a1 );
+			if ( nxCmdHoldKey < 0 ) {
+				NX_LogPrintf( "[RTC-CMD] error: unknown key \"%s\"\n", a1 );
+				return qtrue;
+			}
+			NX_CmdKey( nxCmdHoldKey, qtrue, now );
+		}
+		if ( elapsed >= atoi( a2 ) ) {
+			NX_CmdKey( nxCmdHoldKey, qfalse, now );
+			nxCmdHoldKey = -1;
+			return qtrue;
+		}
+		return qfalse;
+	}
+
+	if ( !Q_stricmp( name, "mark" ) ) {
+		NX_LogPrintf( "[RTC-MARK] script: %s\n", step + 6 );
+		NX_LogFlush();
+		return qtrue;
+	}
+
+	if ( !Q_stricmp( name, "mem" ) ) {
+		NX_SysLogMemory( "script" );
+		return qtrue;
+	}
+
+	NX_LogPrintf( "[RTC-CMD] error: unknown action \"%s\"\n", step );
+	return qtrue;
+}
+
 static void NX_CmdFrame( int now )
 {
 	char *bar, *cmd;
 
-	if ( !nxCmdNext || now < nxCmdTime ) {
-		return;
+	if ( !nxCmdStep ) {
+		if ( !nxCmdNext || now < nxCmdTime ) {
+			return;
+		}
+
+		cmd = strchr( nxCmdNext, ':' ) + 1;
+		bar = strchr( cmd, '|' );
+		if ( bar ) {
+			*bar = '\0';
+		}
+		nxCmdNext = bar ? bar + 1 : NULL;
+
+		while ( *cmd == ' ' ) {
+			cmd++;
+		}
+		NX_LogPrintf( "[RTC-CMD] %s\n", cmd );
+
+		if ( cmd[0] != '@' ) {
+			Cbuf_AddText( cmd );
+			Cbuf_AddText( "\n" );
+			nxCmdLevelAtCommand = nxLevelCount;
+			nxCmdCommandTime = now;
+		} else {
+			nxCmdStep = cmd;
+			nxCmdStepStart = now;
+			nxCmdLastAction = 0;
+		}
 	}
 
-	cmd = strchr( nxCmdNext, ':' ) + 1;
-	bar = strchr( cmd, '|' );
-	if ( bar ) {
-		*bar = '\0';
+	if ( nxCmdStep ) {
+		if ( !NX_CmdAction( nxCmdStep, now ) ) {
+			return;
+		}
+		nxCmdStep = NULL;
 	}
 
-	NX_LogPrintf( "[RTC-CMD] %s\n", cmd );
-	Cbuf_AddText( cmd );
-	Cbuf_AddText( "\n" );
-
-	nxCmdNext = bar ? bar + 1 : NULL;
 	if ( nxCmdNext ) {
 		NX_CmdSchedule( now );
 	} else {
@@ -248,8 +403,13 @@ void NX_Frame( void )
 	static qboolean started, exiting;
 	static int startTime, lastFlush, lastPerf, perfFrames, perfMaxMsec, lastFrame;
 	static char lastMap[MAX_QPATH];
+	static u64 lastTick;
 	int now = Sys_Milliseconds();
+	u64 tick = armGetSystemTick();
+	float frameMs = lastTick ? armTicksToNs( tick - lastTick ) / 1000000.0f : 0.0f;
 	int msec;
+
+	lastTick = tick;
 
 	if ( !started ) {
 		started = qtrue;
@@ -287,15 +447,21 @@ void NX_Frame( void )
 
 		if ( map[0] && Q_stricmp( map, lastMap ) ) {
 			Q_strncpyz( lastMap, map, sizeof( lastMap ) );
-			NX_LogPrintf( "[RTC-LEVEL] %s\n", lastMap );
+			// The map was loaded inside this frame, so its length is the load time.
+			nxLevelCount++;
+			NX_LogPrintf( "[RTC-LEVEL] %s (load frame %.0f ms)\n", lastMap, frameMs );
+			NX_SysLogMemory( va( "map %s loaded", lastMap ) );
 			NX_LogFlush();
 		}
 	} else {
 		lastMap[0] = '\0';
 	}
 
+	NX_StatsFrame( frameMs, lastMap[0] ? lastMap : "-" );
+	NX_SysFrame();
 	NX_AppletFrame();
 	NX_UiPadFrame( msec );
+	NX_GyroFrame( msec );
 
 	if ( nxNumPadSteps ) {
 		NX_PadFrame( now );
@@ -305,11 +471,13 @@ void NX_Frame( void )
 	if ( nx_settings.perfSecs > 0 && now - lastPerf >= nx_settings.perfSecs * 1000 ) {
 		int span = now - lastPerf;
 		int frames = nxRender.frames ? nxRender.frames : 1;
+		char stats[256];
 
-		NX_LogPrintf( "[perf] %.1fs fps %.1f frame_ms %.2f max_ms %d batches %d verts %d tris %d map %s\n",
+		NX_StatsPerfText( stats, sizeof( stats ) );
+		NX_LogPrintf( "[perf] %.1fs fps %.1f frame_ms %.2f max_ms %d batches %d verts %d tris %d map %s ab %s | %s\n",
 			( now - startTime ) / 1000.0f, perfFrames * 1000.0f / span, span / (float)perfFrames,
 			perfMaxMsec, nxRender.batches / frames, nxRender.verts / frames, nxRender.tris / frames,
-			lastMap[0] ? lastMap : "-" );
+			lastMap[0] ? lastMap : "-", Cvar_VariableString( "nx_abLabel" ), stats );
 
 		memset( &nxRender, 0, sizeof( nxRender ) );
 		perfFrames = 0;

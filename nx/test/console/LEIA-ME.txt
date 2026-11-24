@@ -1,0 +1,70 @@
+RETURN TO CASTLE NX - SESSAO DE TESTE NO CONSOLE
+================================================
+
+Uma sessao de uns 15 minutos. Quase tudo e automatico; no fim ha uns passos
+manuais. O jogo grava um log detalhado no cartao SD.
+
+ANTES DE COMECAR
+----------------
+1. Copie o conteudo da pasta "sd" deste kit para a RAIZ do cartao SD
+   (junta com o que ja existe; ele cria sdmc:/switch/return-to-castle-nx.nro
+   e sdmc:/return-to-castle/env.txt).
+2. Os arquivos do jogo precisam estar em sdmc:/return-to-castle/main/
+   (pak0.pk3, sp_pak1.pk3, sp_pak2.pk3, sp_pak3.pk3, sp_pak4.pk3).
+3. Bateria acima de 50%, console no modo PORTATIL (fora do dock).
+
+PARTE AUTOMATICA (~10 min, nao precisa tocar em nada)
+------------------------------------------------------
+4. Abra o jogo PELO TITLE OVERRIDE: segure R ao abrir um jogo instalado,
+   escolha return-to-castle-nx no Homebrew Menu. (Assim ele tem a memoria
+   toda; pelo album talvez nao caiba.)
+5. Deixe jogar sozinho. Ele abre o menu, carrega 4 fases pesadas (sfm, forest,
+   boss2, xlabs), anda e atira por conta propria, reinicia o video uma vez e
+   termina abrindo a primeira fase (escape1, a cela do castelo).
+   Se travar (tela parada por mais de 30 s), anote quando e pule para o passo 12.
+
+PARTE MANUAL (~5 min) - na escape1, depois que o jogador puder andar
+---------------------------------------------------------------------
+"MARCA" = segure ZL + ZR e clique o analogico esquerdo. Isso grava um
+marcador no log; faca uma marca antes de cada passo.
+
+6.  MARCA. Salvar pelo menu: aperte +, mova o cursor com o analogico ate SAVE,
+    aperte A. Clique no campo do nome (A), digite "teste" no teclado do
+    Switch, confirme, e clique em Save. Aperte B ate voltar ao jogo.
+7.  MARCA. Giroscopio (so gravamos os numeros, a mira ainda nao usa):
+    a) console parado na mesa por 5 s;
+    b) gire o console para a esquerda e para a direita (como um volante
+       deitado, "nao" com a cabeca) 3 vezes, devagar;
+    c) incline para cima e para baixo ("sim" com a cabeca) 3 vezes.
+    Faca uma MARCA antes de a), b) e c).
+8.  MARCA. Aperte HOME, espere 10 s no menu do Switch, volte para o jogo.
+9.  MARCA. Aperte o botao POWER (modo de espera), espere 15 s, acorde o
+    console e volte ao jogo. Anote se voltou normal, com som e imagem.
+10. Se tiver dock: MARCA. Coloque no dock, espere 20 s jogando um pouco
+    (a imagem deve ficar em 1080p na TV), tire do dock, espere 10 s.
+11. MARCA. Ande pela fase por 1 minuto como quiser (atire, pule, mude de arma).
+12. Feche o jogo: HOME, depois X no jogo.
+
+OPCIONAL (memoria no modo applet)
+---------------------------------
+13. Abra o Homebrew Menu pelo ALBUM e tente abrir o jogo por ali. Se ele
+    fechar ou der erro, tudo bem: o log desta tentativa mostra quanta memoria
+    havia. Feche o jogo se ele abrir.
+
+O QUE ME MANDAR
+---------------
+- sdmc:/return-to-castle/logs/return-to-castle-nx.log
+- sdmc:/return-to-castle/logs/return-to-castle-nx.prev.log
+  (se fez o passo 13, o log da sessao principal virou este ".prev")
+- sdmc:/return-to-castle/main/crashlog.txt, se existir
+- sdmc:/atmosphere/crash_reports/ - os arquivos com a data de hoje, se o
+  jogo tiver fechado sozinho
+- Suas anotacoes: o que viu de estranho (imagem, som, controles), se travou,
+  como voltou do HOME e do modo de espera, se o teclado apareceu.
+
+NAO mande os arquivos do jogo (.pk3), saves ou chaves.
+
+DEPOIS DO TESTE
+---------------
+Para jogar normalmente, renomeie sdmc:/return-to-castle/env.txt para
+env-teste.txt. Sem ele o jogo nao joga sozinho e grava so o log basico.

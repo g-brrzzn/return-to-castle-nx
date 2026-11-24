@@ -34,20 +34,20 @@ void NX_ScreenSize( int *width, int *height )
 }
 
 // Sets r_mode -1 and the screen's size, with a vid_restart, unless they are
-// already what the renderer uses (or nx_autoResolution is 0).
-static void NX_ApplyScreenSize( const char *why )
+// already what the renderer uses (or nx_autoResolution is 0). qtrue if it did.
+static qboolean NX_ApplyScreenSize( const char *why )
 {
 	int w, h;
 
 	if ( !Cvar_VariableIntegerValue( "nx_autoResolution" ) ) {
-		return;
+		return qfalse;
 	}
 
 	NX_ScreenSize( &w, &h );
 	if ( Cvar_VariableIntegerValue( "r_mode" ) == -1 &&
 		 Cvar_VariableIntegerValue( "r_customwidth" ) == w &&
 		 Cvar_VariableIntegerValue( "r_customheight" ) == h ) {
-		return;
+		return qfalse;
 	}
 
 	NX_LogPrintf( "[RTC-APPLET] video %dx%d (%s)\n", w, h, why );
@@ -55,6 +55,40 @@ static void NX_ApplyScreenSize( const char *why )
 	Cvar_Set( "r_customwidth", va( "%d", w ) );
 	Cvar_Set( "r_customheight", va( "%d", h ) );
 	Cbuf_AddText( "vid_restart\n" );
+	return qtrue;
+}
+
+/*
+==================
+NX_VideoDefaults
+
+The game's own first-run preset is made for PCs of 2001. Once (cvar
+nx_videoDefaults below NX_VIDEO_DEFAULTS_VERSION), after that preset, set
+what suits the Switch; saved in the config, so the player's changes stay.
+  r_swapInterval 1, com_maxfps 60: one frame per refresh of a 60 Hz screen
+      (76, the game's default, judders on 60 Hz).
+  r_picmip 0: full-size textures; the Switch has the memory for them.
+Returns qtrue when it changed latched cvars (a vid_restart is needed).
+UNVERIFIED: speed with these settings is measured by the console test kit.
+==================
+*/
+#define NX_VIDEO_DEFAULTS_VERSION 1
+
+static qboolean NX_VideoDefaults( void )
+{
+	cvar_t *version = Cvar_Get( "nx_videoDefaults", "0", CVAR_ARCHIVE );
+
+	if ( version->integer >= NX_VIDEO_DEFAULTS_VERSION ) {
+		return qfalse;
+	}
+
+	Cvar_Set( "r_swapInterval", "1" );
+	Cvar_Set( "com_maxfps", "60" );
+	Cvar_Set( "r_picmip", "0" );
+	Cvar_Set( "nx_videoDefaults", va( "%d", NX_VIDEO_DEFAULTS_VERSION ) );
+	NX_LogPrintf( "[RTC] video defaults applied (version %d): r_swapInterval 1, com_maxfps 60, r_picmip 0\n",
+		NX_VIDEO_DEFAULTS_VERSION );
+	return qtrue;
 }
 
 static const char *NX_FocusName( AppletFocusState state )
@@ -87,8 +121,13 @@ void NX_AppletFrame( void )
 
 		// On the very first run the engine applies the game's hardware preset
 		// (highVidhighCPU.cfg and friends), which sets r_mode 3 (640x480).
-		// Keep its quality settings, put the Switch's resolution back.
-		NX_ApplyScreenSize( "first run preset changed the video mode" );
+		// Keep its quality settings, put the Switch's resolution back, and
+		// apply the Switch's own video defaults once.
+		if ( NX_VideoDefaults() && !NX_ApplyScreenSize( "first run" ) ) {
+			Cbuf_AddText( "vid_restart\n" );
+		} else {
+			NX_ApplyScreenSize( "first run preset changed the video mode" );
+		}
 	}
 
 	if ( mode != lastMode ) {

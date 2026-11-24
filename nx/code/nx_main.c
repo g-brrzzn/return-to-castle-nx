@@ -113,6 +113,23 @@ void userAppInit( void )
 	NX_LogPrintf( "[RTC] Return to Castle NX %s (%s %s)\n", NX_VERSION, __DATE__, __TIME__ );
 	NX_CrashLogImageBase();
 
+	// Mesa's shader disk cache on the SD card (RTC_MESA_CACHE, on by default):
+	// programs compiled in one session load from the card in the next.
+	if ( nx_settings.mesaCache ) {
+		mkdir( NX_DATA_DIR "/cache", 0777 );
+		setenv( "MESA_GLSL_CACHE_DIR", NX_DATA_DIR "/cache", 1 );
+		setenv( "MESA_SHADER_CACHE_DIR", NX_DATA_DIR "/cache", 1 );
+		setenv( "MESA_GLSL_CACHE_DISABLE", "false", 1 );
+	} else {
+		setenv( "MESA_GLSL_CACHE_DISABLE", "true", 1 );
+		setenv( "MESA_SHADER_CACHE_DISABLE", "true", 1 );
+	}
+	NX_LogPrintf( "[RTC] Mesa shader disk cache %s\n", nx_settings.mesaCache ? "on, " NX_DATA_DIR "/cache" : "off" );
+
+	NX_SysLogStart();
+	NX_SysLogMemory( "start" );
+	NX_WatchdogStart();
+
 	NX_BuildArgs();
 	NX_LogPrintf( "[RTC] command line:" );
 	for ( i = 1; i < __system_argc; i++ ) {
@@ -129,6 +146,7 @@ void userAppExit( void )
 {
 	appletSetCpuBoostMode( ApmCpuBoostMode_Normal );
 
+	NX_WatchdogStop();
 	NX_LogPrintf( "[RTC-EXIT] exit\n" );
 	NX_LogClose();
 

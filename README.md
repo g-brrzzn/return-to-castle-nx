@@ -49,6 +49,9 @@ Configs and saves are written under `sdmc:/return-to-castle/`.
 | D-pad | Previous weapon, use item, lean left and right | Arrow keys |
 | + / - | Menu / notebook | Back |
 
+In a cutscene, A, B or + skips it. Text fields (the name of a saved game) open the Switch's keyboard.
+Gyro aiming is in the game but off (`nx_gyro 1` in the console) until it has been checked on a console.
+
 The layout is applied on the first run and saved with your config, so changes made in the game's controls menu stay.
 
 ## Roadmap
@@ -64,7 +67,8 @@ The layout is applied on the first run and saved with your config, so changes ma
 - [x] Controller layout; menus playable with the controller (cursor on the sticks)
 - [ ] First run on a console
 - [x] Video: desktop OpenGL through Mesa (EGL), handheld 720p and docked 1080p (switching while running UNVERIFIED)
-- [ ] Input: gyro aiming, software keyboard (save names, console), per-controller tuning
+- [x] Software keyboard for text fields; cutscenes skippable with the controller
+- [ ] Gyro aiming (written, off by default until checked on a console)
 - [ ] Audio through SDL
 - [ ] Suspend and resume without hanging
 - [ ] Release automation and a HOME-menu forwarder

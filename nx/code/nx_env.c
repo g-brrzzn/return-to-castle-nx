@@ -95,6 +95,16 @@ static void NX_SetKey( const char *key, const char *value )
 		NX_CopyString( nx_settings.padScript, sizeof( nx_settings.padScript ), value );
 	} else if ( !strcmp( key, "RTC_CMD_SCRIPT" ) ) {
 		NX_CopyString( nx_settings.cmdScript, sizeof( nx_settings.cmdScript ), value );
+	} else if ( !strcmp( key, "RTC_SWKBD_TEXT" ) ) {
+		NX_CopyString( nx_settings.swkbdText, sizeof( nx_settings.swkbdText ), value );
+	} else if ( !strcmp( key, "RTC_HITCH_MS" ) ) {
+		nx_settings.hitchMs = atoi( value );
+	} else if ( !strcmp( key, "RTC_HANG_SECS" ) ) {
+		nx_settings.hangSecs = atoi( value );
+	} else if ( !strcmp( key, "RTC_SYS_LOG" ) ) {
+		nx_settings.sysLogSecs = atoi( value );
+	} else if ( !strcmp( key, "RTC_MESA_CACHE" ) ) {
+		nx_settings.mesaCache = atoi( value );
 	} else if ( !strcmp( key, "RTC_ARGS" ) ) {
 		NX_CopyString( nx_settings.args, sizeof( nx_settings.args ), value );
 	}
@@ -110,6 +120,7 @@ void NX_LoadSettings( const char *nroPath )
 	nx_settings.log = 1;
 	nx_settings.debugOut = 1;
 	nx_settings.errorDialog = 1;
+	nx_settings.mesaCache = 1;
 	NX_CopyString( nx_settings.logFile, sizeof( nx_settings.logFile ), NX_DATA_DIR "/logs/{nro}.log" );
 
 	f = fopen( NX_DATA_DIR "/env.txt", "r" );

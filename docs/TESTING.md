@@ -24,6 +24,11 @@ One `KEY=VALUE` per line, `#` starts a comment. Without the file the game runs w
 | `RTC_AUTO_EXIT_SECS` | `0` | Quit after N seconds |
 | `RTC_PERF_LOG` | `0` | A `[perf]` line every N seconds |
 | `RTC_PAD_SCRIPT` | | Buttons to press by themselves (below) |
+| `RTC_SWKBD_TEXT` | | Answer the software keyboard with this text instead of showing it (tests) |
+| `RTC_HITCH_MS` | `50` | Log every frame at least this long as `[RTC-HITCH]` |
+| `RTC_HANG_SECS` | `5` | No frame for this long while in focus: `[RTC-STALL]` |
+| `RTC_SYS_LOG` | `0` | Battery, temperatures and memory every N seconds |
+| `RTC_MESA_CACHE` | `1` | Mesa's shader disk cache in `sdmc:/return-to-castle/cache` |
 | `RTC_CMD_SCRIPT` | | Console commands at given times: `<ms>:<command>\|<ms>:<command>...`, each `<ms>` after the previous command (e.g. `15000:devmap escape1\|40000:savegame test`) |
 | `RTC_ARGS` | | Extra command line, e.g. `+devmap escape1 +set timescale 4` |
 
@@ -35,8 +40,15 @@ can be compared with itself.
 | Line | Meaning |
 |---|---|
 | `[RTC] ...` | Version, image base, the full command line |
-| `[RTC-LEVEL] <map>` | A map finished loading |
-| `[perf] <t>s fps <f> frame_ms <ms> max_ms <ms> batches <n> verts <n> tris <n> map <map>` | Averages per rendered frame since the last line; batches are the renderer's shader flushes |
+| `[RTC-LEVEL] <map> (load frame N ms)` | A map finished loading; the frame it loaded in took N ms |
+| `[perf] <t>s fps <f> frame_ms <ms> max_ms <ms> batches <n> verts <n> tris <n> map <map> ab <label> \| p50 p95 p99 \| sv avg/max cl avg/max snd swap avg/max \| gpu avg/max (n)` | Since the last line: frame rate, frame time percentiles, work per rendered frame (batches are the renderer's shader flushes), and where the time went, in ms: `sv` server and game logic, `cl` the client (cgame, renderer, sound, swap), `snd` sound mixing, `swap` the buffer swap (with vsync, mostly waiting for the screen), `gpu` the GPU's own time from GL timer queries (n results). `ab` is `nx_abLabel` |
+| `[RTC-HITCH] <ms>: server .. client .. (sound .. swap ..)` | One frame of at least `RTC_HITCH_MS`, split by piece |
+| `[RTC-STALL] no frame for N ms ...` / `[RTC-STALL] over ...` | No frame for `RTC_HANG_SECS` while in focus, and what the main thread was doing. A long map load is one; a stall with no `over` after it is a hang |
+| `[RTC-SYS] ...` | Applet type (full or limited memory), cores, heap size, firmware, performance configuration; battery and temperatures |
+| `[RTC-MEM] <why>: heap in use ... hunk free ...` | Memory at start, at each map load, on marks and stalls, every `RTC_SYS_LOG` s |
+| `[RTC-MARK] ...` | A tester's mark (hold ZL + ZR, click the left stick) or a script's `@mark` |
+| `[RTC-SWKBD] ...` | The software keyboard's result |
+| `[RTC-GYRO] ...` | Raw motion sensor values, with `nx_gyroLog 1` |
 | `[RTC-PAD] ...` | The pad script started, finished, or was rejected |
 | `[RTC-CMD] <command>` | A command from `RTC_CMD_SCRIPT` ran |
 | `[RTC] module <name>: load <n>, ...` | A built-in game module was loaded; from the second load on, its data and bss were put back to their first state |
@@ -77,6 +89,20 @@ turn; in a menu they move the menu cursor like a stick at full tilt (`nx_uipad.c
 the menu's 640x480 space; the cursor starts at (0, 0) each time the UI module loads. The tests use
 `rright:1200,1400:rdown:900,1100:a` at the default `nx_uiCursorSpeed` (500 units/s).
 
+**Command script actions.** Besides console commands, `RTC_CMD_SCRIPT` takes actions that wait for the game, so
+a script follows the real loading times instead of guessing them:
+
+| Action | Does |
+|---|---|
+| `@waitlevel [s]` | Waits until a map has loaded since the last console command and a menu has the input (its pregame screen); logs `[RTC-LOAD] <map>: N ms` from the command |
+| `@waitgame [s]` | Waits until no menu, console or camera cutscene has the input |
+| `@skipcam [s]` | While a camera cutscene runs, presses enter every 0.7 s |
+| `@cursor dx dy` | Moves the menu cursor (640x480 units; `-2000 -2000` reaches the corner) |
+| `@key k`, `@hold k ms` | Presses, or holds, a key (pad names as in pad scripts) |
+| `@mark text`, `@mem` | A `[RTC-MARK]` or `[RTC-MEM]` line |
+
+The pregame screen in three steps: `@cursor -2000 -2000`, `@cursor 600 450`, `@key mouse1`.
+
 **Single player maps:** use `spdevmap` (or `spmap`). `devmap` starts a free-for-all game, where saving and the
 single-player rules are off.
 
@@ -112,6 +138,8 @@ never a copy). Exit code 0 means the run reached its exit with no `[RTC-CRASH]` 
 | `h0` | Nothing: `nx/test/h0/` holds a tiny base game written for this project | Start-up, file system, desktop GL context on Mesa, sound, controller, the built-in UI module, 20 s of menu frames, auto exit |
 | `smoke` | Your game files | 15 s of main menu, `spdevmap escape1`, the pregame screen with the controller, a screenshot, walking and firing by pad script, `savegame`, `loadgame` |
 | `level` | Your game files | `spdevmap village1` (edit the map in its `RTC_CMD_SCRIPT`), pregame with the controller, god mode, play by script, a screenshot |
+| `savemenu` | Your game files | The pause menu with the controller: Save, the name field (software keyboard, answered by `RTC_SWKBD_TEXT`), the Save button. Passes when `save/rtcmenu.svg` is written |
+| `console` | Your game files | The console session (below); in the emulator with `-Env "RTC_AUTO_EXIT_SECS=900;RTC_ERROR_DIALOG=0"` |
 | `levels` | Your game files | Every campaign map in order, 40 s each, each one past its pregame screen and played a little, to catch state carried across map changes |
 
 ### Results
@@ -125,3 +153,29 @@ never a copy). Exit code 0 means the run reached its exit with no `[RTC-CRASH]` 
 Heaviest maps in the `levels` run by median vertices per frame (emulator, so scene load only, **not speed**): `sfm`
 (~12.0k, peak 17.5k), `forest` (~11.9k), `boss2` (~10.8k), `xlabs` (~10.6k). Good candidates for the `level` test
 and for console measurements.
+
+## Console sessions
+
+Only the console measures speed, memory and the real driver, and a tester's time is scarce, so one session answers
+as much as it can (recomp-playbook guide 06).
+
+```powershell
+powershell -File nx/test/stage_console.ps1 -Label kit1
+```
+
+builds the app with the label in its version and makes `release/console-kit1/`: `sd/` to copy to the card,
+`LEIA-ME.txt` with the steps, the ELF kept in `pc/` for reading crash offsets, and a SHA-256 manifest.
+
+The session (`nx/test/console/env.txt`), about 15 minutes:
+
+1. **Automatic, ~10 min, handheld:** main menu; `sfm` and `forest` with three states each, `A` (`nx_gpuBoost 0`),
+   `B` (`nx_gpuBoost 1`) and `A2` (off again: the null control, whose difference from `A` is the session's noise);
+   `boss2` and `xlabs`; a `vid_restart`; then `escape1`. A `[perf]` line every second, battery, temperatures and memory
+   every 10 s, every hitch and stall, memory at each map.
+2. **Manual, ~5 min, each step after a mark:** saving through the menu with the software keyboard; still, yaw and
+   pitch movements with `nx_gyroLog 1` (to work out the gyro's axes); HOME and back; sleep and wake; dock and undock;
+   free play.
+3. **Optional:** starting from the album (applet mode), to see whether the game fits in its memory.
+
+Compare states only by their `ab` label within one session; compare frame times only between similar loads
+(`batches`, `verts`).

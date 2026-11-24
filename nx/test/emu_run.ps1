@@ -15,6 +15,8 @@ time limit passes, and prints the game's log lines.
   -Docked   run in docked (TV) mode instead of handheld
   -ExtraArgs  appended to the test's RTC_ARGS, e.g. "+devmap assault"
   -KeepHome   keep the previous run's config and saves (with -GameDir)
+  -Env        "KEY=VALUE;KEY=VALUE" lines that replace (or add to) the test's
+              env.txt, e.g. "RTC_AUTO_EXIT_SECS=600;RTC_ERROR_DIALOG=0"
 
 Exit code: 0 when the game reached [RTC-EXIT] with no [RTC-CRASH]/[RTC-ERROR],
 1 otherwise. The emulator proves "nothing broke", never speed.
@@ -26,7 +28,8 @@ param(
     [int]$Secs = 90,
     [switch]$Docked,
     [string]$ExtraArgs = "",
-    [switch]$KeepHome
+    [switch]$KeepHome,
+    [string]$Env = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -67,6 +70,21 @@ if ($GameDir) {
     $testHome = Join-Path $data "testhome"
     if ((Test-Path $testHome) -and -not $KeepHome) { Remove-Item $testHome -Recurse -Force }
     $ExtraArgs = "+set fs_homepath sdmc:/return-to-castle/testhome $ExtraArgs"
+}
+
+if ($Env) {
+    $envFile = Join-Path $data "env.txt"
+    $lines = @(Get-Content $envFile)
+    foreach ($pair in ($Env -split ';')) {
+        if (-not $pair) { continue }
+        $key = ($pair -split '=', 2)[0]
+        if ($lines -match "^$key=") {
+            $lines = $lines | ForEach-Object { if ($_ -match "^$key=") { $pair } else { $_ } }
+        } else {
+            $lines += $pair
+        }
+    }
+    Set-Content -Path $envFile -Value $lines -Encoding ascii
 }
 
 if ($ExtraArgs) {
@@ -140,7 +158,7 @@ if (@($fps).Count) {
     $sorted = @($fps | Sort-Object)
     Write-Host ("perf samples: {0}, median fps {1} (emulator: not a speed measure)" -f $sorted.Count, $sorted[[int]($sorted.Count / 2)])
 }
-foreach ($kind in 'RTC-ERROR', 'RTC-CRASH', 'RTC-PAD\] error', 'RTC-CMD\] error') {
+foreach ($kind in 'RTC-ERROR', 'RTC-CRASH', 'RTC-STALL\] no frame', 'RTC-HITCH', 'RTC-PAD\] error', 'RTC-CMD\] error') {
     $n = ([regex]::Matches($text, "\[$kind")).Count
     if ($n) { Write-Host "$($kind -replace '\\', '') lines: $n" }
 }

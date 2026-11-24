@@ -28,6 +28,11 @@ typedef struct {
 	int  perfSecs;            // RTC_PERF_LOG: a [perf] line every N seconds, 0 off
 	char padScript[4096];     // RTC_PAD_SCRIPT: "<ms>:<key>[+<key>][:<hold_ms>],..."
 	char cmdScript[4096];     // RTC_CMD_SCRIPT: "<ms>:<console command>|<ms>:<command>|..."
+	char swkbdText[256];      // RTC_SWKBD_TEXT: answer the software keyboard with this (tests)
+	int  hitchMs;             // RTC_HITCH_MS: log frames at least this long (50)
+	int  hangSecs;            // RTC_HANG_SECS: no frame for this long in focus = [RTC-HANG] (5)
+	int  sysLogSecs;          // RTC_SYS_LOG: battery, temperatures, memory every N s (0 off)
+	int  mesaCache;           // RTC_MESA_CACHE: Mesa's shader disk cache on the SD card (1)
 	char args[1024];          // RTC_ARGS: extra command line, e.g. "+devmap escape1 +set timescale 4"
 } nxSettings_t;
 
@@ -52,6 +57,22 @@ void NX_InputDefaults( void );   // once: controller binds and analog sticks
 
 // nx_uipad.c
 void NX_UiPadFrame( int msec );   // menu cursor from the sticks
+
+// nx_gyro.c
+void NX_GyroFrame( int msec );   // gyro aiming (nx_gyro)
+
+// nx_stats.c
+void NX_StatsFrame( float frameMs, const char *map );
+void NX_StatsPerfText( char *out, int size );
+
+// nx_sys.c
+void NX_SysLogStart( void );
+void NX_SysLogMemory( const char *why );
+void NX_SysFrame( void );
+
+// nx_watchdog.c
+void NX_WatchdogStart( void );
+void NX_WatchdogStop( void );
 
 // nx_crash.c
 void NX_CrashLogImageBase( void );
