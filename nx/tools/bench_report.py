@@ -48,7 +48,7 @@ def read(log):
             blocks.setdefault(m.group(1), []).append(row)
     out = {}
     for m, rows in blocks.items():
-        rows = rows[2:] if len(rows) > 6 else rows   # skip the first seconds
+        rows = rows[1:] if len(rows) > 4 else rows   # skip the first second
         out[m] = {k: statistics.median(r[k] for r in rows if k in r) for k, _ in FIELDS if any(k in r for r in rows)}
         out[m]["fps"] = 1000.0 / out[m]["frame"] if out[m].get("frame") else 0
         out[m]["n"] = len(rows)

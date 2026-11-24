@@ -96,8 +96,8 @@ made the CPU wait for the GPU every frame (now `nx_flares.c`).
 
 ## Measuring in the emulator
 
-The `bench` test loads forest, sfm and escape1 and stands at each start (the scenes of the console kits) for 15 s,
-with no frame cap. `nx/tools/bench_report.py` summarises a run and compares it with a saved one:
+The `bench` test loads forest and escape1 and stands at each start (the scenes of the console kits) for 8 s, with
+no frame cap: about 72 s a run (it was 3.5 min with sfm and 15 s each). `nx/tools/bench_report.py` summarises a run and compares it with a saved one:
 
 ```
 powershell -File nx/test/emu_run.ps1 -Test bench -GameDir <game>\Main -Secs 360
@@ -108,7 +108,8 @@ python nx/tools/bench_report.py <testhome log> --base before        # after a ch
 What it measures, and what it does not:
 - The main thread's CPU time per frame and its pieces (cgame, renderer front end, back end) follow the guest
   code's work: a CPU change shows there. Against kit3 on the console in the same scenes, the console takes about
-  1.5 to 2.5 times the emulator's CPU time. Run to run noise is about 6%.
+  1.5 to 2.5 times the emulator's CPU time. Run to run noise is about 10% (6% with 15 s states): for a change
+  under ~10%, run it twice.
 - The work per frame (batches, vertices, flare probes) is the same as on the console.
 - Not the frame rate: Ryubing presents at the PC monitor's rate (165 fps here on every map).
 - Not the GPU: Ryubing's timer queries return 0. GPU time and how frames reach the screen are console only
@@ -186,6 +187,7 @@ never a copy). Exit code 0 means the run reached its exit with no `[RTC-CRASH]` 
 | `level` | Your game files | `spdevmap village1` (edit the map in its `RTC_CMD_SCRIPT`), pregame with the controller, god mode, play by script, a screenshot. With `-Env "RTC_PROFILE=2"`, a quick profile |
 | `savemenu` | Your game files | The pause menu with the controller: Save, the name the page fills in, the Save button. Passes when `save/escape1_<date>_<time>.svg` is written |
 | `aspect` | Your game files | Screenshots for the 16:9 layout (main menu, pregame, HUD, pause menu), the quick save, the quick load question (cancelled with B, then loaded with A) and the Save page's automatic name. Compare `cg_fixedAspect` values with `-Env "RTC_ARGS=... +set cg_fixedAspect N"` |
+| `console-quick` | Your game files | The console session with each state held 2-3 s instead of 10-12 (generated with it by `nx/test/console/make_env.py`): checks the session goes through in ~6 min instead of ~21; `-Env "RTC_AUTO_EXIT_SECS=420"` |
 | `console` | Your game files | The console session (below); in the emulator with `-Env "RTC_AUTO_EXIT_SECS=900;RTC_ERROR_DIALOG=0"` |
 | `levels` | Your game files | Every campaign map in order, 40 s each, each one past its pregame screen and played a little, to catch state carried across map changes |
 
