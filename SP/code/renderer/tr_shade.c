@@ -176,6 +176,10 @@ instead of using the single glDrawElements call that may be inefficient
 without compiled vertex arrays.
 ==================
 */
+#ifdef __SWITCH__
+int NX_DrawRange( int numIndexes, unsigned int indexType, const void *indexes, int numVertexes );   // Return to Castle NX
+#endif
+
 void R_DrawElements( int numIndexes, const glIndex_t *indexes ) {
 #ifdef USE_OPENGLES
 	qglDrawElements( GL_TRIANGLES, 
@@ -198,6 +202,13 @@ void R_DrawElements( int numIndexes, const glIndex_t *indexes ) {
 	}
 
 	if ( primitives == 2 ) {
+#ifdef __SWITCH__
+		// Return to Castle NX: the vertex range, so Mesa need not scan the
+		// indices for it (nx/code/nx_draw.c).
+		if ( NX_DrawRange( numIndexes, GL_INDEX_TYPE, indexes, tess.numVertexes ) ) {
+			return;
+		}
+#endif
 		qglDrawElements( GL_TRIANGLES,
 						 numIndexes,
 						 GL_INDEX_TYPE,

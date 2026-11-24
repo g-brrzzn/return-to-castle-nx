@@ -155,7 +155,7 @@ static void NX_SwapWait( void )
 	void *current;
 
 	if ( !nx_swapWait ) {
-		nx_swapWait = Cvar_Get( "nx_swapWait", "0", CVAR_ARCHIVE );
+		nx_swapWait = Cvar_Get( "nx_swapWait", "0", 0 );   // not saved: a test setting for now
 	}
 	if ( !nx_swapWait->integer ) {
 		return;

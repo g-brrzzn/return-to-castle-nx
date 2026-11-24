@@ -7,7 +7,10 @@ O kit3 mostrou onde o tempo vai:
 - Na forest, CPU e GPU cabem em 16,7 ms, mas o quadro vai para a tela antes
   de a GPU terminar e parece perder a vez: 30 fps em vez de 60.
 Este kit testa isso: esperar a GPU terminar antes de mandar o quadro para a
-tela (nx_swapWait), em 720p e 540p. E curto, ~8 minutos.
+tela (nx_swapWait), em 720p e 540p. E mede quanto cada recurso grafico custa
+na GPU (luzes dinamicas, filtro de textura, ceu, sol, flares, detalhe dos
+modelos, neblina, resolucao das texturas), para eu otimizar sem precisar de
+mais testes no console. ~17 minutos.
 Basta trocar o .nro e o env.txt pelos deste kit (os paks continuam).
 
 ANTES DE COMECAR
@@ -15,11 +18,13 @@ ANTES DE COMECAR
 1. Copie o conteudo da pasta "sd" deste kit para a RAIZ do cartao SD.
 2. Console no modo PORTATIL (fora do dock), bateria acima de 30%.
 
-PARTE AUTOMATICA (~6 min, nao toque em nada)
----------------------------------------------
+PARTE AUTOMATICA (~15 min, nao toque em nada)
+----------------------------------------------
 3. Abra o jogo PELO TITLE OVERRIDE (segure R ao abrir um jogo instalado).
 4. Ele carrega a forest e depois a escape1 (a cela). Em cada uma fica PARADO
-   uns 90 s e a imagem reinicia 2 vezes (muda a resolucao): e de proposito.
+   uns 6 minutos: a imagem reinicia algumas vezes, fica mais borrada ou mais
+   simples (sem ceu, sem neblina, texturas menores...) por alguns segundos.
+   E de proposito: cada trecho mede um recurso.
 
 PARTE MANUAL (~2 min, opcional)
 -------------------------------
@@ -38,4 +43,4 @@ NAO mande os arquivos do jogo (.pk3), saves ou chaves.
 DEPOIS DO TESTE
 ---------------
 Para jogar normalmente, renomeie sdmc:/return-to-castle/env.txt para
-env-teste.txt.
+env-teste.txt. O teste deixa os graficos no maximo (o padrao do jogo).

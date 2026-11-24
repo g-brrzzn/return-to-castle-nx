@@ -94,6 +94,27 @@ samples, and running ones only: the CPU work), inclusive time, and for waits the
 driver or system call it waited in. Example from Ryubing: `RB_TestFlare` waited in `nvFenceWait`, a depth read that
 made the CPU wait for the GPU every frame (now `nx_flares.c`).
 
+## Measuring in the emulator
+
+The `bench` test loads forest, sfm and escape1 and stands at each start (the scenes of the console kits) for 15 s,
+with no frame cap. `nx/tools/bench_report.py` summarises a run and compares it with a saved one:
+
+```
+powershell -File nx/test/emu_run.ps1 -Test bench -GameDir <game>\Main -Secs 360
+python nx/tools/bench_report.py <testhome log> --save before        # once
+python nx/tools/bench_report.py <testhome log> --base before        # after a change
+```
+
+What it measures, and what it does not:
+- The main thread's CPU time per frame and its pieces (cgame, renderer front end, back end) follow the guest
+  code's work: a CPU change shows there. Against kit3 on the console in the same scenes, the console takes about
+  1.5 to 2.5 times the emulator's CPU time. Run to run noise is about 6%.
+- The work per frame (batches, vertices, flare probes) is the same as on the console.
+- Not the frame rate: Ryubing presents at the PC monitor's rate (165 fps here on every map).
+- Not the GPU: Ryubing's timer queries return 0. GPU time and how frames reach the screen are console only
+  (the console kits measure them by state).
+- The profiler works the same; keep the ELF of each build to name an old profile.
+
 ## Pad script
 
 `RTC_PAD_SCRIPT=<ms>:<key>[+<key>][:<hold_ms>],...`
@@ -251,3 +272,14 @@ The tests wait for the game (`@waitlevel`, `@cursor`, `@waitgame`) instead of pr
 - Cores and threads (`RTC_CORES_LOG`): the main thread runs alone on core 0 (mask 1) and does everything; cores 1
   and 2 sit nearly idle; Mesa starts no thread; the only other one is SDL's audio (any core). A second thread for
   the renderer's back end or sound would have two free cores.
+
+**kit3, 2026-11-24, handheld:** standing still, 720p unless noted.
+- escape1 (flares): the back end spent 26 ms of CPU a frame in `glFinish` before the swap, busy-waiting in
+  `nouveau_fence_wait` (69% of back-end samples): the async flares had stopped syncing but `RB_TestFlare` still set
+  `glState.finishCalled = qfalse`. With the engine's flare read (F0) the CPU slept instead (6 ms of CPU a frame).
+  Fixed. At 960x540 it ran at 60 fps (16.8 ms, GPU 7 ms).
+- forest (no flares): 30 fps in every state, 960x540 too (CPU 5 ms, GPU 8.8 ms); 87% of the back end slept in
+  `nwindowDequeueBuffer`. Vsync off changed nothing. kit4 tests waiting for the GPU before the swap (`nx_swapWait`).
+- GPU at 720p: forest 17 ms, escape1 13-14 ms, sfm 12 ms; 960x540 halves it.
+- Cores: the main thread (any core) does everything; core 2 idle; Mesa has no thread; SDL's audio thread.
+- Loads 21-25 s, 6-7 s of it reading the card.

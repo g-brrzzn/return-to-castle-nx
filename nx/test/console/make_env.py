@@ -26,6 +26,34 @@ def states():
             scale(0.75), still("S"), wait(1), still("SW1"), wait(2), still("SW2"), wait(0),
             scale(1), still("A2")]
 
+def toggle(label, cvar, value, back):
+    # One renderer setting changed alone, then put back.
+    return [f"0:set {cvar} {value}", still(label, 10), f"0:set {cvar} {back}"]
+
+def latched(label, sets, back):
+    # Settings that need a vid_restart (nx_vidRestart keeps the resolution).
+    on = [f"0:set {c} {v}" for c, v in sets] + ["0:nx_vidRestart", "0:@waitgame 90", "3000:@mem"]
+    off = [f"0:set {c} {v}" for c, v in back] + ["0:nx_vidRestart", "0:@waitgame 90", "3000:@mem"]
+    return on + [still(label, 10)] + off
+
+def gpu_states():
+    # What each renderer feature costs the GPU, at 1280x720 standing still:
+    # each one off (or lighter) alone for 10 s; B is the reference before them.
+    reference = ["0:set r_dynamiclight 1", "0:set r_textureMode GL_LINEAR_MIPMAP_LINEAR", "0:set r_fastsky 0",
+                 "0:set r_drawSun 1", "0:set r_flares 1", "0:set r_lodbias 0", "0:set r_wolffog 1",
+                 "0:set r_picmip 0", "0:set r_detailtextures 1", "0:nx_vidRestart", "0:@waitgame 90", "3000:@mem"]
+    return (reference + [still("B", 10)] +
+            toggle("dlight", "r_dynamiclight", 0, 1) +
+            toggle("bilinear", "r_textureMode", "GL_LINEAR_MIPMAP_NEAREST", "GL_LINEAR_MIPMAP_LINEAR") +
+            toggle("fastsky", "r_fastsky", 1, 0) +
+            toggle("nosun", "r_drawSun", 0, 1) +
+            toggle("noflares", "r_flares", 0, 1) +
+            toggle("lod2", "r_lodbias", 2, 0) +
+            toggle("nofog", "r_wolffog", 0, 1) +
+            latched("picmip1", [("r_picmip", 1)], [("r_picmip", 0)]) +
+            latched("nodetail", [("r_detailtextures", 0)], [("r_detailtextures", 1)]) +
+            [still("B2", 10)])
+
 # Walk, turn, fire: ~17 s of play by script.
 PLAY = "|".join([
     "0:@hold lup 3000", "0:@hold rright 500", "0:@hold lup 3000", "0:@hold rleft 1000",
@@ -33,8 +61,9 @@ PLAY = "|".join([
 ])
 
 steps = ["15000:@mark main menu done"]
-steps += [enter_map("forest")] + states() + ["0:set nx_abLabel play", PLAY]
-steps += [enter_map("escape1")] + states() + ["0:set nx_abLabel play", PLAY]
+steps += ["0:cvarlist r_"]
+steps += [enter_map("forest")] + states() + gpu_states() + ["0:set nx_abLabel play", PLAY]
+steps += [enter_map("escape1")] + states() + gpu_states() + ["0:set nx_abLabel play", PLAY]
 # The tester plays with the fence wait (2); the log shows whether it holds 60 fps.
 steps += [wait(2), "0:set nx_abLabel manual", "0:@mark automatic part done, manual part starts"]
 script = "|".join(steps)
@@ -44,8 +73,11 @@ text = f"""# Return to Castle NX -- console test session kit4 (docs/TESTING.md, 
 # turns 30 fps into 60. On forest and escape1, standing still, by nx_abLabel:
 # A, W1, W2 at 1280x720 with nx_swapWait 0, 1 (glFinish), 2 (fence, sleeping);
 # S, SW1, SW2 the same at 960x540; A2 is A again (the null control). Then the
-# tester plays escape1 with nx_swapWait 2. RTC_PROFILE and RTC_CORES_LOG show
-# where the time goes. Logs: sdmc:/return-to-castle/logs/
+# tester plays escape1 with nx_swapWait 2. Then, at 1280x720 with the
+# renderer's defaults set (r_dynamiclight 1, trilinear, sky, sun, flares,
+# lodbias 0, fog, picmip 0, detail textures), each feature off alone: what it
+# costs the GPU (B and B2 are the reference). RTC_PROFILE and RTC_CORES_LOG
+# show where the time goes. Logs: sdmc:/return-to-castle/logs/
 RTC_ARGS=+set developer 0
 RTC_PERF_LOG=1
 RTC_PROFILE=2
