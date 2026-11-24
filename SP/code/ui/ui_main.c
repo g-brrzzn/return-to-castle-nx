@@ -138,6 +138,27 @@ static void UI_ParseGameInfo( const char *teamFile );
 //int ProcessNewUI( int command, int arg0, int arg1, int arg2, int arg3, int arg4, int arg5, int arg6 );
 
 static uiMenuCommand_t menutype = UIMENU_NONE;
+#ifdef __SWITCH__
+static qboolean NX_UiInGameTop( void );   // Return to Castle NX
+static qboolean nxQuickLoadAsk;
+static void NX_UiQuickLoadPaint( void );
+
+// Return to Castle NX: in the in-game menu, the save page's name field holds a
+// name already (map, date and time), so saving is A on Save, no typing.
+static void NX_UiAutoSaveName( void ) {
+	qtime_t t;
+	char map[MAX_QPATH];
+
+	if ( menutype != UIMENU_INGAME ) {
+		trap_Cvar_Set( "ui_savegame", "" );
+		return;
+	}
+	trap_RealTime( &t );
+	Q_strncpyz( map, UI_Cvar_VariableString( "mapname" ), sizeof( map ) );
+	trap_Cvar_Set( "ui_savegame", va( "%s_%04d%02d%02d_%02d%02d", map[0] ? map : "save",
+		t.tm_year + 1900, t.tm_mon + 1, t.tm_mday, t.tm_hour, t.tm_min ) );
+}
+#endif
 
 // externs
 extern displayContextDef_t *DC;
@@ -709,6 +730,18 @@ void _UI_Refresh( int realtime ) {
 		UI_BuildServerStatus( qfalse );
 		// refresh find player list
 		UI_BuildFindPlayerList( qfalse );
+#ifdef __SWITCH__
+		// Return to Castle NX: the controller's quick save and load (_UI_KeyEvent).
+		if ( NX_UiInGameTop() ) {
+			vec4_t hint = { 1.0f, 1.0f, 1.0f, 0.85f };
+			Text_PaintCenter( 320, 140, UI_FONT_DEFAULT, 0.22f, hint, "X  quick save          Y  quick load", 0 );
+			if ( nxQuickLoadAsk ) {
+				NX_UiQuickLoadPaint();
+			}
+		} else {
+			nxQuickLoadAsk = qfalse;
+		}
+#endif
 	}
 
 	// draw cursor
@@ -3584,7 +3617,11 @@ void UI_SavegameSort( int column, qboolean force ) {
 		Menu_SetFeederSelection( NULL, FEEDER_SAVEGAMES, cursel, NULL );
 
 		// and clear out the text entry
+#ifdef __SWITCH__
+		NX_UiAutoSaveName();   // Return to Castle NX
+#else
 		trap_Cvar_Set( "ui_savegame", "" );
+#endif
 
 	} else {
 		trap_Cvar_Set( "ui_savegameName", "" );
@@ -4753,6 +4790,9 @@ static void UI_RunMenuScript( char **args ) {
 			//----(SA)	added
 		} else if ( Q_stricmp( name, "LoadSaveGames" ) == 0 ) {  // get the list
 			UI_LoadSavegames( NULL );
+#ifdef __SWITCH__
+			NX_UiAutoSaveName();   // Return to Castle NX
+#endif
 		} else if ( Q_stricmp( name, "Loadgame" ) == 0 ) {
 			int i = UI_SavegameIndexFromName2( ui_savegameName.string );
 			// in developer, don't actually load the game
@@ -6935,7 +6975,87 @@ void _UI_Init( qboolean inGameLoad ) {
 UI_KeyEvent
 =================
 */
+#ifdef __SWITCH__
+// Return to Castle NX: the in-game menu's top level (not a page opened from it).
+static qboolean NX_UiInGameTop( void ) {
+	menuDef_t *menu = Menu_GetFocused();
+
+	return menutype == UIMENU_INGAME && menu && !Q_stricmp( menu->window.name, "ingame" ) ? qtrue : qfalse;
+}
+
+// Return to Castle NX: X saves to "quicksave" and Y loads it, from the in-game
+// menu, and the game goes on. Both are the game's own commands: the save shows
+// "game saved", and the save is in the Load list like any other. Loading asks
+// first (A or Y load, B cancels): it throws away the progress since the save.
+
+static void NX_UiResume( const char *cmd ) {
+	Menus_CloseAll();
+	trap_Key_SetCatcher( trap_Key_GetCatcher() & ~KEYCATCH_UI );
+	trap_Key_ClearStates();
+	trap_Cvar_Set( "cl_paused", "0" );
+	trap_Cmd_ExecuteText( EXEC_APPEND, cmd );
+}
+
+static qboolean NX_UiQuickSaveKey( int key, qboolean down ) {
+	fileHandle_t f;
+	int len;
+
+	if ( nxQuickLoadAsk ) {
+		if ( !NX_UiInGameTop() ) {
+			nxQuickLoadAsk = qfalse;   // the menu closed some other way
+			return qfalse;
+		}
+		if ( down ) {
+			if ( key == K_MOUSE1 || key == K_ENTER || key == K_PAD0_A || key == K_PAD0_Y ) {
+				nxQuickLoadAsk = qfalse;
+				NX_UiResume( "loadgame quicksave\n" );
+			} else if ( key == K_ESCAPE || key == K_PAD0_B || key == K_MOUSE2 ) {
+				nxQuickLoadAsk = qfalse;
+			}
+		}
+		return qtrue;   // nothing else while the question is up
+	}
+
+	if ( !down || ( key != K_PAD0_X && key != K_PAD0_Y ) || !NX_UiInGameTop() ) {
+		return qfalse;
+	}
+	if ( key == K_PAD0_X ) {
+		NX_UiResume( "savegame quicksave\n" );
+		return qtrue;
+	}
+	len = trap_FS_FOpenFile( "save/quicksave.svg", &f, FS_READ );
+	if ( len >= 0 && f ) {
+		trap_FS_FCloseFile( f );
+	}
+	if ( len <= 0 ) {
+		Com_Printf( "no quick save yet\n" );
+		return qtrue;
+	}
+	nxQuickLoadAsk = qtrue;
+	return qtrue;
+}
+
+// The question, over the in-game menu (_UI_Refresh).
+static void NX_UiQuickLoadPaint( void ) {
+	vec4_t back = { 0.0f, 0.0f, 0.0f, 0.85f };
+	vec4_t edge = { 0.75f, 0.6f, 0.2f, 1.0f };
+	vec4_t text = { 1.0f, 1.0f, 1.0f, 1.0f };
+
+	UI_FillRect( 170, 190, 300, 100, back );
+	UI_DrawRect( 170, 190, 300, 100, edge );
+	Text_PaintCenter( 320, 225, UI_FONT_DEFAULT, 0.25f, text, "Load the quick save?", 0 );
+	Text_PaintCenter( 320, 248, UI_FONT_DEFAULT, 0.2f, text, "Progress since then will be lost.", 0 );
+	Text_PaintCenter( 320, 276, UI_FONT_DEFAULT, 0.22f, text, "A  load          B  cancel", 0 );
+}
+#endif
+
 void _UI_KeyEvent( int key, qboolean down ) {
+
+#ifdef __SWITCH__
+	if ( NX_UiQuickSaveKey( key, down ) ) {
+		return;
+	}
+#endif
 
 	if ( Menu_Count() > 0 ) {
 		menuDef_t *menu = Menu_GetFocused();

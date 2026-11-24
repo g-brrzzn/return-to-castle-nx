@@ -1,9 +1,14 @@
-RETURN TO CASTLE NX - SESSAO DE TESTE NO CONSOLE (kit2)
+RETURN TO CASTLE NX - SESSAO DE TESTE NO CONSOLE (kit3)
 =======================================================
 
-Mudou desde o kit1: o teclado nao abre mais sozinho; A confirma e B volta
-(padrao Switch); mira e cursor do menu bem mais lentos. Se ja testou o kit1,
-basta trocar o .nro e o env.txt pelos deste kit (os paks continuam).
+Mudou desde o kit2:
+- HUD e menus em 16:9 sem achatar (mira redonda, HUD nos cantos).
+- Salvar: o nome ja vem preenchido (fase, data e hora); e so dar A em Save.
+- Quick save: no menu de pausa (+), X salva na hora. Y carrega o quick save,
+  com uma janela de confirmacao (A carrega, B cancela).
+- O log agora mostra onde a CPU e a GPU gastam o tempo (um profiler grava
+  profile.txt), para descobrir por que a primeira fase roda a 20-30 fps.
+Basta trocar o .nro e o env.txt pelos deste kit (os paks continuam).
 
 Uma sessao de uns 20 minutos. Quase tudo e automatico; no fim ha uns passos
 manuais. O jogo grava um log detalhado no cartao SD.
@@ -11,65 +16,44 @@ manuais. O jogo grava um log detalhado no cartao SD.
 ANTES DE COMECAR
 ----------------
 1. Copie o conteudo da pasta "sd" deste kit para a RAIZ do cartao SD
-   (junta com o que ja existe; ele cria sdmc:/switch/return-to-castle-nx.nro
-   e sdmc:/return-to-castle/env.txt).
-2. Os arquivos do jogo precisam estar em sdmc:/return-to-castle/main/
-   (pak0.pk3, sp_pak1.pk3, sp_pak2.pk3, sp_pak3.pk3, sp_pak4.pk3).
+   (substitui sdmc:/switch/return-to-castle-nx.nro e
+   sdmc:/return-to-castle/env.txt).
+2. Os arquivos do jogo continuam em sdmc:/return-to-castle/main/.
 3. Bateria acima de 50%, console no modo PORTATIL (fora do dock).
 
-PARTE AUTOMATICA (~13 min, nao precisa tocar em nada)
+PARTE AUTOMATICA (~14 min, nao precisa tocar em nada)
 -------------------------------------------------------
-4. Abra o jogo PELO TITLE OVERRIDE: segure R ao abrir um jogo instalado,
-   escolha return-to-castle-nx no Homebrew Menu. (Assim ele tem a memoria
-   toda; pelo album talvez nao caiba.)
-5. Deixe jogar sozinho. Ele abre o menu e carrega 4 fases pesadas (sfm,
-   forest, boss2, xlabs). Em cada uma fica PARADO uns 40 s (e normal: esta
-   medindo), depois anda e atira um pouco. Na forest a imagem reinicia duas
-   vezes (liga e desliga o vsync) e pode "rasgar" por uns 40 s: e de proposito.
-   Termina abrindo a primeira fase (escape1, a cela do castelo).
-   Se travar (tela parada por mais de 30 s), anote quando e pule para o passo 12.
+4. Abra o jogo PELO TITLE OVERRIDE (segure R ao abrir um jogo instalado).
+5. Deixe jogar sozinho. Ele carrega forest, sfm e por fim escape1 (a cela).
+   Na forest e na escape1 ele fica PARADO uns 2 minutos e a imagem reinicia
+   4 vezes: muda a resolucao (720p e 540p) e liga/desliga o vsync. Pode
+   ficar um pouco borrado ou "rasgar" nesse trecho: e de proposito.
+   Se travar (tela parada por mais de 30 s), anote quando e pule para o passo 11.
 
-PARTE MANUAL (~5 min) - na escape1, depois que o jogador puder andar
----------------------------------------------------------------------
+PARTE MANUAL (~5 min) - na escape1, quando o jogador puder andar
+------------------------------------------------------------------
 "MARCA" = segure ZL + ZR e clique o analogico esquerdo. Isso grava um
-marcador no log; faca uma marca antes de cada passo.
+marcador no log. Faca uma marca antes de cada passo (se esquecer, tudo bem).
 
-6.  MARCA. Salvar pelo menu: aperte +, mova o cursor com o analogico ate SAVE,
-    aperte A. Clique no campo do nome (A): o teclado do Switch deve abrir SO
-    agora. Digite "teste", confirme, e clique em Save. Aperte B ate voltar.
-    Anote: A confirmou e B voltou? O cursor ficou numa velocidade boa?
-7.  MARCA. Giroscopio (so gravamos os numeros, a mira ainda nao usa):
-    a) console parado na mesa por 5 s;
-    b) gire o console para a esquerda e para a direita (como um volante
-       deitado, "nao" com a cabeca) 3 vezes, devagar;
-    c) incline para cima e para baixo ("sim" com a cabeca) 3 vezes.
-    Faca uma MARCA antes de a), b) e c).
-8.  MARCA. Aperte HOME, espere 10 s no menu do Switch, volte para o jogo.
-9.  MARCA. Aperte o botao POWER (modo de espera), espere 15 s, acorde o
-    console e volte ao jogo. Anote se voltou normal, com som e imagem.
-10. Se tiver dock: MARCA. Coloque no dock, espere 20 s jogando um pouco
-    (a imagem deve ficar em 1080p na TV), tire do dock, espere 10 s.
-11. MARCA. Ande pela fase por 1 minuto como quiser (atire, pule com B, use
-    com A, mude de arma). Anote se a mira esta lenta demais, boa ou ainda
-    rapida (da para ajustar depois).
-12. Feche o jogo: HOME, depois X no jogo.
-
-OPCIONAL (memoria no modo applet)
----------------------------------
-13. Abra o Homebrew Menu pelo ALBUM e tente abrir o jogo por ali. Se ele
-    fechar ou der erro, tudo bem: o log desta tentativa mostra quanta memoria
-    havia. Feche o jogo se ele abrir.
+6.  MARCA. Olhe o HUD e os menus: algo ainda achatado ou fora do lugar?
+7.  MARCA. Quick save: aperte +, depois X. Deve aparecer "Game Saved".
+    Ande um pouco, aperte +, depois Y: deve abrir a pergunta. Aperte B
+    (cancela). Aperte Y de novo e A: volta ao ponto salvo.
+8.  MARCA. Save normal: aperte +, va em SAVE com o cursor, aperte A. O campo
+    "Save As" ja deve ter um nome. De A em Save. Aperte B ate voltar.
+9.  MARCA. Ande pela fase 1 minuto mirando bastante (olhe para os lados,
+    mire em alvos). Anote se a mira parece travada, lenta ou rapida.
+10. MARCA. Aperte HOME, espere 10 s, volte. Depois aperte POWER (espera),
+    espere 15 s, acorde e volte ao jogo. Anote se voltou normal.
+11. Feche o jogo: HOME, depois X no jogo.
 
 O QUE ME MANDAR
 ---------------
 - sdmc:/return-to-castle/logs/return-to-castle-nx.log
-- sdmc:/return-to-castle/logs/return-to-castle-nx.prev.log
-  (se fez o passo 13, o log da sessao principal virou este ".prev")
+- sdmc:/return-to-castle/logs/profile.txt (onde a CPU gasta o tempo)
 - sdmc:/return-to-castle/main/crashlog.txt, se existir
-- sdmc:/atmosphere/crash_reports/ - os arquivos com a data de hoje, se o
-  jogo tiver fechado sozinho
-- Suas anotacoes: o que viu de estranho (imagem, som, controles), se travou,
-  como voltou do HOME e do modo de espera, se o teclado apareceu.
+- sdmc:/atmosphere/crash_reports/ - os arquivos de hoje, se o jogo fechou sozinho
+- Suas anotacoes: imagem, controles, mira, se travou.
 
 NAO mande os arquivos do jogo (.pk3), saves ou chaves.
 

@@ -29,6 +29,7 @@ One `KEY=VALUE` per line, `#` starts a comment. Without the file the game runs w
 | `RTC_HANG_SECS` | `5` | No frame for this long while in focus: `[RTC-STALL]` |
 | `RTC_SYS_LOG` | `0` | Battery, temperatures and memory every N seconds |
 | `RTC_MESA_CACHE` | `1` | Mesa's shader disk cache in `sdmc:/return-to-castle/cache` |
+| `RTC_PROFILE` | 0 | Sample the main thread every N ms (2 is fine) into `profile.txt` next to the log; see Profiling below |
 | `RTC_CMD_SCRIPT` | | Console commands at given times: `<ms>:<command>\|<ms>:<command>...`, each `<ms>` after the previous command (e.g. `15000:devmap escape1\|40000:savegame test`) |
 | `RTC_ARGS` | | Extra command line, e.g. `+devmap escape1 +set timescale 4` |
 
@@ -41,12 +42,13 @@ can be compared with itself.
 |---|---|
 | `[RTC] ...` | Version, image base, the full command line |
 | `[RTC-LEVEL] <map> (load frame N ms)` | A map finished loading; the frame it loaded in took N ms |
-| `[perf] <t>s fps <f> frame_ms <ms> max_ms <ms> batches <n> verts <n> tris <n> map <map> ab <label> \| p50 p95 p99 \| sv avg/max cl avg/max snd swap avg/max \| gpu avg/max (n)` | Since the last line: frame rate, frame time percentiles, work per rendered frame (batches are the renderer's shader flushes), and where the time went, in ms: `sv` server and game logic, `cl` the client (cgame, renderer, sound, swap), `snd` sound mixing, `swap` the buffer swap (with vsync, mostly waiting for the screen), `gpu` the GPU's own time from GL timer queries (n results). `ab` is `nx_abLabel` |
+| `[perf] <t>s fps <f> frame_ms <ms> max_ms <ms> batches <n> verts <n> tris <n> map <map> ab <label> \| p50 p95 p99 \| sv avg/max cl avg/max snd swap avg/max \| gpu avg/max (n) \| cpu frame cl \| cg front back (wall/cpu) \| gpu3d \| flares` | Since the last line: frame rate, frame time percentiles, work per rendered frame (batches are the renderer's shader flushes), and where the time went, in ms: `sv` server and game logic, `cl` the client (cgame, renderer, sound, swap), `snd` sound mixing, `swap` the buffer swap (with vsync, mostly waiting for the screen), `gpu` the GPU's own time from GL timer queries (n results), `cpu` the main thread's CPU time per frame and in the client (from the kernel; the rest of the frame is waiting: GPU, vsync, locks); then the client in pieces, wall and CPU ms per frame: `cg` cgame (which includes `front`), `front` the renderer's front end (culling, sorting, building the surface list), `back` its back end (the GL calls and the swap); `gpu3d` the GPU's time in 3D scenes per frame (the rest of `gpu` is 2D: HUD, menus); `flares` probed, results used, late, unmatched (`nx_flares.c`). `ab` is `nx_abLabel` |
 | `[RTC-HITCH] <ms>: server .. client .. (sound .. swap ..)` | One frame of at least `RTC_HITCH_MS`, split by piece |
 | `[RTC-STALL] no frame for N ms ...` / `[RTC-STALL] over ...` | No frame for `RTC_HANG_SECS` while in focus, and what the main thread was doing. A long map load is one; a stall with no `over` after it is a hang |
 | `[RTC-SYS] ...` | Applet type (full or limited memory), cores, heap size, firmware, performance configuration; battery and temperatures |
 | `[RTC-MEM] <why>: heap in use ... hunk free ...` | Memory at start, at each map load, on marks and stalls, every `RTC_SYS_LOG` s |
 | `[RTC-MARK] ...` | A tester's mark (hold ZL + ZR, click the left stick) or a script's `@mark` |
+| `[RTC] swap interval now N` | The swap interval SDL really uses, at start and on every change (`r_swapInterval` is only a request) |
 | `[RTC-SWKBD] ...` | The software keyboard's result |
 | `[RTC-GYRO] ...` | Raw motion sensor values, with `nx_gyroLog 1` |
 | `[RTC-PAD] ...` | The pad script started, finished, or was rejected |
@@ -68,6 +70,23 @@ aarch64-none-elf-addr2line -f -C -i -e release/return-to-castle-nx.elf 0x<offset
 Use the `image+0x...` values (the ELF is linked at 0). In an emulator run, Ryujinx also prints its own
 `PrintGuestStackTrace` and registers above an `InvalidAccessHandler` line: read those the same way before guessing a
 fix (playbook guide 05).
+
+## Profiling
+
+With `RTC_PROFILE=2` a thread pauses the main thread every 2 ms, reads where it is and the calls that led there (the
+frame pointer chain, which goes through the game exactly even when the sample is deep in Mesa or libnx), and counts the
+sample under the frame phase (`cgame`, `renderer front end`, `renderer back end`, `swap`, `server`, ...) and the
+`nx_abLabel` of the moment. Every 30 s the table goes to `logs/profile.txt`. On the PC, with the ELF of the same build
+(`release/return-to-castle-nx.elf`, or `pc/` in a console kit):
+
+```
+python nx/tools/profile_report.py profile.txt return-to-castle-nx.elf [--label A] [--phase "back end"] [--top 25]
+```
+
+It prints the split by phase and label, how much was waiting in the kernel, the functions where the thread was (all
+samples, and running ones only: the CPU work), inclusive time, and for waits the game function that waited and the
+driver or system call it waited in. Example from Ryubing: `RB_TestFlare` waited in `nvFenceWait`, a depth read that
+made the CPU wait for the GPU every frame (now `nx_flares.c`).
 
 ## Pad script
 
@@ -136,9 +155,10 @@ never a copy). Exit code 0 means the run reached its exit with no `[RTC-CRASH]` 
 | Test | Needs | Covers |
 |---|---|---|
 | `h0` | Nothing: `nx/test/h0/` holds a tiny base game written for this project | Start-up, file system, desktop GL context on Mesa, sound, controller, the built-in UI module, 20 s of menu frames, auto exit |
-| `smoke` | Your game files | 15 s of main menu, `spdevmap escape1`, the pregame screen with the controller, a screenshot, walking and firing by pad script, `savegame`, `loadgame` |
-| `level` | Your game files | `spdevmap village1` (edit the map in its `RTC_CMD_SCRIPT`), pregame with the controller, god mode, play by script, a screenshot |
-| `savemenu` | Your game files | The pause menu with the controller: Save, the name field (software keyboard, answered by `RTC_SWKBD_TEXT`), the Save button. Passes when `save/rtcmenu.svg` is written |
+| `smoke` | Your game files | 15 s of main menu, `spdevmap escape1`, the pregame screen with the controller, a screenshot, walking and firing, `savegame`, `loadgame` |
+| `level` | Your game files | `spdevmap village1` (edit the map in its `RTC_CMD_SCRIPT`), pregame with the controller, god mode, play by script, a screenshot. With `-Env "RTC_PROFILE=2"`, a quick profile |
+| `savemenu` | Your game files | The pause menu with the controller: Save, the name the page fills in, the Save button. Passes when `save/escape1_<date>_<time>.svg` is written |
+| `aspect` | Your game files | Screenshots for the 16:9 layout (main menu, pregame, HUD, pause menu), the quick save, the quick load question (cancelled with B, then loaded with A) and the Save page's automatic name. Compare `cg_fixedAspect` values with `-Env "RTC_ARGS=... +set cg_fixedAspect N"` |
 | `console` | Your game files | The console session (below); in the emulator with `-Env "RTC_AUTO_EXIT_SECS=900;RTC_ERROR_DIALOG=0"` |
 | `levels` | Your game files | Every campaign map in order, 40 s each, each one past its pregame screen and played a little, to catch state carried across map changes |
 
@@ -197,3 +217,28 @@ Compare states only by their `ab` label within one session; compare frame times 
   `SDL_StartTextInput` on the Switch); SDL mapped buttons by position, so A went back and B confirmed (fixed:
   `SDL_GAMECONTROLLERCONFIG` by label); look and menu cursor far too fast (fixed: input defaults version 2,
   ~200/140 degrees a second at full tilt with a squared curve, cursor 250).
+
+**kit2, 2026-11-24, handheld, title override:** the automatic part ran through; the tester played `escape1`, saved
+and loaded through the menus.
+- Standing still, `nx_gpuBoost 1` changed nothing: `sfm` 33.3 ms in A, B and A2, `forest` the same (GPU 12-18 ms).
+- With `r_swapInterval 0` and a `vid_restart`, `forest` still ran at 33.3 ms: either vsync stayed on (the engine
+  only reports a failed `SDL_GL_SetSwapInterval` with `developer 1`) or the frame is bound elsewhere. kit3 logs the
+  interval SDL really has and the main thread's CPU time.
+- `escape1` in free play: 20-30 fps (frames of 33 and 50 ms, GPU 15-22 ms): the "stuttering aim" the tester felt.
+  With the in-game menu open, 50 ms frames.
+- Loads 21-28 s, of which 6-8 s reading the card (73-92 MB per map).
+- Found: HUD and menus stretched from 4:3 (fixed: `cg_fixedAspect 2` by the video defaults, version 2); saving
+  needed typing a name (fixed: the name is filled in, and the quick save on X / Y).
+
+**Profiler findings in Ryubing, 2026-11-24** (Mesa is the same as on the console; times are not):
+- In the renderer's back end, 22-30% of samples waited in `nvFenceWait` under `RB_TestFlare`: each flare's
+  `glReadPixels` of one depth value waits for the GPU to finish everything, so the CPU and GPU take turns. On the
+  console this would explain frames of CPU + GPU (33-50 ms with the GPU at 15-22 ms).
+- A pixel buffer does not avoid it (Mesa 20.1 reads depth as float through the CPU), nor does reading an occlusion
+  query (nvc0 keeps queries in one buffer, so waiting for an old one waits for the newest; "available" never says yes).
+  An occlusion query whose result the GPU writes into a buffer of its own (`GL_ARB_query_buffer_object`), read 2
+  frames later, does: back-end waits fell to 7.5%, every result used, in-game screenshots the same as with the
+  engine's read. kit3 compares the modes on the console (`A` queries, `F0` the engine's read, `F3` no depth test).
+
+The tests wait for the game (`@waitlevel`, `@cursor`, `@waitgame`) instead of pressing buttons at fixed times: the
+16:9 menus (`cg_fixedAspect 2`) moved what the timed pad scripts clicked.

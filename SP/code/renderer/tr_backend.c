@@ -1663,6 +1663,10 @@ const void  *RB_SwapBuffers( const void *data ) {
 RB_ExecuteRenderCommands
 ====================
 */
+#ifdef __SWITCH__
+void NX_GpuScene( int start );   // Return to Castle NX: nx/code/nx_stats.c
+#endif
+
 void RB_ExecuteRenderCommands( const void *data ) {
 	int t1, t2;
 
@@ -1690,7 +1694,13 @@ void RB_ExecuteRenderCommands( const void *data ) {
 			data = RB_StretchPicGradient( data );
 			break;
 		case RC_DRAW_SURFS:
+#ifdef __SWITCH__
+			NX_GpuScene( 1 );   // Return to Castle NX: GPU time of the 3D scenes
 			data = RB_DrawSurfs( data );
+			NX_GpuScene( 0 );
+#else
+			data = RB_DrawSurfs( data );
+#endif
 			break;
 		case RC_DRAW_BUFFER:
 			data = RB_DrawBuffer( data );

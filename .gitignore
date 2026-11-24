@@ -46,3 +46,4 @@ release/
 *.nacp
 *.elf
 _work/
+logs/

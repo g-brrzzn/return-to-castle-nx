@@ -94,6 +94,13 @@ typedef struct flare_s {
 
 #define     MAX_FLARES      256
 
+#ifdef __SWITCH__
+// Return to Castle NX: nx/code/nx_flares.c
+int NX_FlareResult( int index, int frame, int flags, int *visible, int *probe );
+void NX_FlareProbeBegin( int index, int frame );
+void NX_FlareProbeEnd( int index, int frame );
+#endif
+
 flare_t r_flareStructs[MAX_FLARES];
 flare_t     *r_activeFlares, *r_inactiveFlares;
 
@@ -341,6 +348,51 @@ FLARE BACK END
 RB_TestFlare
 ==================
 */
+#ifdef __SWITCH__
+/*
+==================
+NX_FlareProbe
+
+Return to Castle NX: one invisible point at the flare's pixel, 24 units nearer
+the eye than the flare (the tolerance of the engine's own test below), inside
+an occlusion query: it passes the depth test where the engine's test would
+find the flare visible.
+==================
+*/
+static void NX_FlareProbe( flare_t *f ) {
+	const float *p = backEnd.viewParms.projectionMatrix;
+	float zEye = f->eyeZ + 24, x, y, z;
+
+	if ( zEye > -( r_znear->value + 0.5f ) ) {
+		zEye = -( r_znear->value + 0.5f );   // within 24 units of the eye: just in front of it
+	}
+	x = 2.0f * ( f->windowX + 0.5f - backEnd.viewParms.viewportX ) / backEnd.viewParms.viewportWidth - 1.0f;
+	y = 2.0f * ( f->windowY + 0.5f - backEnd.viewParms.viewportY ) / backEnd.viewParms.viewportHeight - 1.0f;
+	z = ( p[10] * zEye + p[14] ) / ( p[11] * zEye );
+
+	GL_State( 0 );   // depth test on, no depth write, no blend
+	qglColorMask( GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE );
+	qglMatrixMode( GL_PROJECTION );
+	qglPushMatrix();
+	qglLoadIdentity();
+	qglMatrixMode( GL_MODELVIEW );
+	qglPushMatrix();
+	qglLoadIdentity();
+
+	NX_FlareProbeBegin( f - r_flareStructs, backEnd.viewParms.frameCount );
+	qglBegin( GL_POINTS );
+	qglVertex3f( x, y, z );
+	qglEnd();
+	NX_FlareProbeEnd( f - r_flareStructs, backEnd.viewParms.frameCount );
+
+	qglPopMatrix();
+	qglMatrixMode( GL_PROJECTION );
+	qglPopMatrix();
+	qglMatrixMode( GL_MODELVIEW );
+	qglColorMask( GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE );
+}
+#endif
+
 void RB_TestFlare( flare_t *f ) {
 #ifndef USE_OPENGLES
 	float			depth;
@@ -355,13 +407,30 @@ void RB_TestFlare( flare_t *f ) {
 	// don't bother with another sync
 	glState.finishCalled = qfalse;
 
+#ifdef __SWITCH__
+	// Return to Castle NX: an occlusion query read 2 frames later instead of a
+	// depth read that waits for the GPU (nx/code/nx_flares.c).
+	{
+		int seen = 0, probe = 0;
+		int r = NX_FlareResult( f - r_flareStructs, backEnd.viewParms.frameCount, f->flags, &seen, &probe );
+
+		if ( r >= 0 ) {
+			if ( probe ) {
+				NX_FlareProbe( f );
+			}
+			visible = r ? (qboolean)( ( f->flags & 1 ) && seen ) : f->visible;
+			goto nxTested;
+		}
+	}
+#endif
+
 	// read back the z buffer contents
 #ifdef USE_OPENGLES
 	screenZ = 0;
 #else
 	qglReadPixels( f->windowX, f->windowY, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &depth );
 
-	screenZ = backEnd.viewParms.projectionMatrix[14] / 
+	screenZ = backEnd.viewParms.projectionMatrix[14] /
 		( ( 2*depth - 1 ) * backEnd.viewParms.projectionMatrix[11] - backEnd.viewParms.projectionMatrix[10] );
 #endif
 
@@ -369,6 +438,10 @@ void RB_TestFlare( flare_t *f ) {
 
 	if ( -f->eyeZ - -screenZ  > 24 )
 		visible = qfalse;
+
+#ifdef __SWITCH__
+nxTested:
+#endif
 
 	if ( visible ) {
 		if ( !f->visible ) {

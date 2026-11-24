@@ -51,7 +51,8 @@ NX_ENGINE_OBJS = $(B)/client/nx_main.o $(B)/client/nx_modules.o \
 	$(B)/client/nx_error.o $(B)/client/nx_applet.o $(B)/client/nx_input.o \
 	$(B)/client/nx_uipad.o $(B)/client/nx_readback.o \
 	$(B)/client/nx_textinput.o $(B)/client/nx_gyro.o $(B)/client/nx_stats.o \
-	$(B)/client/nx_sys.o $(B)/client/nx_watchdog.o
+	$(B)/client/nx_sys.o $(B)/client/nx_watchdog.o \
+	$(B)/client/nx_profiler.o $(B)/client/nx_flares.o
 Q3OBJ += $(NX_ENGINE_OBJS)
 
 $(B)/$(CLIENTBIN)$(FULLBINEXT): $(NX_MODULE_OBJS) $(NX_ENGINE_OBJS)

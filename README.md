@@ -49,7 +49,11 @@ Configs and saves are written under `sdmc:/return-to-castle/`.
 | D-pad | Previous weapon, use item, lean left and right | Arrow keys |
 | + / - | Menu / notebook | Back |
 
-In a cutscene, A, B or + skips it. Text fields (the name of a saved game) open the Switch's keyboard.
+In the pause menu (+), X makes a quick save and Y loads it, after asking (A loads, B cancels). The Save page
+opens with a name already filled in (map, date and time), so saving is A on Save; picking a name opens the Switch's
+keyboard. In a cutscene, A, B or + skips it.
+
+The HUD and menus keep their proportions on the 16:9 screen (iortcw's `cg_fixedAspect 2`, set on the first run).
 Gyro aiming is in the game but off (`nx_gyro 1` in the console) until it has been checked on a console.
 
 The layout is applied on the first run and saved with your config, so changes made in the game's controls menu stay.

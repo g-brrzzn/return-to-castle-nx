@@ -27,12 +27,13 @@ typedef struct {
 	int  autoExitSecs;        // RTC_AUTO_EXIT_SECS: quit after N seconds, 0 off
 	int  perfSecs;            // RTC_PERF_LOG: a [perf] line every N seconds, 0 off
 	char padScript[4096];     // RTC_PAD_SCRIPT: "<ms>:<key>[+<key>][:<hold_ms>],..."
-	char cmdScript[4096];     // RTC_CMD_SCRIPT: "<ms>:<console command>|<ms>:<command>|..."
+	char cmdScript[8192];     // RTC_CMD_SCRIPT: "<ms>:<console command>|<ms>:<command>|..."
 	char swkbdText[256];      // RTC_SWKBD_TEXT: answer the software keyboard with this (tests)
 	int  hitchMs;             // RTC_HITCH_MS: log frames at least this long (50)
 	int  hangSecs;            // RTC_HANG_SECS: no frame for this long in focus = [RTC-HANG] (5)
 	int  sysLogSecs;          // RTC_SYS_LOG: battery, temperatures, memory every N s (0 off)
 	int  mesaCache;           // RTC_MESA_CACHE: Mesa's shader disk cache on the SD card (1)
+	int  profileMs;           // RTC_PROFILE: sample the main thread every N ms into profile.txt (0 off)
 	char args[1024];          // RTC_ARGS: extra command line, e.g. "+devmap escape1 +set timescale 4"
 } nxSettings_t;
 
@@ -64,6 +65,16 @@ void NX_GyroFrame( int msec );   // gyro aiming (nx_gyro)
 // nx_stats.c
 void NX_StatsFrame( float frameMs, const char *map );
 void NX_StatsPerfText( char *out, int size );
+#define NX_STATS_MAX_AB 32
+extern volatile const char *NX_StatsPhase;
+extern volatile int NX_StatsAbIndex;      // nx_abLabel as a small index, for the profiler
+void NX_StatsAbLabels( char labels[NX_STATS_MAX_AB][32] );
+
+// nx_profiler.c
+void NX_ProfilerStart( int periodMs );
+
+// nx_flares.c
+void NX_FlareStats( unsigned int *probes, unsigned int *results, unsigned int *notReady, unsigned int *missing );
 void NX_StatsFsText( char *out, int size );
 
 // nx_sys.c

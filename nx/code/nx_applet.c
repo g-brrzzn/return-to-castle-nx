@@ -11,6 +11,9 @@ GPLv3 with the additional terms in SP/COPYING.txt.
 // Resolution follows the operation mode: 1280x720 handheld, 1920x1080 docked,
 // switched with a vid_restart when the console is docked or undocked
 // (cvar nx_autoResolution, 1 by default; 0 keeps r_mode as the player set it).
+// nx_resolutionScale (1 by default) renders at a fraction of that size, which
+// the system scales up to the screen: 0.75 is 960x540 handheld, about half the
+// pixels for the GPU. A change takes effect at the next vid_restart.
 // Out of focus (HOME menu, an applet, sleep) the engine is told it is
 // unfocused, which mutes the sound (s_muteWhenUnfocused) and lowers the frame
 // rate (com_maxfpsUnfocused), as on PC.
@@ -24,6 +27,8 @@ GPLv3 with the additional terms in SP/COPYING.txt.
 
 void NX_ScreenSize( int *width, int *height )
 {
+	float scale = Cvar_VariableValue( "nx_resolutionScale" );   // 0 before the cvar exists
+
 	if ( appletGetOperationMode() == AppletOperationMode_Console ) {
 		*width = 1920;
 		*height = 1080;
@@ -31,6 +36,25 @@ void NX_ScreenSize( int *width, int *height )
 		*width = 1280;
 		*height = 720;
 	}
+	if ( scale >= 0.25f && scale < 1.0f ) {
+		*width = ( (int)( *width * scale ) + 3 ) & ~3;   // multiples of 4
+		*height = ( (int)( *height * scale ) + 3 ) & ~3;
+	}
+}
+
+// vid_restart through here keeps the Switch's resolution (and its scale).
+static void NX_VidRestart_f( void )
+{
+	int w, h;
+
+	NX_ScreenSize( &w, &h );
+	if ( Cvar_VariableIntegerValue( "nx_autoResolution" ) ) {
+		Cvar_Set( "r_mode", "-1" );
+		Cvar_Set( "r_customwidth", va( "%d", w ) );
+		Cvar_Set( "r_customheight", va( "%d", h ) );
+	}
+	NX_LogPrintf( "[RTC-APPLET] video %dx%d (nx_vidRestart)\n", w, h );
+	Cbuf_ExecuteText( EXEC_NOW, "vid_restart\n" );
 }
 
 // Sets r_mode -1 and the screen's size, with a vid_restart, unless they are
@@ -68,26 +92,35 @@ what suits the Switch; saved in the config, so the player's changes stay.
   r_swapInterval 1, com_maxfps 60: one frame per refresh of a 60 Hz screen
       (76, the game's default, judders on 60 Hz).
   r_picmip 0: full-size textures; the Switch has the memory for them.
+Version 2:
+  cg_fixedAspect 2: HUD and menus in their own proportions on the 16:9 screen
+      instead of stretched 4:3 (round crosshair, HUD in the corners; iortcw's
+      own option, checked in Ryubing by the aspect test).
+Each version sets only what it adds, so a player's earlier changes stay.
 Returns qtrue when it changed latched cvars (a vid_restart is needed).
-UNVERIFIED: speed with these settings is measured by the console test kit.
 ==================
 */
-#define NX_VIDEO_DEFAULTS_VERSION 1
+#define NX_VIDEO_DEFAULTS_VERSION 2
 
 static qboolean NX_VideoDefaults( void )
 {
 	cvar_t *version = Cvar_Get( "nx_videoDefaults", "0", CVAR_ARCHIVE );
+	int from = version->integer;
 
-	if ( version->integer >= NX_VIDEO_DEFAULTS_VERSION ) {
+	if ( from >= NX_VIDEO_DEFAULTS_VERSION ) {
 		return qfalse;
 	}
 
-	Cvar_Set( "r_swapInterval", "1" );
-	Cvar_Set( "com_maxfps", "60" );
-	Cvar_Set( "r_picmip", "0" );
+	if ( from < 1 ) {
+		Cvar_Set( "r_swapInterval", "1" );
+		Cvar_Set( "com_maxfps", "60" );
+		Cvar_Set( "r_picmip", "0" );
+	}
+	if ( from < 2 ) {
+		Cvar_Set( "cg_fixedAspect", "2" );
+	}
 	Cvar_Set( "nx_videoDefaults", va( "%d", NX_VIDEO_DEFAULTS_VERSION ) );
-	NX_LogPrintf( "[RTC] video defaults applied (version %d): r_swapInterval 1, com_maxfps 60, r_picmip 0\n",
-		NX_VIDEO_DEFAULTS_VERSION );
+	NX_LogPrintf( "[RTC] video defaults applied (version %d, from %d)\n",NX_VIDEO_DEFAULTS_VERSION, from );
 	return qtrue;
 }
 
@@ -115,6 +148,8 @@ void NX_AppletFrame( void )
 		lastMode = mode;
 		lastFocus = focus;
 		nx_autoResolution = Cvar_Get( "nx_autoResolution", "1", CVAR_ARCHIVE );
+		Cvar_Get( "nx_resolutionScale", "1", CVAR_ARCHIVE );
+		Cmd_AddCommand( "nx_vidRestart", NX_VidRestart_f );
 		Cvar_Get( "s_muteWhenUnfocused", "1", CVAR_ARCHIVE );
 		NX_LogPrintf( "[RTC-APPLET] %s, %s\n", mode == AppletOperationMode_Console ? "docked" : "handheld",
 			NX_FocusName( focus ) );

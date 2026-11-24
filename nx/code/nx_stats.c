@@ -34,6 +34,7 @@ GPLv3 with the additional terms in SP/COPYING.txt.
 
 volatile const char *NX_StatsPhase = "start";
 volatile u32 NX_StatsFrameCount;
+volatile int NX_StatsAbIndex;
 
 void __real_SV_Frame( int msec );
 void __real_CL_Frame( int msec );
@@ -42,13 +43,17 @@ void __real_GLimp_EndFrame( void );
 void __real_Cbuf_Execute( void );
 long __real_FS_ReadFile( const char *qpath, void **buffer );
 int __real_FS_Read( void *buffer, int len, fileHandle_t f );
+void __real_CL_CGameRendering( int stereo );
+void __real_RE_RenderScene( const void *fd );
+void __real_RB_ExecuteRenderCommands( const void *data );
 
 typedef struct {
 	u64 total, max;   // ticks
 	int count;
 } nxTimer_t;
 
-static nxTimer_t nxSv, nxCl, nxSnd, nxSwap;
+static nxTimer_t nxSv, nxCl, nxSnd, nxSwap, nxClCpu, nxFrameCpu;
+static u64 nxFrameCpuStart;
 
 // This frame's pieces, for the hitch line.
 static u64 nxFrameSv, nxFrameCl, nxFrameSnd, nxFrameSwap;
@@ -61,6 +66,21 @@ static inline u64 NX_Ticks( void )
 static inline float NX_TicksToMs( u64 ticks )
 {
 	return armTicksToNs( ticks ) / 1000000.0f;
+}
+
+// CPU time the main thread has run (system ticks), 0 where the kernel does
+// not say (some emulators). Wall time minus this is time spent waiting: on
+// the GPU, vsync, a lock or sleep.
+static qboolean nxCpuOk = qtrue;
+static inline u64 NX_ThreadCpuTicks( void )
+{
+	u64 ticks = 0;
+
+	if ( nxCpuOk && R_FAILED( svcGetInfo( &ticks, InfoType_ThreadTickCount, CUR_THREAD_HANDLE, (u64)-1 ) ) ) {
+		nxCpuOk = qfalse;
+		ticks = 0;
+	}
+	return ticks;
 }
 
 static void NX_TimerAdd( nxTimer_t *t, u64 ticks )
@@ -86,11 +106,13 @@ void __wrap_SV_Frame( int msec )
 void __wrap_CL_Frame( int msec )
 {
 	u64 start = NX_Ticks();
+	u64 cpuStart = NX_ThreadCpuTicks();
 
 	NX_StatsPhase = "client";
 	__real_CL_Frame( msec );
 	nxFrameCl = NX_Ticks() - start;
 	NX_TimerAdd( &nxCl, nxFrameCl );
+	NX_TimerAdd( &nxClCpu, NX_ThreadCpuTicks() - cpuStart );
 	NX_StatsPhase = "between";
 }
 
@@ -113,6 +135,62 @@ void __wrap_GLimp_EndFrame( void )
 	NX_StatsPhase = "swap";
 	__real_GLimp_EndFrame();
 	nxFrameSwap += NX_Ticks() - start;
+	NX_StatsPhase = phase;
+
+	// The swap interval SDL really has, logged when it changes (r_swapInterval
+	// is only a request, applied at a vid_restart).
+	{
+		static int logged = -100;
+		int interval = SDL_GL_GetSwapInterval();
+
+		if ( interval != logged ) {
+			logged = interval;
+			NX_LogPrintf( "[RTC] swap interval now %d (r_swapInterval %d)\n", interval,
+				Cvar_VariableIntegerValue( "r_swapInterval" ) );
+		}
+	}
+}
+
+// The client's frame in pieces, wall and CPU time of each (the CPU time is the
+// main thread's own, from the kernel: the rest is waiting). cgame includes the
+// renderer's front end for its scenes (RE_RenderScene: culling, sorting,
+// building the surface list); the back end (the GL calls, vertex work, and the
+// swap) runs from the end of the frame.
+static nxTimer_t nxCg, nxCgCpu, nxFront, nxFrontCpu, nxBack, nxBackCpu;
+
+void __wrap_CL_CGameRendering( int stereo )
+{
+	const char *phase = (const char *)NX_StatsPhase;
+	u64 start = NX_Ticks(), cpu = NX_ThreadCpuTicks();
+
+	NX_StatsPhase = "cgame";
+	__real_CL_CGameRendering( stereo );
+	NX_TimerAdd( &nxCg, NX_Ticks() - start );
+	NX_TimerAdd( &nxCgCpu, NX_ThreadCpuTicks() - cpu );
+	NX_StatsPhase = phase;
+}
+
+void __wrap_RE_RenderScene( const void *fd )
+{
+	const char *phase = (const char *)NX_StatsPhase;
+	u64 start = NX_Ticks(), cpu = NX_ThreadCpuTicks();
+
+	NX_StatsPhase = "renderer front end";
+	__real_RE_RenderScene( fd );
+	nxFront.total += NX_Ticks() - start;           // summed over the frame's scenes,
+	nxFrontCpu.total += NX_ThreadCpuTicks() - cpu;  // counted per frame in NX_StatsFrame
+	NX_StatsPhase = phase;
+}
+
+void __wrap_RB_ExecuteRenderCommands( const void *data )
+{
+	const char *phase = (const char *)NX_StatsPhase;
+	u64 start = NX_Ticks(), cpu = NX_ThreadCpuTicks();
+
+	NX_StatsPhase = "renderer back end";
+	__real_RB_ExecuteRenderCommands( data );
+	NX_TimerAdd( &nxBack, NX_Ticks() - start );
+	NX_TimerAdd( &nxBackCpu, NX_ThreadCpuTicks() - cpu );
 	NX_StatsPhase = phase;
 }
 
@@ -200,6 +278,25 @@ static struct {
 static u64 nxGpuTotalNs, nxGpuMaxNs;
 static int nxGpuCount;
 
+// The 3D scenes' share of it: GL_TIMESTAMP before and after each RC_DRAW_SURFS
+// (the view, and the 3D models some menus and the HUD draw); the rest of the
+// frame is 2D (HUD, menus, console) and clears.
+#ifndef GL_TIMESTAMP
+#define GL_TIMESTAMP 0x8E28
+#endif
+#define NX_GPU_SCENES 128
+typedef void ( APIENTRY *nxQueryCounterFn )( GLuint, GLenum );
+static struct {
+	qboolean ok;
+	nxQueryCounterFn counter;
+	GLuint ids[NX_GPU_SCENES][2];
+	qboolean pending[NX_GPU_SCENES];
+	int next, open;   // open: the pair started and not ended, -1 none
+} nxScene = { .open = -1 };
+static u64 nxGpuSceneNs;
+static int nxGpuSceneCount;
+static void NX_GpuSceneCollect( void );
+
 static void NX_GpuFrame( void )
 {
 	void *context = SDL_GL_GetCurrentContext();
@@ -213,6 +310,7 @@ static void NX_GpuFrame( void )
 	if ( context != nxGpu.context ) {
 		nxGpu.context = context;
 		nxGpu.tried = qfalse;
+		nxScene.ok = qfalse;
 		nxGpu.current = -1;
 		memset( nxGpu.pending, 0, sizeof( nxGpu.pending ) );
 	}
@@ -228,6 +326,14 @@ static void NX_GpuFrame( void )
 		if ( nxGpu.ok ) {
 			nxGpu.gen( NX_GPU_QUERIES, nxGpu.ids );
 		}
+		nxScene.counter = (nxQueryCounterFn)SDL_GL_GetProcAddress( "glQueryCounter" );
+		nxScene.ok = nxGpu.ok && nxScene.counter;
+		nxScene.next = 0;
+		nxScene.open = -1;
+		memset( nxScene.pending, 0, sizeof( nxScene.pending ) );
+		if ( nxScene.ok ) {
+			nxGpu.gen( NX_GPU_SCENES * 2, &nxScene.ids[0][0] );
+		}
 		NX_LogPrintf( "[RTC] GPU timer queries %s\n", nxGpu.ok ? "on" : "not available" );
 	}
 	if ( !nxGpu.ok ) {
@@ -239,6 +345,8 @@ static void NX_GpuFrame( void )
 		nxGpu.end( GL_TIME_ELAPSED );
 		nxGpu.pending[nxGpu.current] = qtrue;
 	}
+
+	NX_GpuSceneCollect();
 
 	// Collect any finished results.
 	for ( i = 0; i < NX_GPU_QUERIES; i++ ) {
@@ -280,6 +388,84 @@ static void NX_GpuFrame( void )
 static float nxFrameMs[NX_MAX_FRAMES];
 static int nxNumFrames;
 
+// Called by the renderer's back end around each 3D scene (tr_backend.c).
+void NX_GpuScene( int start )
+{
+	if ( !nxScene.ok || SDL_GL_GetCurrentContext() != nxGpu.context ) {
+		return;
+	}
+	if ( start ) {
+		if ( nxScene.open >= 0 || nxScene.pending[nxScene.next] ) {
+			return;   // all in flight: this scene is not counted
+		}
+		nxScene.open = nxScene.next;
+		nxScene.counter( nxScene.ids[nxScene.open][0], GL_TIMESTAMP );
+	} else if ( nxScene.open >= 0 ) {
+		nxScene.counter( nxScene.ids[nxScene.open][1], GL_TIMESTAMP );
+		nxScene.pending[nxScene.open] = qtrue;
+		nxScene.next = ( nxScene.open + 1 ) % NX_GPU_SCENES;
+		nxScene.open = -1;
+	}
+}
+
+static void NX_GpuSceneCollect( void )
+{
+	int i;
+
+	if ( !nxScene.ok ) {
+		return;
+	}
+	for ( i = 0; i < NX_GPU_SCENES; i++ ) {
+		GLint available = 0;
+		GLuint64 t0 = 0, t1 = 0;
+
+		if ( !nxScene.pending[i] ) {
+			continue;
+		}
+		nxGpu.getiv( nxScene.ids[i][1], GL_QUERY_RESULT_AVAILABLE, &available );
+		if ( !available ) {
+			continue;
+		}
+		nxGpu.getui64( nxScene.ids[i][0], GL_QUERY_RESULT, &t0 );
+		nxGpu.getui64( nxScene.ids[i][1], GL_QUERY_RESULT, &t1 );
+		nxScene.pending[i] = qfalse;
+		if ( t1 > t0 ) {
+			nxGpuSceneNs += t1 - t0;
+			nxGpuSceneCount++;
+		}
+	}
+}
+
+// nx_abLabel by small index, for the profiler's samples.
+static char nxAbLabels[NX_STATS_MAX_AB][32];
+
+static void NX_StatsTrackLabel( void )
+{
+	static char last[32] = "\1";
+	const char *label = Cvar_VariableString( "nx_abLabel" );
+	int i;
+
+	if ( !strcmp( label, last ) ) {
+		return;
+	}
+	Q_strncpyz( last, label, sizeof( last ) );
+	for ( i = 0; i < NX_STATS_MAX_AB; i++ ) {
+		if ( !nxAbLabels[i][0] ) {
+			Q_strncpyz( nxAbLabels[i], label, sizeof( nxAbLabels[i] ) );
+			break;
+		}
+		if ( !strcmp( nxAbLabels[i], label ) ) {
+			break;
+		}
+	}
+	NX_StatsAbIndex = i < NX_STATS_MAX_AB ? i : NX_STATS_MAX_AB - 1;
+}
+
+void NX_StatsAbLabels( char labels[NX_STATS_MAX_AB][32] )
+{
+	memcpy( labels, nxAbLabels, sizeof( nxAbLabels ) );
+}
+
 static int NX_CompareFloat( const void *a, const void *b )
 {
 	float fa = *(const float *)a, fb = *(const float *)b;
@@ -316,6 +502,16 @@ void NX_StatsFrame( float frameMs, const char *map )
 
 	NX_TimerAdd( &nxSnd, nxFrameSnd );
 	NX_TimerAdd( &nxSwap, nxFrameSwap );
+	nxFront.count++;
+	nxFrontCpu.count++;
+	NX_StatsTrackLabel();
+	{
+		u64 cpu = NX_ThreadCpuTicks();
+		if ( nxFrameCpuStart ) {
+			NX_TimerAdd( &nxFrameCpu, cpu - nxFrameCpuStart );
+		}
+		nxFrameCpuStart = cpu;
+	}
 	nxFrameSv = nxFrameCl = nxFrameSnd = nxFrameSwap = 0;
 
 	NX_StatsPhase = "gpu-query";
@@ -334,6 +530,9 @@ static float NX_Avg( const nxTimer_t *t )
 void NX_StatsPerfText( char *out, int size )
 {
 	float p50 = 0, p95 = 0, p99 = 0;
+	unsigned int flareProbes, flareResults, flareLate, flareMissing;
+
+	NX_FlareStats( &flareProbes, &flareResults, &flareLate, &flareMissing );
 
 	if ( nxNumFrames ) {
 		qsort( nxFrameMs, nxNumFrames, sizeof( float ), NX_CompareFloat );
@@ -343,11 +542,28 @@ void NX_StatsPerfText( char *out, int size )
 	}
 
 	Com_sprintf( out, size,
-		"p50 %.1f p95 %.1f p99 %.1f | sv %.2f/%.1f cl %.2f/%.1f snd %.2f swap %.2f/%.1f | gpu %.2f/%.1f (%d)",
+		"p50 %.1f p95 %.1f p99 %.1f | sv %.2f/%.1f cl %.2f/%.1f snd %.2f swap %.2f/%.1f | gpu %.2f/%.1f (%d)"
+		" | cpu frame %.2f cl %.2f | cg %.2f/%.2f front %.2f/%.2f back %.2f/%.2f (wall/cpu) | gpu3d %.2f (%d scenes)"
+		" | flares probed %u used %u late %u unmatched %u",
 		p50, p95, p99,
 		NX_Avg( &nxSv ), NX_TicksToMs( nxSv.max ), NX_Avg( &nxCl ), NX_TicksToMs( nxCl.max ),
 		NX_Avg( &nxSnd ), NX_Avg( &nxSwap ), NX_TicksToMs( nxSwap.max ),
-		nxGpuCount ? nxGpuTotalNs / 1e6f / nxGpuCount : 0.0f, nxGpuMaxNs / 1e6f, nxGpuCount );
+		nxGpuCount ? nxGpuTotalNs / 1e6f / nxGpuCount : 0.0f, nxGpuMaxNs / 1e6f, nxGpuCount,
+		NX_Avg( &nxFrameCpu ), NX_Avg( &nxClCpu ),
+		NX_Avg( &nxCg ), NX_Avg( &nxCgCpu ), NX_Avg( &nxFront ), NX_Avg( &nxFrontCpu ),
+		NX_Avg( &nxBack ), NX_Avg( &nxBackCpu ),
+		nxGpuCount ? nxGpuSceneNs / 1e6f / nxGpuCount : 0.0f, nxGpuSceneCount,
+		flareProbes, flareResults, flareLate, flareMissing );
+	memset( &nxCg, 0, sizeof( nxCg ) );
+	memset( &nxCgCpu, 0, sizeof( nxCgCpu ) );
+	memset( &nxFront, 0, sizeof( nxFront ) );
+	memset( &nxFrontCpu, 0, sizeof( nxFrontCpu ) );
+	memset( &nxBack, 0, sizeof( nxBack ) );
+	memset( &nxBackCpu, 0, sizeof( nxBackCpu ) );
+	nxGpuSceneNs = 0;
+	nxGpuSceneCount = 0;
+	memset( &nxClCpu, 0, sizeof( nxClCpu ) );
+	memset( &nxFrameCpu, 0, sizeof( nxFrameCpu ) );
 
 	nxNumFrames = 0;
 	memset( &nxSv, 0, sizeof( nxSv ) );

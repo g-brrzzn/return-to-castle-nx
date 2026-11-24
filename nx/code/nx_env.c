@@ -103,6 +103,8 @@ static void NX_SetKey( const char *key, const char *value )
 		nx_settings.hangSecs = atoi( value );
 	} else if ( !strcmp( key, "RTC_SYS_LOG" ) ) {
 		nx_settings.sysLogSecs = atoi( value );
+	} else if ( !strcmp( key, "RTC_PROFILE" ) ) {
+		nx_settings.profileMs = atoi( value );
 	} else if ( !strcmp( key, "RTC_MESA_CACHE" ) ) {
 		nx_settings.mesaCache = atoi( value );
 	} else if ( !strcmp( key, "RTC_ARGS" ) ) {
@@ -113,7 +115,7 @@ static void NX_SetKey( const char *key, const char *value )
 void NX_LoadSettings( const char *nroPath )
 {
 	char nroName[128];
-	char line[4352];
+	char line[8448];   // the longest value (RTC_CMD_SCRIPT) and its key
 	FILE *f;
 
 	memset( &nx_settings, 0, sizeof( nx_settings ) );
