@@ -61,13 +61,27 @@ Set-Content -Path (Join-Path $stage "return-to-castle\main\PUT-YOUR-GAME-FILES-H
     "You can delete this file."
 )
 
+# Zip with '/' in entry names: Windows PowerShell's Compress-Archive writes '\',
+# which other unzippers (macOS, Linux, phones) take as part of a file name.
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+function New-ReleaseZip([string]$from, [string]$to) {
+    $archive = [IO.Compression.ZipFile]::Open($to, [IO.Compression.ZipArchiveMode]::Create)
+    try {
+        foreach ($f in Get-ChildItem $from -Recurse -File) {
+            $name = $f.FullName.Substring($from.Length + 1) -replace '\\', '/'
+            [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $f.FullName, $name, [IO.Compression.CompressionLevel]::Optimal)
+        }
+    }
+    finally { $archive.Dispose() }
+}
+
 $zip = Join-Path $out "return-to-castle-nx-v$Version.zip"
 $dbg = Join-Path $out "return-to-castle-nx-v$Version-debug.zip"
-Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zip
+New-ReleaseZip $stage $zip
 $dbgStage = Join-Path $out "debug"
 New-Item -ItemType Directory -Force $dbgStage | Out-Null
 Copy-Item $elf (Join-Path $dbgStage "return-to-castle-nx-v$Version.elf")
-Compress-Archive -Path (Join-Path $dbgStage "*") -DestinationPath $dbg
+New-ReleaseZip $dbgStage $dbg
 Remove-Item $stage, $dbgStage -Recurse -Force
 
 $sums = foreach ($f in @($zip, $dbg)) { "{0}  {1}" -f (Get-FileHash $f -Algorithm SHA256).Hash.ToLower(), (Split-Path $f -Leaf) }
