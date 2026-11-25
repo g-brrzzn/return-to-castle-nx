@@ -811,6 +811,36 @@ extern unzFile ZEXPORT unzOpen64 (const void *path)
     return unzOpenInternal(path, NULL, 1);
 }
 
+#ifdef __SWITCH__
+/* Return to Castle NX: a second handle on a zip that is already open, without
+   searching its central directory again. unzOpen does that search (~70 small
+   reads from the end of the file) for every file the game modules open; on the
+   Switch's SD card it was most of the UI's load time (kit6). The handle shares
+   nothing with `file` but what was read from the zip: its own file stream. */
+extern unzFile ZEXPORT unzReOpen (const char *path, unzFile file)
+{
+    unz64_s *s;
+    voidpf filestream;
+
+    if (file == NULL)
+        return NULL;
+    filestream = ZOPEN64(((unz64_s*)file)->z_filefunc, path,
+                         ZLIB_FILEFUNC_MODE_READ | ZLIB_FILEFUNC_MODE_EXISTING);
+    if (filestream == NULL)
+        return NULL;
+    s = (unz64_s*)ALLOC(sizeof(unz64_s));
+    if (s == NULL)
+    {
+        ZCLOSE64(((unz64_s*)file)->z_filefunc, filestream);
+        return NULL;
+    }
+    *s = *(unz64_s*)file;
+    s->filestream = filestream;
+    s->pfile_in_zip_read = NULL;
+    return (unzFile)s;
+}
+#endif
+
 /*
   Close a ZipFile opened with unzOpen.
   If there is files inside the .Zip opened with unzOpenCurrentFile (see later),

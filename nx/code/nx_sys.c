@@ -35,7 +35,9 @@ GPLv3 with the additional terms in SP/COPYING.txt.
 //   nx_cpuClockMHz <MHz>: the same for the CPU: 1020, 1224, 1785.
 //   nx_cpuBoost: the system's CPU boost (appletSetCpuBoostMode FastLoad,
 //             CPU 1785 MHz) while something loads: from the start to the main
-//             menu, each server map load and each client load. It is a
+//             menu (with the video restart of the first frames), each server
+//             map load, the client from connecting to its first frame in game,
+//             cgame's loads and every video restart (nx_applet.c). It is a
 //             configuration of its own (0x9222000A: GPU 76.8 MHz) that wins
 //             over any other, so it must not stay on in play: up to kit5 it
 //             did, and the GPU ran at 76.8 MHz (30 fps at 720p; 60 with the
@@ -329,9 +331,24 @@ void NX_SysFrame( void )
 		lastLog = now;
 		NX_SysLogHealth();
 		NX_SysLogClocks( "start (cpu boost on)" );
-		NX_SysLoadEnd( "main menu up" );
-		svcSleepThread( 100000000LL );
-		NX_SysLogClocks( "main menu" );
+	}
+
+	{
+		// The whole of a map's load on the client's side: kit6 had the boost
+		// only in SV_SpawnServer and CL_InitCGame, and the UI's restart and the
+		// file reads between them ran at 1020 MHz (forest 24.5 -> 33 s). The
+		// CPU clock is the whole CPU's, the system's file service too.
+		static int clientLoading;
+		int loading = NX_ClientLoading();
+
+		if ( loading != clientLoading ) {
+			clientLoading = loading;
+			if ( loading ) {
+				NX_SysLoadBegin( "client connecting" );
+			} else {
+				NX_SysLoadEnd( "client in game" );
+			}
+		}
 	}
 
 	if ( nx_cpuBoost->modified ) {

@@ -169,6 +169,9 @@ extern int ZEXPORT unzStringFileNameCompare OF ((const char* fileName1,
 
 extern unzFile ZEXPORT unzOpen OF((const char *path));
 extern unzFile ZEXPORT unzOpen64 OF((const void *path));
+#ifdef __SWITCH__
+extern unzFile ZEXPORT unzReOpen OF((const char *path, unzFile file));   /* Return to Castle NX */
+#endif
 /*
   Open a Zip file. path contain the full pathname (by example,
      on a Windows XP computer "c:\\zlib\\zlib113.zip" or on an Unix computer

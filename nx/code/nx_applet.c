@@ -42,6 +42,18 @@ void NX_ScreenSize( int *width, int *height )
 	}
 }
 
+// A vid_restart queued with Cbuf_AddText runs in the next frame's commands: the
+// CPU boost stays on until the end of that frame (nx_sys.c).
+static int nxRestartFrames;
+
+static void NX_RestartBoost( void )
+{
+	if ( !nxRestartFrames ) {
+		NX_SysLoadBegin( "video restart" );
+	}
+	nxRestartFrames = 1;
+}
+
 // vid_restart through here keeps the Switch's resolution (and its scale).
 static void NX_VidRestart_f( void )
 {
@@ -54,7 +66,9 @@ static void NX_VidRestart_f( void )
 		Cvar_Set( "r_customheight", va( "%d", h ) );
 	}
 	NX_LogPrintf( "[RTC-APPLET] video %dx%d (nx_vidRestart)\n", w, h );
+	NX_SysLoadBegin( "nx_vidRestart" );
 	Cbuf_ExecuteText( EXEC_NOW, "vid_restart\n" );
+	NX_SysLoadEnd( "nx_vidRestart done" );
 }
 
 // Sets r_mode -1 and the screen's size, with a vid_restart, unless they are
@@ -74,11 +88,14 @@ static qboolean NX_ApplyScreenSize( const char *why )
 		return qfalse;
 	}
 
-	NX_LogPrintf( "[RTC-APPLET] video %dx%d (%s)\n", w, h, why );
+	NX_LogPrintf( "[RTC-APPLET] video %dx%d (%s; was r_mode %d, %dx%d)\n", w, h, why,
+		Cvar_VariableIntegerValue( "r_mode" ), Cvar_VariableIntegerValue( "r_customwidth" ),
+		Cvar_VariableIntegerValue( "r_customheight" ) );
 	Cvar_Set( "r_mode", "-1" );
 	Cvar_Set( "r_customwidth", va( "%d", w ) );
 	Cvar_Set( "r_customheight", va( "%d", h ) );
 	Cbuf_AddText( "vid_restart\n" );
+	NX_RestartBoost();
 	return qtrue;
 }
 
@@ -157,11 +174,17 @@ void NX_AppletFrame( void )
 		// (highVidhighCPU.cfg and friends), which sets r_mode 3 (640x480).
 		// Keep its quality settings, put the Switch's resolution back, and
 		// apply the Switch's own video defaults once.
-		if ( NX_VideoDefaults() && !NX_ApplyScreenSize( "first run" ) ) {
-			Cbuf_AddText( "vid_restart\n" );
+		if ( NX_VideoDefaults() ) {
+			if ( !NX_ApplyScreenSize( "first run" ) ) {
+				Cbuf_AddText( "vid_restart\n" );
+				NX_RestartBoost();
+			}
 		} else {
 			NX_ApplyScreenSize( "first run preset changed the video mode" );
 		}
+		NX_SysLoadEnd( "main menu up" );   // the start's boost; a restart above keeps its own
+	} else if ( nxRestartFrames && --nxRestartFrames == 0 ) {
+		NX_SysLoadEnd( "video restart done" );
 	}
 
 	if ( mode != lastMode ) {

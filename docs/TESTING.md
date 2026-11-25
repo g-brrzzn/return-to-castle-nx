@@ -220,17 +220,14 @@ builds the app with the label in its version and makes `release/console-kit1/`: 
 The session is generated: `python nx/test/console/make_env.py` writes `nx/test/console/env.txt` and, with the same
 steps and 2 s states, `nx/test/console-quick/env.txt`, which runs in the emulator first to check that the session
 goes through (`emu_run.ps1 -Test console-quick`). Each state is a label (`nx_abLabel`) standing still in the same
-scene, 8 s; what changes between states happens under the label `-`. The current one (kit6), about 5 minutes
-automatic and 2-3 of play, handheld, on `forest` and `escape1`:
+scene, 8 s; what changes between states happens under the label `-`. The current one (kit7), about 3 minutes
+automatic and 4 for the tester, handheld:
 
-1. **As shipped:** `N3`, the CPU boost only while loading (`nx_cpuBoost 1`), so the usual configuration in play
-   (CPU 1020 MHz, GPU 307.2, memory 1331.2), with `[RTC-CLOCK]` to confirm it.
-2. **Configurations:** `N2` CPU 1224 / GPU 230.4 / memory 1600 (`0x00020002`), `N4` GPU 384, `N8` GPU 460.8
-   (`nx_perfConfig`); `K17` the CPU set straight to 1785 (`nx_cpuClockMHz`), the GPU at 307.2.
-3. **`B2`:** the boost left on (`nx_cpuBoost 2`, as up to kit5): the control that should give 30 fps again.
-   `N3b` is `N3` again (the null control, whose difference from `N3` is the session's noise).
-4. **`play`:** 17 s of walking, turning and firing by script, as shipped.
-5. **Manual:** free play on `escape1` as shipped, with the tester's notes.
+1. **Loads and saves:** startup, `forest` (load, `N3` standing still, a save by command, 17 s of play), `escape1`
+   (the same), then the forest save loaded from `escape1` (`@waitgame` gives its time: a save has no pregame
+   screen). Each save's time is the `[RTC-HITCH]` after its mark.
+2. **Manual:** quick save (X) and quick load (Y, then A) from the in-game menu; HOME and back; a minute docked;
+   sleep and wake.
 
 Every line of the log is on: `[perf]` and `[gpu]` every second, the profile, cores and threads every 5 s, battery,
 temperatures, clocks and memory every 10 s, every hitch and stall.
@@ -322,3 +319,21 @@ The tests wait for the game (`@waitlevel`, `@cursor`, `@waitgame`) instead of pr
   the pixels: forest R90/R80/R75 -15%, -29%, -36% (pixels -19%, -36%, -44%). The timeline costs nothing (`T0`).
 - The main thread at 60 fps (CPU at 1785 MHz): 42% running, about 7 ms a frame. Without the boost the CPU runs at
   1020 MHz in play; kit6 measures it.
+
+**kit6, 2026-11-24, handheld:** ~5 minutes; the tester played escape1 for a minute.
+- **60 fps as shipped** in every state, standing still, in the scripted play and in the tester's play (p50 16.7 ms,
+  p99 20-24, the worst frame of the tester's play 32 ms). The clocks in play: CPU 1020, GPU 307.2, memory 1331.2.
+  The GPU takes 5-7 ms of the 16.7 (real time), the main thread 7.5-9.5 ms of CPU.
+- The control: the boost left on (`B2`) gave 30 fps again, the GPU at 27 ms. GPU 384 / 460.8 (`N4`, `N8`) and the
+  CPU at 1785 (`K17`) changed nothing visible at 60 fps; `0x00020002` (CPU 1224) is refused (`0x494`).
+- **Loads got slower:** forest 24.5 -> 33.0 s, escape1 29.3 -> 32.6, startup 8.8 -> 15.4 s. The profile: 77 s of
+  load samples ran outside the boost (it was only in `SV_SpawnServer` and `CL_InitCGame`), most of it the UI's
+  restart parsing its menus; and the whole CPU's clock is the system's file service's too. 38 s of it was
+  `unzOpenInternal`: every file the game modules open (`uniqueFILE`) opened its pk3 again and searched the zip's
+  central directory from the end (~70 small reads on the SD card). Fixed: the boost from connecting to the first
+  frame in game and around every video restart; `unzReOpen` copies the open pak's state instead (emulator: forest
+  11.5 -> 8.7 s, startup 3.1 -> 1.3 s).
+- **Saves took 3.5-4.6 s** (the one at each map's start): `G_SaveGame` writes in small pieces, flushed to the card
+  every 1 KB. Fixed: a 64 KB buffer for written files (emulator: 25 write calls -> 1).
+- Every startup restarts the video once ("first run preset changed the video mode"); the line now says what the
+  values were.

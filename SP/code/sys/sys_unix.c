@@ -277,7 +277,21 @@ FILE *Sys_FOpen( const char *ospath, const char *mode ) {
 	if ( !stat( ospath, &buf ) && S_ISDIR( buf.st_mode ) )
 		return NULL;
 
+#ifdef __SWITCH__
+	{
+		// Return to Castle NX: files written in many small pieces (savegames)
+		// flushed every 1 KB, each a write to the SD card: the save at a map's
+		// start took 3.5-4.6 s (kit6). A 64 KB buffer for written files.
+		FILE *f = fopen( ospath, mode );
+
+		if ( f && ( strchr( mode, 'w' ) || strchr( mode, 'a' ) ) ) {
+			setvbuf( f, NULL, _IOFBF, 64 * 1024 );
+		}
+		return f;
+	}
+#else
 	return fopen( ospath, mode );
+#endif
 }
 
 /*

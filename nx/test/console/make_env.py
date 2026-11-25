@@ -35,24 +35,17 @@ def scale(s):
                      "0:@waitgame 90", "3000:@mem"])
 
 
-def states():
-    # N3 as shipped: the CPU boost only while loading, so in play the usual
-    # handheld configuration (CPU 1020, GPU 307.2, memory 1331.2); N2 CPU 1224
-    # with GPU 230.4 and memory 1600; N4 GPU 384; N8 GPU 460.8; K17 the CPU set
-    # straight to 1785 (the GPU at 307.2); B2 the boost left on as up to kit5
-    # (GPU 76.8: the control that should give 30 fps again); N3b N3 again.
-    # Then the script plays 17 s as shipped (more work than standing still).
-    return [
-        still("N3"),
-        setting("nx_perfConfig", "0x00020002"), still("N2"),
-        setting("nx_perfConfig", "0x00020004"), still("N4"),
-        setting("nx_perfConfig", "0x92220008"), still("N8"),
-        setting("nx_perfConfig", "0"),
-        setting("nx_cpuClockMHz", "1785"), still("K17"), setting("nx_cpuClockMHz", "0"),
-        setting("nx_cpuBoost", "2"), still("B2"), setting("nx_cpuBoost", "1"),
-        still("N3b"),
-        "0:set nx_abLabel play", PLAY, "0:set nx_abLabel -",
-    ]
+def load_save(name):
+    # A savegame has no pregame screen: straight to play ("@waitgame: in play
+    # after N ms" is the load's time).
+    return "|".join([f"0:@mark loading save {name}", f"0:loadgame {name}", "0:@waitgame 120", "0:@mark save loaded"])
+
+
+def states(save):
+    # N3 as shipped standing still; a save by command (its time is the
+    # [RTC-HITCH] after the mark); then 17 s of play by script.
+    return [still("N3"), "0:@mark saving", f"0:savegame {save}", "3000:@mark save done",
+            "0:set nx_abLabel play", PLAY, "0:set nx_abLabel -"]
 
 
 # Walk, turn, fire: ~17 s of play by script.
@@ -61,22 +54,26 @@ PLAY = "|".join([
     "0:@key zr", "500:@hold lup 3000", "0:@hold rright 500", "0:@hold lup 3000", "0:@hold ldown 2000",
 ])
 
-HEADER = """# Return to Castle NX -- console test session kit6 (docs/TESTING.md, LEIA-ME.txt).
-# kit5 found the GPU at 76.8 MHz all game: the CPU boost the port asked for
-# at start (for loading) is a configuration of its own that wins over every
-# other. Now it is on only while loading. On forest and escape1, standing
-# still, 8 s per state, by nx_abLabel: N3 as shipped (CPU 1020, GPU 307.2),
-# N2 CPU 1224 / GPU 230.4 / memory 1600, N4 GPU 384, N8 GPU 460.8, K17 CPU
-# 1785 set straight, B2 the boost left on (the old way: the control), N3b N3
-# again; then 17 s of play by script. [RTC-CLOCK] says what the clocks really
-# were. Then the tester plays escape1 as shipped. Logs: sdmc:/return-to-castle/logs/
+HEADER = """# Return to Castle NX -- console test session kit7 (docs/TESTING.md, LEIA-ME.txt).
+# Loading and saving. kit6 reached 60 fps, but loads got slower (forest 24.5
+# -> 33 s): most of a load ran outside the CPU boost, and the game modules'
+# file opens searched the pk3's directory again each time (~70 small reads on
+# the SD card); savegames flushed every 1 KB (the save at a map's start took
+# 3.5-4.6 s). Now: the boost from connecting to the first frame in game, a
+# zip reopen without the search, a 64 KB write buffer. Automatic: startup,
+# forest (load, stand, save, play), escape1 (load, stand, save, play), then
+# the forest save loaded from escape1 (stand). Then the tester: quick save and quick load from the
+# menu, docked play, HOME and back, sleep and wake. Logs: sdmc:/return-to-castle/logs/
 """
 
 
 def build(error_dialog):
     steps = ["15000:@mark main menu done" if not QUICK else "8000:@mark main menu done"]
-    steps += [enter_map("forest")] + states()
-    steps += [enter_map("escape1")] + states()
+    steps += [enter_map("forest")] + states("kit7forest")
+    steps += [enter_map("escape1")] + states("kit7escape")
+    # Loading a save of the map one is on gives no new level to wait for: the
+    # forest save is loaded from escape1.
+    steps += [load_save("kit7forest"), still("N3s")]
     steps += ["0:set nx_abLabel manual", "0:@mark automatic part done, manual part starts"]
     script = "|".join(steps)
     settings = [

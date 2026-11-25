@@ -108,6 +108,7 @@ void NX_SysFrame( void );
 void NX_SysExit( void );
 void NX_SysLoadBegin( const char *why );
 void NX_SysLoadEnd( const char *why );
+int NX_ClientLoading( void );
 float NX_GpuClockScale( void );
 
 // nx_watchdog.c

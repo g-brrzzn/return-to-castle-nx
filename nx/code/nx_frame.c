@@ -507,3 +507,10 @@ void NX_Frame( void )
 		lastFlush = now;
 	}
 }
+
+// Whether the client is between connecting and its first frame in game: the
+// map load, the UI's restart and cgame's load (nx_sys.c keeps the CPU boost on).
+int NX_ClientLoading( void )
+{
+	return clc.state > CA_DISCONNECTED && clc.state < CA_ACTIVE;
+}

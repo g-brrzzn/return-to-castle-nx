@@ -25,7 +25,8 @@ Each is marked with a "Return to Castle NX" comment:
 | `SP/code/qcommon/qcommon.h` | Declares `Sys_LoadStaticGameModule`. |
 | `SP/code/qcommon/vm.c` | `VM_Create` asks for a built-in module first; `VM_Free` does not unload it. |
 | `SP/code/qcommon/net_ip.c` | No `<ifaddrs.h>` on the Switch (the engine's portable fallback finds the local address). |
-| `SP/code/sys/sys_unix.c` | No `<sys/mman.h>` on the Switch. |
+| `SP/code/sys/sys_unix.c` | No `<sys/mman.h>` on the Switch; `Sys_FOpen` gives written files a 64 KB buffer (savegames flushed every 1 KB to the SD card). |
+| `SP/code/qcommon/files.c`, `SP/code/zlib-1.2.11/unzip.c` | A file the game modules open gets its own handle on the pk3 from `unzReOpen`, a copy of the open pak's state, instead of `unzOpen` searching the zip's directory again. |
 | `SP/code/qcommon/common.c` | Calls `NX_Frame()` at the end of every `Com_Frame`. |
 | `SP/code/renderer/tr_cmds.c` | Hands each frame's counters to `NX_RenderStatsFrame()` before they are cleared. |
 | `SP/code/renderer/tr_init.c` | `RB_ReadPixels` asks `NX_ReadPixelsWide()` first (whole-frame screenshots in Ryubing, when `nx_readbackWide` is 1). |
@@ -61,7 +62,7 @@ Each is marked with a "Return to Castle NX" comment:
 | `nx_textinput.c` | The Switch's software keyboard for the menus' text fields (hooked in `ui_shared.c`) |
 | `nx_gyro.c` | Gyro aiming from libnx's six-axis sensor (`nx_gyro`, off by default; axes UNVERIFIED) |
 | `nx_stats.c` | `--wrap` of `SV_Frame`, `CL_Frame`, `S_Update`, `GLimp_EndFrame`, `Cbuf_Execute`, `CL_CGameRendering`, `RE_RenderScene`, `RB_ExecuteRenderCommands`, `FS_ReadFile`, `FS_Read`: wall and CPU time per piece of a frame, GPU timer queries (whole frame and 3D scenes), percentiles, hitches, the main thread's phase |
-| `nx_sys.c` | System, memory, battery, temperature and clock (`[RTC-CLOCK]`) lines; the CPU boost only while loading (`nx_cpuBoost`, `--wrap` of `SV_SpawnServer` and `CL_InitCGame`); `nx_gpuBoost`, and for tests `nx_perfConfig`, `nx_gpuClockMHz` and `nx_cpuClockMHz` (put back on exit); `nx_abLabel` |
+| `nx_sys.c` | System, memory, battery, temperature and clock (`[RTC-CLOCK]`) lines; the CPU boost only while loading (`nx_cpuBoost`: the start, `--wrap` of `SV_SpawnServer` and `CL_InitCGame`, the client from connecting to its first frame in game, video restarts); `nx_gpuBoost`, and for tests `nx_perfConfig`, `nx_gpuClockMHz` and `nx_cpuClockMHz` (put back on exit); `nx_abLabel` |
 | `nx_watchdog.c` | A thread that reports stalls and hangs (`[RTC-STALL]`) |
 | `nx_readback.c` | Whole-frame reads for screenshots in Ryubing (`nx_readbackWide`), from recomp-playbook `gl_readback_wide.c` |
 | `nx_modules.c` | The table of built-in game modules |

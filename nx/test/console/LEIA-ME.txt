@@ -1,44 +1,49 @@
-RETURN TO CASTLE NX - SESSAO DE TESTE NO CONSOLE (kit6)
+RETURN TO CASTLE NX - SESSAO DE TESTE NO CONSOLE (kit7)
 =======================================================
 
-O kit5 achou o motivo dos 30 fps: a GPU ficava a 76,8 MHz o jogo inteiro.
-O port ligava, ao abrir, o "boost de CPU para carregamento" do sistema, que
-sobe a CPU mas derruba a GPU para 76,8 MHz, e nunca desligava. Com a GPU a
-460 MHz, a forest em 720p rodou a 60 fps.
-Agora o boost so fica ligado durante os carregamentos. Este kit confirma os
-clocks no jogo, compara algumas configuracoes de desempenho do sistema para
-escolher a melhor, e mede um trecho jogando. ~5 minutos.
+O kit6 confirmou 60 fps no portatil. Mas os carregamentos ficaram mais
+lentos (forest 24,5 -> 33 s), e salvar travava 3,5-4,6 s. Corrigi:
+- o boost de CPU agora cobre o carregamento inteiro (antes so uma parte);
+- cada arquivo que o jogo abria dentro dos .pk3 fazia ~70 leituras pequenas
+  no cartao so para achar o arquivo; agora nao faz mais;
+- o save gravava no cartao a cada 1 KB; agora grava em blocos de 64 KB.
+Este kit mede isso e faz os testes manuais que faltavam (dock, HOME,
+suspender). ~3 min automaticos + ~4 min seus.
 Basta trocar o .nro e o env.txt pelos deste kit (os paks continuam).
 
 ANTES DE COMECAR
 ----------------
 1. Copie o conteudo da pasta "sd" deste kit para a RAIZ do cartao SD.
 2. Console no modo PORTATIL (fora do dock), bateria acima de 30%.
+   Deixe o dock por perto (passo 7).
 
-PARTE AUTOMATICA (~5 min, nao toque em nada)
+PARTE AUTOMATICA (~3 min, nao toque em nada)
 --------------------------------------------
 3. Abra o jogo PELO TITLE OVERRIDE (segure R ao abrir um jogo instalado).
-4. Ele carrega a forest e depois a escape1 (a cela). Em cada uma fica parado
-   pouco mais de 1 minuto e depois anda e atira sozinho por uns 17 segundos.
-   Num trecho de 8 s por fase o jogo volta a ficar a 30 fps: e de proposito
-   (e o jeito antigo, para comparar).
+4. Ele carrega a forest, salva, anda; carrega a escape1, salva, anda; e
+   carrega o save da forest. O teste cria os saves "kit7forest" e
+   "kit7escape" (pode apagar depois).
 
-PARTE MANUAL (~2-3 min, importante desta vez)
----------------------------------------------
-5. Na escape1, quando puder andar: jogue 2-3 minutos, como o jogo vem.
-   Anote se ficou fluido (60 fps), se a mira ficou melhor, e se em algum
-   momento engasgou.
-6. Feche o jogo: HOME, depois X no jogo.
+PARTE MANUAL (~4 min) - quando voltar a forest e puder andar
+-------------------------------------------------------------
+5. Jogue um pouco. Abra o menu (+), aperte X (quick save) e volte.
+   Depois abra o menu, aperte Y e confirme com A (quick load).
+   Anote se salvar e carregar pareceram rapidos.
+6. Aperte HOME, espere 5 s, volte ao jogo.
+7. Coloque o console no DOCK e jogue ~1 minuto na TV. Tire do dock.
+8. Aperte o botao de energia (suspender), espere 5 s, acorde e volte ao jogo.
+9. Feche o jogo: HOME, depois X no jogo.
 
 O QUE ME MANDAR
 ---------------
 - sdmc:/return-to-castle/logs/return-to-castle-nx.log
 - sdmc:/return-to-castle/logs/profile.txt
-- Suas anotacoes (fluidez, engasgos, algo estranho na imagem, se esquentou).
+- Suas anotacoes: carregamentos, save/load, a TV (fluido? imagem certa?),
+  HOME e suspender (voltou normal? som?).
 
 NAO mande os arquivos do jogo (.pk3), saves ou chaves.
 
 DEPOIS DO TESTE
 ---------------
 Para jogar normalmente, renomeie sdmc:/return-to-castle/env.txt para
-env-teste.txt. A correcao do boost fica no .nro: o jogo normal ja roda com ela.
+env-teste.txt.
