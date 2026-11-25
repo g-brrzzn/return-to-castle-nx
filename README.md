@@ -12,6 +12,36 @@ Under the hood: the port is built on [iortcw](https://github.com/iortcw/iortcw),
 the game's GPL source code, with a Switch layer for the system's services (files, controllers, the screen, sleep and
 HOME) and graphics through OpenGL on Mesa/Nouveau.
 
+## Features
+
+**Made for the Switch**
+- **60 fps in handheld mode**, the whole campaign, and maps that load in about 15 seconds.
+- **Widescreen done right:** the HUD and the menus keep their proportions on the 16:9 screen, the crosshair stays
+  round, and the HUD sits in the corners.
+- **Docked and handheld:** the picture follows the mode, 1280x720 in your hands and 1920x1080 on the TV, switching by
+  itself when you dock or undock.
+- **HOME and sleep:** the game pauses its sound when you leave it and picks up where you were.
+
+**Played with the controller, everywhere**
+- **Menus with the d-pad:** move from option to option with the d-pad or the left stick, **A** to choose, **B** to go
+  back; no mouse pointer to steer *(next release)*. The right stick still brings a pointer back if you want one.
+- **A Controls page in Switch buttons:** it shows ZR, A, the sticks and so on, and you change a control by pressing
+  the new button *(next release)*.
+- **Only options that make sense here:** the PC's mouse, video-mode and graphics-card settings, multiplayer and mods
+  are taken out of the menus *(next release)*.
+- **Safer questions:** "quit the game?" opens on **No**, so two presses of **A** never close it by accident *(next
+  release)*.
+- **Cutscenes** skip with **A**, **B** or **+**.
+
+**Saving made quick**
+- **Quick save and quick load** from the pause menu: **X** saves, **Y** loads (it asks first).
+- **Saves with a name filled in** (the map, the date and the time); typing your own name opens the Switch's keyboard.
+
+**And also**
+- **Gyro aiming**, off by default (`nx_gyro`, [docs/settings.md](docs/settings.md)).
+- **A log for every run**, with a marker you can drop at the moment something goes wrong
+  ([Reporting a problem](#reporting-a-problem)).
+
 ## Requirements
 
 - **A Switch that runs homebrew** (custom firmware such as Atmosphère).
@@ -66,18 +96,19 @@ needed.
 
 ## Controls
 
-The game is played with the controller everywhere, menus included. In menus, either stick moves a cursor, **A**
-clicks and **B** goes back. In play:
+The game is played with the controller everywhere, menus included. In menus, the d-pad or the left stick moves from
+option to option, left and right change a setting, **A** chooses and **B** goes back; the right stick brings out a
+pointer if you prefer one. (In v0.1.0 either stick moves a pointer.) In play:
 
 | Button | In play | In menus |
 |---|---|---|
-| Left stick | Move (click: sprint) | Menu cursor |
-| Right stick | Look (click: crouch) | Menu cursor |
+| Left stick | Move (click: sprint) | Move between options |
+| Right stick | Look (click: crouch) | Pointer |
 | ZR / ZL | Fire / binoculars and scopes | |
 | R / L | Next weapon / alternate fire mode | |
-| B / A | Jump / use | Back / click |
+| B / A | Jump / use | Back / choose |
 | Y / X | Reload / kick | |
-| D-pad | Previous weapon, use item, lean left and right | Arrow keys |
+| D-pad | Previous weapon, use item, lean left and right | Move between options, change a setting |
 | + / - | Pause menu / notebook | Back |
 
 - **Quick save and quick load:** in the pause menu (**+**), **X** saves and **Y** loads, after asking first (**A**
@@ -85,7 +116,8 @@ clicks and **B** goes back. In play:
 - **Saving with a name:** the Save page already has one filled in (the map, the date and the time), so **A** on Save
   is enough. Choosing your own name opens the Switch's keyboard.
 - **Cutscenes:** **A**, **B** or **+** skips them.
-- Changes you make in the game's controls menu are kept.
+- **Changing a control:** Options › Controls, choose the action with **A**, then press the new button (**+**
+  cancels). Changes are kept.
 
 [docs/playing.md](docs/playing.md) has every control, the settings you can change, saves, and how to send logs.
 

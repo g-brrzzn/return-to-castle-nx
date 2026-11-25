@@ -11,8 +11,13 @@ GPLv3 with the additional terms in SP/COPYING.txt.
 // RTCW's menus are made for a mouse: buttons react to the cursor and a click
 // (the pregame screen before every map is one big example). While a menu has
 // the input (KEYCATCH_UI):
-//   - either stick moves the menu cursor,
-//   - A clicks (mouse1), B and + go back (escape), the d-pad sends arrows.
+//   - the d-pad and the left stick move the focus from item to item (arrow
+//     keys, repeated while held); the cursor is hidden and follows the focused
+//     item (nx_uiPadFocus, SP/code/ui/ui_shared.c), left and right change a
+//     slider or a choice;
+//   - the right stick moves the cursor, which shows again;
+//   - A clicks (mouse1) where the focus or the cursor is, B and + go back
+//     (escape).
 // During an in-game camera cutscene the engine ignores every key except
 // escape, space and enter (cl_keys.c), so A, B and + send enter there: it
 // skips the cutscene, as on PC.
@@ -32,6 +37,25 @@ void __real_Com_QueueEvent( int time, sysEventType_t type, int value, int value2
 
 static cvar_t *nx_uiPad;
 static cvar_t *nx_uiCursorSpeed;
+
+// 1 while the controller moves the menu focus (read by the UI module).
+int nx_uiPadFocus = 1;
+
+// 1 while the Controls page waits for the button to bind (set by the UI
+// module): buttons then reach it as themselves, + cancels.
+int nx_uiBindPending;
+
+// The arrow a held d-pad direction or left stick repeats, and when.
+static int nxRepeatKey, nxRepeatSource, nxRepeatNext;
+#define NX_REPEAT_FIRST 380   // ms before the first repeat
+#define NX_REPEAT_EVERY 120
+
+static void NX_SendKey( int key )
+{
+	int t = Sys_Milliseconds();
+	__real_Com_QueueEvent( t, SE_KEY, key, qtrue, 0, NULL );
+	__real_Com_QueueEvent( t, SE_KEY, key, qfalse, 0, NULL );
+}
 
 // What a pad key turned into when it went down, so the key-up matches it
 // even if the menu closed in between (a stuck mouse1 would mean +attack).
@@ -103,6 +127,9 @@ void __wrap_Com_QueueEvent( int time, sysEventType_t type, int value, int value2
 	if ( type == SE_JOYSTICK_AXIS ) {
 		value2 = NX_StickCurve( value, value2 );
 	}
+	if ( type == SE_MOUSE ) {
+		nx_uiPadFocus = 0;   // the cursor moved (right stick, a test script): show it
+	}
 
 	if ( type == SE_KEY && value > 0 && value < MAX_KEYS ) {
 		int key = value;
@@ -127,7 +154,9 @@ void __wrap_Com_QueueEvent( int time, sysEventType_t type, int value, int value2
 		if ( value2 ) {
 			int mapped = 0;
 
-			if ( NX_UiActive() ) {
+			if ( NX_UiActive() && nx_uiBindPending ) {
+				mapped = key == K_PAD0_START ? K_ESCAPE : 0;
+			} else if ( NX_UiActive() ) {
 				mapped = NX_UiKeyFor( key );
 			} else if ( cl.cameraMode && !( Key_GetCatcher() & KEYCATCH_CONSOLE ) && nx_uiPad && nx_uiPad->integer ) {
 				mapped = NX_CameraKeyFor( key );
@@ -137,12 +166,23 @@ void __wrap_Com_QueueEvent( int time, sysEventType_t type, int value, int value2
 			Com_DPrintf( "[RTC-UIPAD] key %d down, catcher 0x%x, %s\n", key, Key_GetCatcher(),
 				mapped ? va( "menu key %d", mapped ) : "not mapped" );
 			if ( mapped ) {
+				if ( mapped == K_UPARROW || mapped == K_DOWNARROW || mapped == K_LEFTARROW || mapped == K_RIGHTARROW ) {
+					// The d-pad moves the focus: the cursor hides, the arrow repeats while held.
+					nx_uiPadFocus = 1;
+					nxRepeatKey = mapped;
+					nxRepeatSource = key;
+					nxRepeatNext = Sys_Milliseconds() + NX_REPEAT_FIRST;
+				}
 				__real_Com_QueueEvent( time, SE_KEY, mapped, qtrue, 0, NULL );
 				return;
 			}
 		} else if ( nxMappedDown[key] ) {
 			int mapped = nxMappedDown[key];
 
+			if ( nxRepeatSource == key ) {
+				nxRepeatKey = 0;
+				nxRepeatSource = 0;
+			}
 			nxMappedDown[key] = 0;
 			__real_Com_QueueEvent( time, SE_KEY, mapped, qfalse, 0, NULL );
 			return;
@@ -190,6 +230,8 @@ void NX_UiPadFrame( int msec )
 
 	if ( !NX_UiActive() ) {
 		carryX = carryY = 0.0f;
+		nxRepeatKey = 0;
+		nxRepeatSource = 0;
 		return;
 	}
 
@@ -211,12 +253,37 @@ void NX_UiPadFrame( int msec )
 		}
 	}
 
+	// The left stick moves the focus like the d-pad: an arrow when it leaves
+	// the centre, repeated while it is held over.
+	{
+		float lx = NX_StickAxis( pad, SDL_CONTROLLER_AXIS_LEFTX, K_PAD0_LEFTSTICK_LEFT, K_PAD0_LEFTSTICK_RIGHT );
+		float ly = NX_StickAxis( pad, SDL_CONTROLLER_AXIS_LEFTY, K_PAD0_LEFTSTICK_UP, K_PAD0_LEFTSTICK_DOWN );
+		int stickKey = 0;
+		int now = Sys_Milliseconds();
+
+		if ( fabs( ly ) >= 0.6f && fabs( ly ) >= fabs( lx ) ) {
+			stickKey = ly < 0 ? K_UPARROW : K_DOWNARROW;
+		} else if ( fabs( lx ) >= 0.6f ) {
+			stickKey = lx < 0 ? K_LEFTARROW : K_RIGHTARROW;
+		}
+		if ( stickKey && !( nxRepeatSource == -1 && nxRepeatKey == stickKey ) && nxRepeatSource <= 0 ) {
+			nx_uiPadFocus = 1;
+			NX_SendKey( stickKey );
+			nxRepeatKey = stickKey;
+			nxRepeatSource = -1;   // the left stick
+			nxRepeatNext = now + NX_REPEAT_FIRST;
+		} else if ( !stickKey && nxRepeatSource == -1 ) {
+			nxRepeatKey = 0;
+			nxRepeatSource = 0;
+		}
+		if ( nxRepeatKey && now >= nxRepeatNext ) {
+			NX_SendKey( nxRepeatKey );
+			nxRepeatNext = now + NX_REPEAT_EVERY;
+		}
+	}
+
 	x = NX_StickAxis( pad, SDL_CONTROLLER_AXIS_RIGHTX, K_PAD0_RIGHTSTICK_LEFT, K_PAD0_RIGHTSTICK_RIGHT );
 	y = NX_StickAxis( pad, SDL_CONTROLLER_AXIS_RIGHTY, K_PAD0_RIGHTSTICK_UP, K_PAD0_RIGHTSTICK_DOWN );
-	if ( x == 0.0f && y == 0.0f ) {
-		x = NX_StickAxis( pad, SDL_CONTROLLER_AXIS_LEFTX, K_PAD0_LEFTSTICK_LEFT, K_PAD0_LEFTSTICK_RIGHT );
-		y = NX_StickAxis( pad, SDL_CONTROLLER_AXIS_LEFTY, K_PAD0_LEFTSTICK_UP, K_PAD0_LEFTSTICK_DOWN );
-	}
 	if ( x == 0.0f && y == 0.0f ) {
 		carryX = carryY = 0.0f;
 		return;

@@ -748,7 +748,12 @@ void _UI_Refresh( int realtime ) {
 	UI_SetColor( NULL );
 	if (Menu_Count() > 0 && (trap_Key_GetCatcher() & KEYCATCH_UI)) {
 		uiMenuCommand_t mymenu = _UI_GetActiveMenu();
+#ifdef __SWITCH__
+		extern int nx_uiPadFocus;   // Return to Castle NX: no cursor while the d-pad moves the focus
+		if ( mymenu != UIMENU_BRIEFING && !nx_uiPadFocus ) {
+#else
 		if ( mymenu != UIMENU_BRIEFING ) {
+#endif
 			UI_DrawHandlePic( uiInfo.uiDC.cursorx - 16, uiInfo.uiDC.cursory - 16, 32, 32, uiInfo.uiDC.Assets.cursor );
 		}
 	}
@@ -2366,6 +2371,10 @@ static int UI_OwnerDrawWidth( int ownerDraw, int font, float scale ) {
 	case UI_OPPONENT_NAME:
 		break;
 	case UI_KEYBINDSTATUS:
+#ifdef __SWITCH__
+		// Return to Castle NX: the controller's buttons, not a keyboard's.
+		s = Display_KeyBindPending() ? "Press the new button...   + to cancel" : "A  change          B  back";
+#else
 		if ( Display_KeyBindPending() ) {
 //			s = "Waiting for new key... Press ESCAPE to cancel";
 			s = DC->getTranslatedString( "keywait" );
@@ -2373,6 +2382,7 @@ static int UI_OwnerDrawWidth( int ownerDraw, int font, float scale ) {
 //			s = "Press ENTER or CLICK to change, Press BACKSPACE to clear";
 			s = DC->getTranslatedString( "keychange" );
 		}
+#endif
 		break;
 	case UI_SERVERREFRESHDATE:
 #ifdef MISSIONPACK
@@ -2569,6 +2579,12 @@ static void UI_DrawServerMOTD( rectDef_t *rect, int font, float scale, vec4_t co
 
 static void UI_DrawKeyBindStatus( rectDef_t *rect, int font, float scale, vec4_t color, int textStyle ) {
 	//int ofs = 0; // TTimo: unused
+#ifdef __SWITCH__
+	// Return to Castle NX: the controller's buttons, not a keyboard's.
+	Text_Paint( rect->x, rect->y, font, scale, color, Display_KeyBindPending() ?
+		"Press the new button...   + to cancel" : "A  change          B  back", 0, 0, textStyle );
+	return;
+#endif
 	if ( Display_KeyBindPending() ) {
 //		Text_Paint(rect->x, rect->y, font, scale, color, "Waiting for new key... Press ESCAPE to cancel", 0, 0, textStyle);
 		Text_Paint( rect->x, rect->y, font, scale, color, DC->getTranslatedString( "keywait" ), 0, 0, textStyle );

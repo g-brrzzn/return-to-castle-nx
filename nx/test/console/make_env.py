@@ -1,4 +1,4 @@
-# Writes the console session (nx/test/console/env.txt) and, with the same
+﻿# Writes the console session (nx/test/console/env.txt) and, with the same
 # steps but each state held 2 s instead of 5, nx/test/console-quick/env.txt:
 # the emulator run that checks the session goes through, in a fraction of the
 # time. Run: python nx/test/console/make_env.py
@@ -7,8 +7,8 @@ import os
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')
 QUICK = False
 
-CAMPAIGN = ("escape1 escape2 tram village1 crypt1 crypt2 church boss1 forest rocket baseout assault sfm factory "
-            "trainyard swf norway xlabs boss2 dam village2 chateau dark dig castle end").split()
+# kit8's seven loads in a row, to compare (kit9 ran the 26 campaign maps).
+MAPS = "escape1 escape2 tram village1 crypt1 crypt2 forest".split()
 
 
 def enter_map(m):
@@ -29,26 +29,26 @@ def still(label, secs=5):
                      "0:screenshotJPEG"])
 
 
-HEADER = """# Return to Castle NX -- console test session kit9 (docs/TESTING.md, LEIA-ME.txt).
-# The whole campaign on a console: each of the 26 maps loaded in order, 5 s
-# standing at its start (fps, GPU, CPU per map under its own label) and one
-# screenshot. The loads run under the label LD with the profiler on. New in
-# this build: the pk3s read through a 64 KB buffer of the port's own (a seek
-# costs nothing, a small file is one read), and the CPU boost stays on until
-# the first frames in game settle. Then the tester: HOME, sleep, docked play,
-# quick save and quick load. Logs: sdmc:/return-to-castle/logs/
+HEADER = """# Return to Castle NX -- console test session kit10 (docs/TESTING.md, LEIA-ME.txt).
+# Loads and the menus. kit9 found ~3 s of each load in looking for loose files
+# on the card and ~4.3 s in reading the pk3s in 16 KB requests; now folders that
+# do not exist are remembered and inflate reads up to 128 KB at a time.
+# Automatic: kit8's seven loads in a row (escape1 to crypt2, forest), each under
+# the label LD with the profiler on, 5 s standing and a screenshot. Then the
+# tester: the menus with the d-pad, the Controls page, docked play, quick save
+# and quick load. Logs: sdmc:/return-to-castle/logs/
 """
 
 
 def label(m):
-    # The map's name: 26 maps, "-", "LD" and "manual" stay within the 32
-    # labels nx_stats.c keeps (NX_STATS_MAX_AB).
+    # The map's name ("-", "LD", "manual" and the maps stay within the 32
+    # labels nx_stats.c keeps, NX_STATS_MAX_AB).
     return m
 
 
 def build(error_dialog):
     steps = ["15000:@mark main menu done" if not QUICK else "8000:@mark main menu done"]
-    for m in CAMPAIGN:
+    for m in MAPS:
         steps += [enter_map(m), still(label(m))]
     steps += ["0:set nx_abLabel manual", "0:@mark automatic part done, manual part starts"]
     script = "|".join(steps)

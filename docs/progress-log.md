@@ -18,6 +18,7 @@ All sessions: handheld, firmware 23.0.1, started by title override (an applicati
 
 | Session | Build | Forest 720p | Escape1 720p | Forest load | Save | What it settled |
 |---|---|---|---|---|---|---|
+| [kit9](#kit9) | b5124402 | 60 fps | 60 fps | 13.8 s | — | The whole campaign at 60 fps; loads unchanged |
 | [kit8](#kit8) | 35a4aa92 | 60 fps | 60 fps | 12.8 s | — | Core 3 is the system's; seven loads in a row |
 | [kit7](#kit7) | 0535e685 | 60 fps | 60 fps | 14.0 s | 0.15-0.6 s | Loads and saves fixed |
 | [kit6](#kit6) | d9f7fa39 | 60 fps | 60 fps | 33.0 s | 3.6-4.6 s | 60 fps as shipped |
@@ -28,6 +29,27 @@ All sessions: handheld, firmware 23.0.1, started by title override (an applicati
 | [kit1](#kit1) | deaf1e91 | 30 fps | 30 fps | 26-33 s | — | First run on a console |
 
 ---
+
+## kit9
+
+**2026-11-25 · build b5124402 · ~10 min automatic (the 26 maps), then ~4 min manual**
+
+- **Changed:** the pk3s read through a 64 KB buffer of the port's own (`ioapi.c`); the CPU boost held until the first
+  frames in game settle.
+- **Expected:** shorter loads (the emulator went from 18-30 s to 6-8 s); 60 fps on every map, measured for the first
+  time past the first seven.
+- **Measured:**
+  - 60 fps standing at the start of all 26 maps; the lowest is dam, 57.6 fps on average with the CPU at 14.7 ms a
+    frame (p99 32 ms); every other map averages 59.8-60.
+  - Loads 12.7-16.7 s, as before: escape1 16.7 s (kit8 16.1 s), forest 13.8 s (12.8 s); file reads 6.2-7.8 s. The
+    emulator's gain did not carry over.
+  - The boost now ends 0.35-1.85 s after the first frame in game.
+  - Manual: the game came back from HOME and from sleep (8 s and 1.2 s frames, then minutes of play). Docked play
+    was not done.
+- **Found** (`profile_report.py --label LD`): ~3 s of each load is `Sys_FOpen` looking for loose files (a stat and a
+  failed open per file and search folder: slow metadata requests on the card), and ~4.3 s is reading the pk3s at
+  ~19 MB/s in 16 KB requests. The focus check once a frame never saw HOME or sleep: the game's threads stop.
+- **Open:** docked play; the screenshots (black surfaces) did not come back.
 
 ## kit8
 

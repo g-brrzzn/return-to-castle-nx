@@ -176,6 +176,8 @@ never a copy). Exit code 0 means the run reached its exit with no `[RTC-CRASH]` 
 | `console-quick` | Your game files | The console session with each state held 2 s instead of 8 (generated with it by `nx/test/console/make_env.py`): checks the session goes through to its end before a tester runs it; `-Env "RTC_AUTO_EXIT_SECS=300"` |
 | `console` | Your game files | The console session (below); in the emulator with `-Env "RTC_AUTO_EXIT_SECS=900;RTC_ERROR_DIALOG=0"` |
 | `levels` | Your game files | Every campaign map in order, 40 s each, each one past its pregame screen and played a little, to catch state carried across map changes |
+| `menupad` | Your game files | The menus with the controller, a screenshot per step: the d-pad moving the focus with the pointer hidden, A opening Options, the Controls page in Switch buttons, binding a button (A, then X; the script binds X back to kick at its end), B back, the Load list, the quit question on NO, the right stick bringing the pointer back |
+| `menuclean` | Your game files | The menus as cleaned for the Switch: the main menu without MULTIPLAYER, the Controls, System and Game Options pages without the mouse's and the PC's video options, the quit question opening on NO |
 | `blackcheck` | Your game files | forest, fresh: a screenshot every eighth of a turn standing, then after a few steps. Count the black pixels with `python nx/tools/black_report.py <screenshots folder> [<another run's>...]` |
 | `blackseq` | Your game files | The first eight campaign maps loaded in a row, screenshots in crypt1 and crypt2, then `blackcheck`'s forest screenshots (`-Secs 540`). The emulator's black surfaces after several map loads ([known issues](known-issues.md#black-surfaces-in-the-emulator-after-several-map-loads)) |
 
@@ -201,16 +203,18 @@ builds the app with the label in its version and makes `release/console-kit1/`: 
 The session is generated: `python nx/test/console/make_env.py` writes `nx/test/console/env.txt` and, with the same
 steps and 2 s states, `nx/test/console-quick/env.txt`, which runs in the emulator first to check that the session
 goes through (`emu_run.ps1 -Test console-quick`). Each state is a label (`nx_abLabel`) standing still in the same
-scene; what changes between states happens under the label `-`. The current one (kit9), about 10 minutes
-automatic and 3 for the tester, handheld:
+scene; what changes between states happens under the label `-`. The current one (kit10), about 3 minutes
+automatic and 5 for the tester, handheld:
 
-1. **The whole campaign:** the 26 maps in order. Each load runs under the label `LD` (the profiler is on, so
-   `profile_report.py --label LD` names what the console's loads spend their time on); then 5 s standing under the
-   map's name and one screenshot. `[RTC-LOAD]` gives each load's time.
-2. **Manual:** HOME and back, sleep and wake, 30 s docked, quick save (X) and quick load (Y, then A).
+1. **Loads:** kit8's seven maps in a row (escape1 to crypt2, then forest), each load under the label `LD` with the
+   profiler on (`profile_report.py --label LD` names what the console's loads spend their time on), then 5 s standing
+   under the map's name and one screenshot. `[RTC-LOAD]` gives each load's time.
+2. **Manual:** the menus with the d-pad, A and B only (Options, its tabs, the Controls page, binding a button), quick
+   save (X) and quick load (Y, then A), leaving to the main menu and loading the save from the Load list, HOME and
+   back, 30 s docked.
 
-kit8's session (seven loads in a row with screenshots for the black surfaces, the gyro's axes, the Save page's name
-against the clock, a start from the album) is in the history of `make_env.py`.
+Earlier sessions (kit9: the 26 campaign maps; kit8: the gyro's axes, the Save page's name, a start from the album)
+are in the history of `make_env.py`.
 
 Every line of the log is on: `[perf]` and `[gpu]` every second, the profile, cores and threads every 5 s, battery,
 temperatures, clocks and memory every 10 s, every hitch and stall.

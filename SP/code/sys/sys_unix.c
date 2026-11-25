@@ -270,28 +270,109 @@ const char *Sys_Dirname( char *path )
 Sys_FOpen
 ==============
 */
-FILE *Sys_FOpen( const char *ospath, const char *mode ) {
+#ifdef __SWITCH__
+/*
+Return to Castle NX: which folders exist, remembered.
+Before the pk3s, the engine looks for every file it loads as a loose file in
+each search folder on the card: a stat and an open that fails, metadata
+requests the SD card answers slowly (kit9 profile: ~3 s of each map's load).
+Almost all of those folders (textures/..., models/..., sound/...) do not
+exist; one stat per folder answers for every file in it. Sys_Mkdir forgets
+the list, so a folder the game creates is seen. The engine's file system
+runs on the main thread only.
+*/
+#define NX_DIRCACHE 4096   // a power of two
+
+typedef struct {
+	char *path;
+	qboolean exists;
+} nxDir_t;
+
+static nxDir_t nxDirs[NX_DIRCACHE];
+static int nxDirCount;
+
+static void NX_DirCacheClear( void ) {
+	int i;
+
+	for ( i = 0; i < NX_DIRCACHE; i++ ) {
+		free( nxDirs[i].path );
+		nxDirs[i].path = NULL;
+	}
+	nxDirCount = 0;
+}
+
+// Whether the folder that would hold this file exists.
+static qboolean NX_DirOfFileExists( const char *ospath ) {
+	char dir[MAX_OSPATH];
+	char *slash;
+	unsigned int hash = 5381;
+	int i, slot;
 	struct stat buf;
 
-	// check if path exists and is a directory
-	if ( !stat( ospath, &buf ) && S_ISDIR( buf.st_mode ) )
-		return NULL;
+	Q_strncpyz( dir, ospath, sizeof( dir ) );
+	slash = strrchr( dir, '/' );
+	if ( !slash ) {
+		return qtrue;
+	}
+	*slash = 0;
+	for ( i = 0; dir[i]; i++ ) {
+		hash = hash * 33 + (unsigned char)dir[i];
+	}
+	for ( i = 0; i < NX_DIRCACHE; i++ ) {
+		slot = ( hash + i ) & ( NX_DIRCACHE - 1 );
+		if ( !nxDirs[slot].path ) {
+			break;
+		}
+		if ( !strcmp( nxDirs[slot].path, dir ) ) {
+			return nxDirs[slot].exists;
+		}
+	}
+	if ( nxDirCount >= NX_DIRCACHE / 2 ) {
+		NX_DirCacheClear();
+		slot = hash & ( NX_DIRCACHE - 1 );
+	}
+	nxDirs[slot].path = strdup( dir );
+	nxDirs[slot].exists = !stat( dir, &buf ) && S_ISDIR( buf.st_mode );
+	if ( nxDirs[slot].path ) {
+		nxDirCount++;
+	}
+	return nxDirs[slot].exists;
+}
+#endif
 
+FILE *Sys_FOpen( const char *ospath, const char *mode ) {
 #ifdef __SWITCH__
 	{
 		// Return to Castle NX: files written in many small pieces (savegames)
 		// flushed every 1 KB, each a write to the SD card: the save at a map's
 		// start took 3.5-4.6 s (kit6). A 64 KB buffer for written files, and
 		// for read ones too: reads refilled 1 KB at a time (the pk3s get the
-		// same in zlib-1.2.11/ioapi.c).
-		FILE *f = fopen( ospath, mode );
+		// same in zlib-1.2.11/ioapi.c). Reads in a folder that does not exist
+		// fail without asking the card (NX_DirOfFileExists), and the check for
+		// a folder named like the file is done only when the open succeeded.
+		FILE *f;
+		struct stat buf;
 
+		if ( mode[0] == 'r' && !NX_DirOfFileExists( ospath ) ) {
+			return NULL;
+		}
+		f = fopen( ospath, mode );
+		if ( f && !fstat( fileno( f ), &buf ) && S_ISDIR( buf.st_mode ) ) {
+			fclose( f );
+			return NULL;
+		}
 		if ( f ) {
 			setvbuf( f, NULL, _IOFBF, 64 * 1024 );
 		}
 		return f;
 	}
 #else
+	struct stat buf;
+
+	// check if path exists and is a directory
+	if ( !stat( ospath, &buf ) && S_ISDIR( buf.st_mode ) )
+		return NULL;
+
 	return fopen( ospath, mode );
 #endif
 }
@@ -303,7 +384,12 @@ Sys_Mkdir
 */
 qboolean Sys_Mkdir( const char *path )
 {
-	int result = mkdir( path, 0750 );
+	int result;
+
+#ifdef __SWITCH__
+	NX_DirCacheClear();   // Return to Castle NX: a folder may appear
+#endif
+	result = mkdir( path, 0750 );
 
 	if( result != 0 )
 		return errno == EEXIST;

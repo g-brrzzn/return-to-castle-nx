@@ -107,6 +107,14 @@
 #endif
 
 
+#if defined(__SWITCH__) && !defined(UNZ_BUFSIZE)
+/* Return to Castle NX: inflate's input comes in requests of up to this size,
+   or the rest of the file if less. 16 KB requests read the pk3s at ~19 MB/s
+   on the SD card (kit9); bigger ones go straight to the card in fewer requests
+   (zlib-1.2.11/ioapi.c). */
+#define UNZ_BUFSIZE (128 * 1024)
+#endif
+
 #ifndef UNZ_BUFSIZE
 #define UNZ_BUFSIZE (16384)
 #endif

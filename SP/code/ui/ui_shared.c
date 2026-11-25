@@ -79,6 +79,9 @@ int BindingIDFromName( const char *name );
 qboolean Item_Bind_HandleKey( itemDef_t *item, int key, qboolean down );
 itemDef_t *Menu_SetPrevCursorItem( menuDef_t *menu );
 itemDef_t *Menu_SetNextCursorItem( menuDef_t *menu );
+#ifdef __SWITCH__
+extern int nx_uiPadFocus;   // Return to Castle NX: nx/code/nx_uipad.c, see NX_UiCursorToItem
+#endif
 static qboolean Menu_OverActiveItem( menuDef_t *menu, float x, float y );
 
 #ifdef CGAME
@@ -1023,6 +1026,101 @@ void Menu_UpdatePosition( menuDef_t *menu ) {
 	}
 }
 
+#ifdef __SWITCH__
+/*
+Return to Castle NX: options that mean nothing on the Switch, or that undo
+what the port sets, are taken out of the menus as they load. The menus are
+the game's own files (its pk3s), so this is done here, by what each item
+controls; the items below a removed one in the same list move up.
+  - the mouse: mouse look, free look, invert, smoothing, sensitivity;
+  - the PC's video setup: video mode, colour depth, fullscreen, GL extensions,
+    texture compression and depth, NVIDIA and ATI options, sync every frame,
+    the quality presets (they set r_mode 3, 640x480), driver info;
+  - multiplayer and mods, which this port does not have.
+*/
+#define WINDOW_NX_REMOVED 0x40000000
+
+static const char *nxRemovedCvars[] = {
+	"+mlook", "cl_freelook", "ui_mousePitch", "m_filter", "sensitivity",
+	"r_mode", "r_colorbits", "r_fullscreen", "r_allowExtensions", "r_ext_compressed_textures", "r_texturebits",
+	"r_ext_NV_fog_dist", "r_nv_fogdist_mode", "r_ext_ATI_pntriangles", "r_ati_truform_tess", "r_finish",
+	"ui_glCustom",
+};
+
+static const char *nxRemovedTexts[] = {
+	"MULTIPLAYER", "MODS", "Driver Info", "Set Recommended", "Quality:  Recommended",
+};
+
+static qboolean NX_UiRemovedItem( itemDef_t *item ) {
+	int i;
+
+	if ( item->cvar ) {
+		for ( i = 0; i < ARRAY_LEN( nxRemovedCvars ); i++ ) {
+			if ( !Q_stricmp( item->cvar, nxRemovedCvars[i] ) ) {
+				return qtrue;
+			}
+		}
+	}
+	if ( item->text && !( item->window.flags & WINDOW_DECORATION ) ) {
+		for ( i = 0; i < ARRAY_LEN( nxRemovedTexts ); i++ ) {
+			if ( !Q_stricmp( item->text, nxRemovedTexts[i] ) ) {
+				return qtrue;
+			}
+		}
+	}
+	return qfalse;
+}
+
+static void NX_UiRemoveItems( menuDef_t *menu ) {
+	int i, j, k, closed = 0;
+	float closedY[64];
+	char closedGroup[64][32];
+
+	for ( i = 0; i < menu->itemCount; i++ ) {
+		itemDef_t *r = menu->items[i];
+		qboolean done = qfalse;
+
+		if ( !NX_UiRemovedItem( r ) ) {
+			continue;
+		}
+		r->window.flags |= WINDOW_NX_REMOVED;
+		r->window.flags &= ~WINDOW_VISIBLE;
+		// A row of a list: the rows below it in the same group move up into
+		// its place. Not for the tabs and buttons laid out in a row (the main
+		// menu, the Options tabs), and once per row (two items can share one).
+		if ( !r->window.group || ( r->text && ( !Q_stricmp( r->text, "MULTIPLAYER" ) ||
+			 !Q_stricmp( r->text, "MODS" ) || !Q_stricmp( r->text, "Driver Info" ) ) ) ) {
+			continue;
+		}
+		for ( k = 0; k < closed; k++ ) {
+			if ( closedY[k] == r->window.rectClient.y && !Q_stricmp( closedGroup[k], r->window.group ) ) {
+				done = qtrue;
+			}
+		}
+		if ( done || closed >= ARRAY_LEN( closedY ) ) {
+			continue;
+		}
+		closedY[closed] = r->window.rectClient.y;
+		Q_strncpyz( closedGroup[closed], r->window.group, sizeof( closedGroup[closed] ) );
+		closed++;
+		// The rows already moved up keep their new place: removed rows below
+		// this one, met later, compare with their moved position.
+		for ( k = 0; k < closed - 1; k++ ) {
+			if ( closedY[k] > r->window.rectClient.y && !Q_stricmp( closedGroup[k], r->window.group ) ) {
+				closedY[k] -= r->window.rectClient.h;
+			}
+		}
+		for ( j = 0; j < menu->itemCount; j++ ) {
+			itemDef_t *o = menu->items[j];
+			if ( o != r && o->window.group && !Q_stricmp( o->window.group, r->window.group ) &&
+				 o->window.rectClient.y > r->window.rectClient.y + 0.5f ) {
+				o->window.rectClient.y -= r->window.rectClient.h;
+			}
+		}
+	}
+}
+#endif
+
 void Menu_PostParse( menuDef_t *menu ) {
 	if ( menu == NULL ) {
 		return;
@@ -1033,6 +1131,9 @@ void Menu_PostParse( menuDef_t *menu ) {
 		menu->window.rect.w = 640;
 		menu->window.rect.h = 480;
 	}
+#ifdef __SWITCH__
+	NX_UiRemoveItems( menu );
+#endif
 	Menu_UpdatePosition( menu );
 }
 
@@ -1253,6 +1354,11 @@ void Menu_ShowItemByName( menuDef_t *menu, const char *p, qboolean bShow ) {
 	int count = Menu_ItemsMatchingGroup( menu, p );
 	for ( i = 0; i < count; i++ ) {
 		item = Menu_GetMatchingItemByNumber( menu, i, p );
+#ifdef __SWITCH__
+		if ( item != NULL && ( item->window.flags & WINDOW_NX_REMOVED ) ) {
+			continue;   // Return to Castle NX: taken out (NX_UiRemoveItems)
+		}
+#endif
 		if ( item != NULL ) {
 			if ( bShow ) {
 				item->window.flags |= WINDOW_VISIBLE;
@@ -1274,6 +1380,11 @@ void Menu_FadeItemByName( menuDef_t *menu, const char *p, qboolean fadeOut ) {
 	int count = Menu_ItemsMatchingGroup( menu, p );
 	for ( i = 0; i < count; i++ ) {
 		item = Menu_GetMatchingItemByNumber( menu, i, p );
+#ifdef __SWITCH__
+		if ( item != NULL && ( item->window.flags & WINDOW_NX_REMOVED ) ) {
+			continue;   // Return to Castle NX: taken out (NX_UiRemoveItems)
+		}
+#endif
 		if ( item != NULL ) {
 			if ( fadeOut ) {
 				item->window.flags |= ( WINDOW_FADINGOUT | WINDOW_VISIBLE );
@@ -2177,6 +2288,15 @@ qboolean Item_ListBox_HandleKey( itemDef_t *item, int key, qboolean down, qboole
 			}
 		} else {
 			viewmax = ( item->window.rect.h / listPtr->elementHeight );
+#ifdef __SWITCH__
+			// Return to Castle NX: with the controller, up at the list's first
+			// line and down at its last move the focus out of the list.
+			if ( nx_uiPadFocus && !listPtr->notselectable &&
+				 ( ( ( key == K_UPARROW || key == K_KP_UPARROW ) && listPtr->cursorPos <= 0 ) ||
+				   ( ( key == K_DOWNARROW || key == K_KP_DOWNARROW ) && listPtr->cursorPos >= count - 1 ) ) ) {
+				return qfalse;
+			}
+#endif
 			if ( key == K_UPARROW || key == K_KP_UPARROW ) {
 				if ( !listPtr->notselectable ) {
 					listPtr->cursorPos--;
@@ -2905,6 +3025,24 @@ void Item_Action( itemDef_t *item ) {
 	}
 }
 
+#ifdef __SWITCH__
+/*
+Return to Castle NX: the menus with the controller (nx/code/nx_uipad.c).
+nx_uiPadFocus is 1 while the d-pad or the left stick moves the focus from item
+to item, 0 once the cursor moves (right stick). While it is 1 the cursor is not
+drawn and sits at the centre of the focused item, so everything that checks
+the cursor (clicks, hover, lists) acts on the focused item. It lives in the
+engine (the modules are prelinked with only vmMain and dllEntry global).
+*/
+
+static void NX_UiCursorToItem( itemDef_t *item ) {
+	if ( nx_uiPadFocus && item ) {
+		DC->cursorx = (int)( item->window.rect.x + item->window.rect.w / 2 );
+		DC->cursory = (int)( item->window.rect.y + item->window.rect.h / 2 );
+	}
+}
+#endif
+
 itemDef_t *Menu_SetPrevCursorItem( menuDef_t *menu ) {
 	qboolean wrapped = qfalse;
 	int oldCursor = menu->cursorItem;
@@ -2924,6 +3062,9 @@ itemDef_t *Menu_SetPrevCursorItem( menuDef_t *menu ) {
 
 		if ( Item_SetFocus( menu->items[menu->cursorItem], DC->cursorx, DC->cursory ) ) {
 			Menu_HandleMouseMove( menu, menu->items[menu->cursorItem]->window.rect.x + 1, menu->items[menu->cursorItem]->window.rect.y + 1 );
+#ifdef __SWITCH__
+			NX_UiCursorToItem( menu->items[menu->cursorItem] );
+#endif
 			return menu->items[menu->cursorItem];
 		}
 	}
@@ -2939,7 +3080,11 @@ itemDef_t *Menu_SetNextCursorItem( menuDef_t *menu ) {
 
 
 	if ( menu->cursorItem == -1 ) {
+#ifdef __SWITCH__
+		menu->cursorItem = -1;   // Return to Castle NX: the first item can take the focus too
+#else
 		menu->cursorItem = 0;
+#endif
 		wrapped = qtrue;
 	}
 
@@ -2951,12 +3096,21 @@ itemDef_t *Menu_SetNextCursorItem( menuDef_t *menu ) {
 				wrapped = qtrue;
 				menu->cursorItem = 0;
 			} else {
+#ifdef __SWITCH__
+				// Return to Castle NX: no item takes the focus (oldCursor -1)
+				menu->cursorItem = oldCursor;
+				return oldCursor >= 0 ? menu->items[oldCursor] : NULL;
+#else
 				return menu->items[oldCursor];
+#endif
 			}
 		}
 
 		if ( Item_SetFocus( menu->items[menu->cursorItem], DC->cursorx, DC->cursory ) ) {
 			Menu_HandleMouseMove( menu, menu->items[menu->cursorItem]->window.rect.x + 1, menu->items[menu->cursorItem]->window.rect.y + 1 );
+#ifdef __SWITCH__
+			NX_UiCursorToItem( menu->items[menu->cursorItem] );
+#endif
 			return menu->items[menu->cursorItem];
 		}
 	}
@@ -3139,6 +3293,25 @@ void Menu_HandleKey( menuDef_t *menu, int key, qboolean down ) {
 			item = menu->items[i];
 		}
 	}
+
+#ifdef __SWITCH__
+	// Return to Castle NX: A (a click) on the item the controller focused. On a
+	// list it does what a double click does (Load: loads the save); on a
+	// slider nothing, left and right move it. Elsewhere it clicks as usual:
+	// the cursor sits on the item.
+	if ( nx_uiPadFocus && down && key == K_MOUSE1 && item ) {
+		if ( item->type == ITEM_TYPE_LISTBOX ) {
+			listBoxDef_t *listPtr = (listBoxDef_t *)item->typeData;
+			if ( listPtr && listPtr->doubleClick ) {
+				Item_RunScript( item, listPtr->doubleClick );
+			}
+			return;
+		}
+		if ( item->type == ITEM_TYPE_SLIDER ) {
+			return;
+		}
+	}
+#endif
 
 	if ( item != NULL ) {
 		if ( Item_HandleKey( item, key, down ) ) {
@@ -3792,6 +3965,64 @@ static const int g_bindCount = ARRAY_LEN(g_bindings);
 Controls_GetKeyAssignment
 =================
 */
+#ifdef __SWITCH__
+/*
+Return to Castle NX: the Controls page shows and sets the controller's
+buttons. The keyboard's keys still work (a USB keyboard), but the page reads
+the buttons only: the engine's pad keys (K_PAD0_*), which the old loop over
+the first 256 keys never reached, named as on the Switch.
+*/
+#define NX_FIRST_BIND_KEY K_PAD0_A
+#define NX_LAST_BIND_KEY  K_PAD0_RIGHTTRIGGER
+
+extern int nx_uiBindPending;   // nx/code/nx_uipad.c: buttons reach the page raw while it waits
+
+static void NX_SetWaitingForKey( qboolean waiting ) {
+	g_waitingForKey = waiting;
+	nx_uiBindPending = waiting ? 1 : 0;
+}
+
+static const char *NX_PadKeyName( int key ) {
+	switch ( key ) {
+	case K_PAD0_A:                return "A";
+	case K_PAD0_B:                return "B";
+	case K_PAD0_X:                return "X";
+	case K_PAD0_Y:                return "Y";
+	case K_PAD0_BACK:             return "-";
+	case K_PAD0_START:            return "+";
+	case K_PAD0_LEFTSTICK_CLICK:  return "L STICK PRESS";
+	case K_PAD0_RIGHTSTICK_CLICK: return "R STICK PRESS";
+	case K_PAD0_LEFTSHOULDER:     return "L";
+	case K_PAD0_RIGHTSHOULDER:    return "R";
+	case K_PAD0_DPAD_UP:          return "D-PAD UP";
+	case K_PAD0_DPAD_DOWN:        return "D-PAD DOWN";
+	case K_PAD0_DPAD_LEFT:        return "D-PAD LEFT";
+	case K_PAD0_DPAD_RIGHT:       return "D-PAD RIGHT";
+	case K_PAD0_LEFTSTICK_LEFT:   return "L STICK LEFT";
+	case K_PAD0_LEFTSTICK_RIGHT:  return "L STICK RIGHT";
+	case K_PAD0_LEFTSTICK_UP:     return "L STICK UP";
+	case K_PAD0_LEFTSTICK_DOWN:   return "L STICK DOWN";
+	case K_PAD0_RIGHTSTICK_LEFT:  return "R STICK LEFT";
+	case K_PAD0_RIGHTSTICK_RIGHT: return "R STICK RIGHT";
+	case K_PAD0_RIGHTSTICK_UP:    return "R STICK UP";
+	case K_PAD0_RIGHTSTICK_DOWN:  return "R STICK DOWN";
+	case K_PAD0_LEFTTRIGGER:      return "ZL";
+	case K_PAD0_RIGHTTRIGGER:     return "ZR";
+	default:                      return NULL;
+	}
+}
+
+static void NX_BindName( int key, char *out, int size ) {
+	const char *name = NX_PadKeyName( key );
+	if ( name ) {
+		Q_strncpyz( out, name, size );
+	} else {
+		DC->keynumToStringBuf( key, out, size );
+		Q_strupr( out );
+	}
+}
+#endif
+
 static void Controls_GetKeyAssignment( char *command, int *twokeys ) {
 	int count;
 	int j;
@@ -3800,7 +4031,11 @@ static void Controls_GetKeyAssignment( char *command, int *twokeys ) {
 	twokeys[0] = twokeys[1] = -1;
 	count = 0;
 
+#ifdef __SWITCH__
+	for ( j = NX_FIRST_BIND_KEY; j <= NX_LAST_BIND_KEY; j++ )
+#else
 	for ( j = 0; j < 256; j++ )
+#endif
 	{
 		DC->getBindingBuf( j, b, 256 );
 		if ( *b == 0 ) {
@@ -3921,13 +4156,21 @@ void BindingFromName( const char *cvar ) {
 			if ( b1 == -1 ) {
 				break;
 			}
+#ifdef __SWITCH__
+			NX_BindName( b1, g_nameBind1, 32 );
+#else
 			DC->keynumToStringBuf( b1, g_nameBind1, 32 );
 			Q_strupr( g_nameBind1 );
+#endif
 
 			b2 = g_bindings[i].bind2;
 			if ( b2 != -1 ) {
+#ifdef __SWITCH__
+				NX_BindName( b2, g_nameBind2, 32 );
+#else
 				DC->keynumToStringBuf( b2, g_nameBind2, 32 );
 				Q_strupr( g_nameBind2 );
+#endif
 				strcat( g_nameBind1, va( " %s ", DC->getTranslatedString( "or" ) ) );
 				strcat( g_nameBind1, g_nameBind2 );
 			}
@@ -4005,6 +4248,12 @@ qboolean Display_KeyBindPending( void ) {
 	return g_waitingForKey;
 }
 
+#ifdef __SWITCH__
+#define NX_WAITING_FOR_KEY( w ) NX_SetWaitingForKey( w )
+#else
+#define NX_WAITING_FOR_KEY( w ) ( g_waitingForKey = ( w ) )
+#endif
+
 qboolean Item_Bind_HandleKey( itemDef_t *item, int key, qboolean down ) {
 	int id;
 	int i;
@@ -4013,10 +4262,19 @@ qboolean Item_Bind_HandleKey( itemDef_t *item, int key, qboolean down ) {
  	{
 		if (down && ((key == K_MOUSE1 && Rect_ContainsPoint(&item->window.rect, DC->cursorx, DC->cursory))
 				|| key == K_ENTER || key == K_KP_ENTER || key == K_JOY1 || key == K_JOY2 || key == K_JOY3 || key == K_JOY4)) {
-			g_waitingForKey = qtrue;
+			NX_WAITING_FOR_KEY( qtrue );
 			g_bindItem = item;
+#ifdef __SWITCH__
+			return qtrue;
+#endif
 		}
+#ifdef __SWITCH__
+		// Return to Castle NX: other keys go on to the menu (the d-pad moves
+		// the focus away, B goes back); the game took them all.
+		return qfalse;
+#else
 		return qtrue;
+#endif
 	}
 	else
 	{
@@ -4031,7 +4289,7 @@ qboolean Item_Bind_HandleKey( itemDef_t *item, int key, qboolean down ) {
 		switch ( key )
 		{
 		case K_ESCAPE:
-			g_waitingForKey = qfalse;
+			NX_WAITING_FOR_KEY( qfalse );
 			return qtrue;
 
 		case K_BACKSPACE:
@@ -4047,7 +4305,7 @@ qboolean Item_Bind_HandleKey( itemDef_t *item, int key, qboolean down ) {
 					}
 			}
 			Controls_SetConfig( qtrue );
-			g_waitingForKey = qfalse;
+			NX_WAITING_FOR_KEY( qfalse );
 			g_bindItem = NULL;
 			return qtrue;
 
@@ -4098,7 +4356,7 @@ qboolean Item_Bind_HandleKey( itemDef_t *item, int key, qboolean down ) {
 	}
 
 	Controls_SetConfig( qtrue );
-	g_waitingForKey = qfalse;
+	NX_WAITING_FOR_KEY( qfalse );
 
 	return qtrue;
 }
@@ -4750,6 +5008,28 @@ menuDef_t *Menus_ActivateByName( const char *p ) {
 		if ( Q_stricmp( Menus[i].window.name, p ) == 0 ) {
 			m = &Menus[i];
 			Menus_Activate( m );
+#ifdef __SWITCH__
+			// Return to Castle NX: with the controller, a menu opens with its
+			// first item focused, so A works at once (nx/code/nx_uipad.c).
+			if ( nx_uiPadFocus ) {
+				int k;
+				m->cursorItem = -1;
+				Menu_SetNextCursorItem( m );
+				// A yes/no question (quit, leave the game...) opens on NO:
+				// two presses of A must not end the game.
+				for ( k = 0; k < m->itemCount; k++ ) {
+					itemDef_t *it = m->items[k];
+					if ( it->text && !Q_stricmp( it->text, "NO" ) && ( it->window.flags & WINDOW_VISIBLE ) &&
+						 !( it->window.flags & WINDOW_DECORATION ) ) {
+						if ( !( it->window.flags & WINDOW_HASFOCUS ) && Item_SetFocus( it, DC->cursorx, DC->cursory ) ) {
+							m->cursorItem = k;
+							NX_UiCursorToItem( it );
+						}
+						break;
+					}
+				}
+			}
+#endif
 			if ( openMenuCount < MAX_OPEN_MENUS && focus != NULL ) {
 				menuStack[openMenuCount++] = focus;
 			}

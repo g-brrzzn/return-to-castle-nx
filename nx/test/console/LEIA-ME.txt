@@ -1,46 +1,53 @@
-RETURN TO CASTLE NX - SESSAO DE TESTE NO CONSOLE (kit9)
-=======================================================
+RETURN TO CASTLE NX - SESSAO DE TESTE NO CONSOLE (kit10)
+========================================================
 
-A CAMPANHA INTEIRA: o jogo passa sozinho pelos 26 mapas, em ordem, mede
-cada um e tira uma foto de cada. So os 7 primeiros tinham sido medidos.
-Novo neste build: carregamentos que devem ser mais rapidos (a leitura dos
-.pk3 foi refeita) e menos travadas logo depois de cada carregamento.
-~10 min automaticos (pode deixar o console na mesa) + ~3 min seus.
+Duas novidades para conferir:
+- CARREGAMENTOS: o kit9 mostrou que ~3 s de cada load iam em procurar no
+  cartao arquivos que nao existem, e ~4 s em ler os .pk3 em pedacos pequenos.
+  Os dois foram corrigidos; este kit mede de novo os mesmos 7 mapas do kit8.
+- MENUS COM O CONTROLE: o direcional (ou o analogico esquerdo) anda pelas
+  opcoes, A escolhe, B volta, sem cursor. Esquerda/direita mudam um valor.
+  O analogico direito traz o cursor de volta se quiser. A tela de Controles
+  mostra os botoes do Switch, e opcoes de PC (mouse, video, multiplayer,
+  mods) sairam dos menus.
+~3 min automaticos + ~5 min seus.
 Basta trocar o .nro e o env.txt pelos deste kit (os paks continuam).
 
 ANTES DE COMECAR
 ----------------
 1. Copie o conteudo da pasta "sd" deste kit para a RAIZ do cartao SD.
-2. Console no modo PORTATIL (fora do dock), bateria acima de 40%
-   (ou na tomada). Deixe o dock por perto (passo 7).
+2. Console no modo PORTATIL, bateria acima de 30%. Dock por perto (passo 9).
 
-PARTE AUTOMATICA (~10 min, nao toque em nada)
----------------------------------------------
+PARTE AUTOMATICA (~3 min, nao toque em nada)
+--------------------------------------------
 3. Abra o jogo PELO TITLE OVERRIDE (segure R ao abrir um jogo instalado).
-4. Ele carrega os 26 mapas um atras do outro. Se quiser, olhe de vez em
-   quando: anote qualquer area PRETA estranha no cenario ou travada feia.
-   Termina parado no ultimo mapa ("end").
+4. Ele carrega 7 mapas seguidos (escape1 ate a forest) e para na forest.
 
-PARTE MANUAL (~3 min) - SO 4 COISAS, nesta ordem
-------------------------------------------------
-5. Aperte HOME, espere 5 s, volte ao jogo.
-6. Aperte o botao de energia (suspender), espere 5 s, acorde e volte.
-7. Coloque no DOCK, espere a imagem na TV, conte 30 s. Tire do dock.
-8. Abra o menu (+), aperte X (quick save). Abra o menu, aperte Y e
-   confirme com A (quick load).
-9. Feche: HOME, depois X no jogo.
+PARTE MANUAL (~5 min) - na forest, quando puder andar
+-----------------------------------------------------
+5. Aperte + (menu). SO COM O DIRECIONAL, A e B (sem mexer no analogico
+   direito): entre em OPTIONS, olhe as abas, entre em CONTROLS e veja se
+   os nomes dos botoes fazem sentido. Escolha uma linha com A e aperte um
+   botao para trocar (ou + para cancelar). Volte com B ate o jogo.
+   Anote o que pareceu estranho ou dificil de alcancar.
+6. Menu (+), X (quick save). Menu, Y e A (quick load).
+7. Menu (+), escolha sair para o menu principal e volte a jogar pelo
+   LOAD GAME (escolha o save com o direcional e A).
+8. Aperte HOME, espere 5 s, volte.
+9. Coloque no DOCK, espere a imagem na TV, jogue 30 s. Tire do dock.
+10. Feche: HOME, depois X no jogo.
 
 O QUE ME MANDAR
 ---------------
 - sdmc:/return-to-castle/logs/return-to-castle-nx.log
 - sdmc:/return-to-castle/logs/profile.txt
-- a pasta sdmc:/return-to-castle/main/screenshots (tem as do kit8 tambem)
-- Anotacoes: algo preto/estranho? HOME, suspender e TV voltaram normais?
-  O quick save/load funcionou?
+- a pasta sdmc:/return-to-castle/main/screenshots (se der: as fotos do kit8
+  e do kit9 respondem se as areas pretas aparecem no console)
+- Anotacoes: os menus (o que funcionou, o que faltou), a TV, o quick save.
 
 NAO mande os arquivos do jogo (.pk3), saves ou chaves.
 
 DEPOIS DO TESTE
 ---------------
 Para jogar normalmente, renomeie sdmc:/return-to-castle/env.txt para
-env-teste.txt. As fotos em main/screenshots podem ser apagadas.
+env-teste.txt.

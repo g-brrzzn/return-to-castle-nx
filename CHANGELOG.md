@@ -6,9 +6,20 @@ What changed for players, newest first. The engineering record (every console se
 ## Unreleased
 
 - The app has an icon on the HOME menu: the top of the game's cover.
-- Faster loads: the game files are read in larger pieces, without reading the same part of the card twice. In
-  the emulator a village1 load went from 17.8-29.6 s to 8.0 s; on a console: **UNVERIFIED** (kit9 measures it).
+- The game files are read in larger pieces, without reading the same part of the card twice. In the emulator a
+  village1 load went from 17.8-29.6 s to 8.0 s; on a console it made no difference (kit9).
 - Fewer stutters right after a load: the CPU stays at full clock until the first frames in game settle.
+- Loads should spend less time asking the SD card for files that are not there: the game remembers which folders
+  do not exist (about 3 s of each load on a console, kit9), and reads the game files in bigger pieces. **UNVERIFIED**
+  on a console (kit10 measures it).
+- Menus with the controller: the d-pad and the left stick move from option to option, A chooses, B goes back, and
+  the mouse pointer is hidden until the right stick moves it. Lists of saves load with A; up and down leave a list at
+  its ends; left and right change a setting.
+- The Controls page shows the Switch's buttons (ZR, A, the sticks...) instead of a keyboard's keys, and binds the
+  button you press next (+ cancels). Its hints name the buttons.
+- Options that mean nothing on the Switch are out of the menus: the mouse settings, the PC's video mode, colour depth,
+  fullscreen, graphics-card options, the quality presets (they set 640x480), multiplayer and mods.
+- "Quit the game?" and other yes/no questions open on No.
 
 ## v0.1.0 (25 November 2026)
 

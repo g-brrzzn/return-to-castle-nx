@@ -151,6 +151,33 @@ static const char *NX_FocusName( AppletFocusState state )
 	}
 }
 
+// The system's messages, as they arrive. The game's threads stop while it is
+// on HOME or asleep, so a check once a frame never sees it leave (kit9 had
+// only 8 s and 1.2 s frames to show it); libnx calls this hook when it takes
+// each message, the one that says "back in focus" included.
+static AppletHookCookie nxHookCookie;
+
+static void NX_AppletHook( AppletHookType hook, void *param )
+{
+	const char *name;
+
+	(void)param;
+	switch ( hook ) {
+	case AppletHookType_OnFocusState:     name = NX_FocusName( appletGetFocusState() ); break;
+	case AppletHookType_OnOperationMode:  name = appletGetOperationMode() == AppletOperationMode_Console ? "operation mode: docked" : "operation mode: handheld"; break;
+	case AppletHookType_OnPerformanceMode: name = "performance mode changed"; break;
+	case AppletHookType_OnExitRequest:    name = "exit request"; break;
+	case AppletHookType_OnResume:         name = "resume"; break;
+	default:                              name = NULL; break;
+	}
+	if ( name ) {
+		NX_LogPrintf( "[RTC-APPLET] message: %s (%u ms)\n", name, (unsigned)( armTicksToNs( armGetSystemTick() ) / 1000000 ) );
+	} else {
+		NX_LogPrintf( "[RTC-APPLET] message: hook %d\n", (int)hook );
+	}
+	NX_LogFlush();
+}
+
 void NX_AppletFrame( void )
 {
 	static qboolean started;
@@ -163,6 +190,7 @@ void NX_AppletFrame( void )
 		started = qtrue;
 		lastMode = mode;
 		lastFocus = focus;
+		appletHook( &nxHookCookie, NX_AppletHook, NULL );
 		Cvar_Get( "nx_autoResolution", "1", CVAR_ARCHIVE );
 		Cvar_Get( "nx_resolutionScale", "1", CVAR_ARCHIVE );
 		Cmd_AddCommand( "nx_vidRestart", NX_VidRestart_f );

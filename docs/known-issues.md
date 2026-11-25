@@ -7,10 +7,10 @@ stops the game from being played.
 
 ## Not yet checked on a console
 
-- **Still open:** HOME and back, sleep and wake, docking and undocking while running, quick save and quick load from
-  the pause menu (they work in the emulator, which cannot test the system's focus changes), starting from the album
-  (applet mode: limited memory; the game uses 480-610 MB of heap in play).
-- **Evidence:** kit7's manual steps were not done; no session has run docked.
+- **Fixed:** HOME and back, sleep and wake: the game came back from both and played on (kit9).
+- **Still open:** docking and undocking while running, quick save and quick load from the pause menu (they work in
+  the emulator), starting from the album (applet mode: limited memory; the game uses 480-610 MB of heap in play).
+- **Evidence:** kit9's log (8 s and 1.2 s frames, then minutes of play); no session has run docked.
 
 ## Black surfaces in the emulator after several map loads
 
