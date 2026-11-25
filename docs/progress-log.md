@@ -18,6 +18,7 @@ All sessions: handheld, firmware 23.0.1, started by title override (an applicati
 
 | Session | Build | Forest 720p | Escape1 720p | Forest load | Save | What it settled |
 |---|---|---|---|---|---|---|
+| [kit10](#kit10) | 5a5a4b9f | 60 fps | 60 fps | 10.5 s | — | Loads 2-2.6 s shorter; no black surfaces on a console |
 | [kit9](#kit9) | b5124402 | 60 fps | 60 fps | 13.8 s | — | The whole campaign at 60 fps; loads unchanged |
 | [kit8](#kit8) | 35a4aa92 | 60 fps | 60 fps | 12.8 s | — | Core 3 is the system's; seven loads in a row |
 | [kit7](#kit7) | 0535e685 | 60 fps | 60 fps | 14.0 s | 0.15-0.6 s | Loads and saves fixed |
@@ -29,6 +30,27 @@ All sessions: handheld, firmware 23.0.1, started by title override (an applicati
 | [kit1](#kit1) | deaf1e91 | 30 fps | 30 fps | 26-33 s | — | First run on a console |
 
 ---
+
+## kit10
+
+**2026-11-25 · build 5a5a4b9f · ~3 min automatic (kit8's seven loads), then ~3 min in forest**
+
+- **Changed:** `Sys_FOpen` remembers folders that do not exist; inflate reads up to 128 KB at a time; the menus with
+  the controller, the Controls page in the Switch's buttons, PC options out of the menus.
+- **Expected:** loads ~3 s shorter (kit9's profile).
+- **Measured:**
+  - Loads, against kit8: escape1 16.1 → 13.5 s, escape2 14.1 → 11.8 s, tram 13.6 → 11.5 s, village1 15.1 → 12.0 s,
+    crypt1 13.4 → 11.8 s, crypt2 12.1 → 10.0 s, forest 12.8 → 10.5 s (−2.0 to −2.6 s, −13 to −21 %). File reads
+    6.2-7.8 → 3.7-4.8 s.
+  - `Sys_FOpen` 14.2 % → 1.0 % of the load samples (`--label LD`).
+  - 60 fps in every state and in the free play after (p99 17.6 ms).
+  - The screenshots of kit8, kit9 and kit10 (54): kit8's crypt1, crypt2 and forest views, the ones the emulator
+    drew with 10-85 % black, are 0.4-3.6 % black on the console; kit9's darkest (rocket 78 %, baseout 75 %, factory
+    29 %, dam 26 %) are dark rooms and night, with nothing missing. The tester saw no black surfaces either.
+- **Found:** what is left of a load: reading the pk3s (~4.3 s at ~19 MB/s, `fsFileRead`), frames waiting for the
+  GPU while the loading and pregame screens show, and `_free_r` (4.5 % of the samples, CPU).
+- **Open:** the tester's steps left no trace in the log (no save, no dock, no applet message); the menus on a
+  console are unconfirmed.
 
 ## kit9
 

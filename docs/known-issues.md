@@ -21,8 +21,9 @@ stops the game from being played.
   `nx_drawRange`, lightmaps (`r_vertexLight 1`), GL fog (its values logged, sane), the emulator's graphics backend
   (OpenGL and Vulkan) and its memory mode (`SoftwarePageTable`). The game uploads no world texture with black data,
   and every draw's indices are inside the vertex range it gives.
-- **Still open:** whether a Switch shows it (**UNVERIFIED**: no kit session reported it; kit8 took the screenshots
-  on a console but they have not been read yet). If it does not, it is the emulator's.
+- **Settled: the emulator's only.** A Switch does not show it: kit8's screenshots of the same views after the same
+  seven loads are 0.4-3.6 % black (the emulator: 10-85 %), none of the 54 console screenshots of kit8-kit10 has a
+  missing surface, and the tester saw none.
 
 ## Docked play is unmeasured
 
