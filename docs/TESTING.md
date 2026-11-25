@@ -1,38 +1,22 @@
 # Testing
 
+[docs](README.md) › Testing
+
 The method follows [recomp-playbook](https://github.com/g-brrzzn/recomp-playbook) guide 01: each place proves
 something different, and every number says where it was measured.
 
 | Where | Proves | Does not prove |
 |---|---|---|
 | Build | It compiles and links | That it runs |
-| Emulator (Ryubing) | No crash, no new error, same images, same game played | **Speed** |
+| Emulator (Ryubing) | No crash, no new error, same images, same game played; the CPU work of a change ([below](#measuring-in-the-emulator)) | **Frame rate, GPU time** |
 | Console | Speed, memory, the real driver | — |
 
 Anything not measured on the console is **UNVERIFIED** for speed.
 
 ## Settings file: `sdmc:/return-to-castle/env.txt`
 
-One `KEY=VALUE` per line, `#` starts a comment. Without the file the game runs with the release settings.
-
-| Key | Default | What it does |
-|---|---|---|
-| `RTC_LOG` | `1` | Write the log file |
-| `RTC_LOG_FILE` | `sdmc:/return-to-castle/logs/{nro}.log` | Log path; `{nro}` is the running NRO's name, so two builds keep two logs. The previous run is kept as `.prev.log` |
-| `RTC_DEBUG_OUT` | `1` | Also send every line to `svcOutputDebugString` (it shows in the Ryujinx log) |
-| `RTC_ERROR_DIALOG` | `1` | Show fatal errors in the system's error applet. Tests set `0` |
-| `RTC_AUTO_EXIT_SECS` | `0` | Quit after N seconds |
-| `RTC_PERF_LOG` | `0` | A `[perf]` line every N seconds |
-| `RTC_PAD_SCRIPT` | | Buttons to press by themselves (below) |
-| `RTC_SWKBD_TEXT` | | Answer the software keyboard with this text instead of showing it (tests) |
-| `RTC_HITCH_MS` | `50` | Log every frame at least this long as `[RTC-HITCH]` |
-| `RTC_HANG_SECS` | `5` | No frame for this long while in focus: `[RTC-STALL]` |
-| `RTC_SYS_LOG` | `0` | Battery, temperatures and memory every N seconds |
-| `RTC_MESA_CACHE` | `1` | Mesa's shader disk cache in `sdmc:/return-to-castle/cache` |
-| `RTC_CORES_LOG` | 0 | Every N s, how busy each application core was and each thread's CPU share (`[RTC-CORES]`, `[RTC-THREADS]`) |
-| `RTC_PROFILE` | 0 | Sample the main thread every N ms (2 is fine) into `profile.txt` next to the log; see Profiling below |
-| `RTC_CMD_SCRIPT` | | Console commands at given times: `<ms>:<command>\|<ms>:<command>...`, each `<ms>` after the previous command (e.g. `15000:devmap escape1\|40000:savegame test`) |
-| `RTC_ARGS` | | Extra command line, e.g. `+devmap escape1 +set timescale 4` |
+One `KEY=VALUE` per line, `#` starts a comment. Without the file the game runs with the release settings. Every
+key, and every cvar the port adds: [settings.md](settings.md).
 
 The engine's own cvars are the A/B switches: anything a test changes goes in `RTC_ARGS` as `+set`, so one build
 can be compared with itself.
@@ -189,21 +173,13 @@ never a copy). Exit code 0 means the run reached its exit with no `[RTC-CRASH]` 
 | `level` | Your game files | `spdevmap village1` (edit the map in its `RTC_CMD_SCRIPT`), pregame with the controller, god mode, play by script, a screenshot. With `-Env "RTC_PROFILE=2"`, a quick profile |
 | `savemenu` | Your game files | The pause menu with the controller: Save, the name the page fills in, the Save button. Passes when `save/escape1_<date>_<time>.svg` is written |
 | `aspect` | Your game files | Screenshots for the 16:9 layout (main menu, pregame, HUD, pause menu), the quick save, the quick load question (cancelled with B, then loaded with A) and the Save page's automatic name. Compare `cg_fixedAspect` values with `-Env "RTC_ARGS=... +set cg_fixedAspect N"` |
-| `console-quick` | Your game files | The console session with each state held 2-3 s instead of 10-12 (generated with it by `nx/test/console/make_env.py`): checks the session goes through in ~6 min instead of ~21; `-Env "RTC_AUTO_EXIT_SECS=420"` |
+| `console-quick` | Your game files | The console session with each state held 2 s instead of 8 (generated with it by `nx/test/console/make_env.py`): checks the session goes through to its end before a tester runs it; `-Env "RTC_AUTO_EXIT_SECS=300"` |
 | `console` | Your game files | The console session (below); in the emulator with `-Env "RTC_AUTO_EXIT_SECS=900;RTC_ERROR_DIALOG=0"` |
 | `levels` | Your game files | Every campaign map in order, 40 s each, each one past its pregame screen and played a little, to catch state carried across map changes |
 
 ### Results
 
-| Date | Build | Where | Result |
-|---|---|---|---|
-| 2026-11-24 | f11077f7 + phase 1 | Ryubing 1.3.3 | Pass. GL 4.3 compatibility profile on Mesa 20.1 nouveau, 1920x1080, menu frames for 20 s, auto exit. Known: the controller is reopened once per npad slot at start; binding the IPv4 socket fails (`0.0.0.0` does not resolve in the emulator; unknown on the console) |
-| 2026-11-24 | ab089383 + fixes | Ryubing 1.3.3 | Pass, handheld (1280x720) and docked (1920x1080). Controller opened once; the UI module reloaded 3 times (two `vid_restart`), reset to its first state each time; frame limiter at `com_maxfps` (76) by sleeping. Not testable here: docking while running, HOME/sleep focus changes (UNVERIFIED) |
-| 2026-11-24 | 0027182a + input | Ryubing 1.3.3, GOG game files | `smoke` pass: main menu, `spdevmap escape1`, pregame screen with the controller cursor and A, walking and firing, `savegame` wrote `rtcsmoke.svg` (and the game's autosave), `loadgame` reloaded qagame reset to its first state. `level` pass: `village1` at 1280x720, full-width screenshot. `levels` pass: all 26 campaign maps loaded, each pregame passed with the controller, qagame and cgame loaded 26 times each, no error or crash |
-
-Heaviest maps in the `levels` run by median vertices per frame (emulator, so scene load only, **not speed**): `sfm`
-(~12.0k, peak 17.5k), `forest` (~11.9k), `boss2` (~10.8k), `xlabs` (~10.6k). Good candidates for the `level` test
-and for console measurements.
+Every run that settled something is in [progress-log.md](progress-log.md#emulator-milestones).
 
 ## Console sessions
 
@@ -237,114 +213,5 @@ Compare states only by their `ab` label within one session; compare frame times 
 
 ### Console results
 
-**kit1, 2026-11-24, handheld, firmware 23.0.1, title override (full memory):** the automatic part ran through.
-- Heavy scenes ran at **30 fps**: p50 33.3 ms with the GPU at 10-16 ms per frame and `swap` near 0; light scenes
-  (`boss2`, `xlabs`, ~1.1-1.5k vertices) at 60. Double-buffered vsync at 60 Hz: a frame a little over 16.7 ms waits
-  for the next refresh. In free play on `escape1`, 182 frames over 50 ms (median 53 ms), some from game logic
-  (`server` 50+ ms).
-- `nx_gpuBoost` A/B inconclusive: the script walked during the states, so the scenes differed. kit2 stands still.
-- Loads took **26-33 s** per map (9-11 s in Ryubing), almost all of it the client loading after the server
-  spawned (1.4-2 s). kit2 measures the card reads.
-- Heap in use 480-580 MB in play: fine with full memory; applet mode not tried.
-- Found: SDL's text input opened the system keyboard at every input restart and left it up (fixed: no
-  `SDL_StartTextInput` on the Switch); SDL mapped buttons by position, so A went back and B confirmed (fixed:
-  `SDL_GAMECONTROLLERCONFIG` by label); look and menu cursor far too fast (fixed: input defaults version 2,
-  ~200/140 degrees a second at full tilt with a squared curve, cursor 250).
-
-**kit2, 2026-11-24, handheld, title override:** the automatic part ran through; the tester played `escape1`, saved
-and loaded through the menus.
-- Standing still, `nx_gpuBoost 1` changed nothing: `sfm` 33.3 ms in A, B and A2, `forest` the same (GPU 12-18 ms).
-- With `r_swapInterval 0` and a `vid_restart`, `forest` still ran at 33.3 ms: either vsync stayed on (the engine
-  only reports a failed `SDL_GL_SetSwapInterval` with `developer 1`) or the frame is bound elsewhere. kit3 logs the
-  interval SDL really has and the main thread's CPU time.
-- `escape1` in free play: 20-30 fps (frames of 33 and 50 ms, GPU 15-22 ms): the "stuttering aim" the tester felt.
-  With the in-game menu open, 50 ms frames.
-- Loads 21-28 s, of which 6-8 s reading the card (73-92 MB per map).
-- Found: HUD and menus stretched from 4:3 (fixed: `cg_fixedAspect 2` by the video defaults, version 2); saving
-  needed typing a name (fixed: the name is filled in, and the quick save on X / Y).
-
-**Profiler findings in Ryubing, 2026-11-24** (Mesa is the same as on the console; times are not):
-- In the renderer's back end, 22-30% of samples waited in `nvFenceWait` under `RB_TestFlare`: each flare's
-  `glReadPixels` of one depth value waits for the GPU to finish everything, so the CPU and GPU take turns. On the
-  console this would explain frames of CPU + GPU (33-50 ms with the GPU at 15-22 ms).
-- A pixel buffer does not avoid it (Mesa 20.1 reads depth as float through the CPU), nor does reading an occlusion
-  query (nvc0 keeps queries in one buffer, so waiting for an old one waits for the newest; "available" never says yes).
-  An occlusion query whose result the GPU writes into a buffer of its own (`GL_ARB_query_buffer_object`), read 2
-  frames later, does: back-end waits fell to 7.5%, every result used, in-game screenshots the same as with the
-  engine's read. kit3 compares the modes on the console (`A` queries, `F0` the engine's read, `F3` no depth test).
-
-The tests wait for the game (`@waitlevel`, `@cursor`, `@waitgame`) instead of pressing buttons at fixed times: the
-16:9 menus (`cg_fixedAspect 2`) moved what the timed pad scripts clicked.
-- Cores and threads (`RTC_CORES_LOG`): the main thread runs alone on core 0 (mask 1) and does everything; cores 1
-  and 2 sit nearly idle; Mesa starts no thread; the only other one is SDL's audio (any core). A second thread for
-  the renderer's back end or sound would have two free cores.
-
-**kit3, 2026-11-24, handheld:** standing still, 720p unless noted.
-- escape1 (flares): the back end spent 26 ms of CPU a frame in `glFinish` before the swap, busy-waiting in
-  `nouveau_fence_wait` (69% of back-end samples): the async flares had stopped syncing but `RB_TestFlare` still set
-  `glState.finishCalled = qfalse`. With the engine's flare read (F0) the CPU slept instead (6 ms of CPU a frame).
-  Fixed. At 960x540 it ran at 60 fps (16.8 ms, GPU 7 ms).
-- forest (no flares): 30 fps in every state, 960x540 too (CPU 5 ms, GPU 8.8 ms); 87% of the back end slept in
-  `nwindowDequeueBuffer`. Vsync off changed nothing. kit4 tests waiting for the GPU before the swap (`nx_swapWait`).
-- GPU at 720p: forest 17 ms, escape1 13-14 ms, sfm 12 ms; 960x540 halves it.
-- Cores: the main thread (any core) does everything; core 2 idle; Mesa has no thread; SDL's audio thread.
-- Loads 21-25 s, 6-7 s of it reading the card.
-
-**kit4, 2026-11-24, handheld:** standing still, 720p unless noted (about 17 minutes: too long; kit5 is 7).
-- Waiting for the GPU before the swap changed nothing: forest 33.3 ms with `nx_swapWait` 0, 1 and 2, escape1 at
-  960x540 60 fps without it and a little worse with it. `glFinish` (1) spins: 27 ms of CPU a frame; the fence (2)
-  sleeps. So the frame is not queued too early.
-- But the wait measured the GPU: after the CPU had sent the whole frame, the GPU took 27.6 ms more in forest
-  (GL timer 17.3), 15.5-17.5 at 960x540 (timer 8.8-11.6), escape1 22.6 (13.3-14.4) and 11.5 (6.8-7.5): 1.6-1.8
-  times the timer. That fits 30, 30, 30 and 60 fps. The timer leaves something out; kit5 times the frame by parts.
-- What each feature costs the GPU (`gpu3d`, forest / escape1, against 16.7 / 13.3 ms): `r_fastsky 1` -11% / -20%,
-  no fog -18% / -13%, `r_lodbias 2` -26% / 0, no flares 0 / -8%; dynamic lights, bilinear filtering, the sun,
-  `r_picmip 1` and detail textures about 0. Texture size changing nothing points away from texture bandwidth.
-- The main thread's CPU: 4-7 ms a frame, a fifth of one core at 30 fps. The CPU is not what holds it back.
-
-**kit5, 2026-11-24, handheld:** standing still, 720p. ~7 minutes.
-- **The GPU ran at 76.8 MHz the whole game** (`[RTC-CLOCK]`). The port asked for the CPU boost at start
-  (`appletSetCpuBoostMode(FastLoad)`, for loading) and never turned it off; it is a configuration of its own
-  (`0x9222000A`: CPU 1785, GPU 76.8, memory 1331.2) that wins over the others. Every `nx_perfConfig` was accepted
-  and read back, and the clocks did not move: that is why `nx_gpuBoost` never did anything (kit2).
-- With the GPU set straight to 460.8 MHz (`C460`): **forest and escape1 at 1280x720 ran at 60 fps**, the GPU at
-  3.6 and 3.0 ms on its timer (17.0 and 13.7 at 76.8 MHz). Fixed: the boost only while loading (`nx_cpuBoost`).
-- **The GPU's clock runs at 0.614 of real time:** frames 33.3 ms apart were 20.48 apart on it in every 30 fps
-  state (a frame's `span` plus `gap`), and 10.24 in the 60 fps ones. So the GL timer read 1.63 times short (kit4's
-  1.6-1.8). The `[gpu]` line and the `[perf]` line's `gpu` and `gpu3d` are now scaled to real time by the ratio
-  measured from the frame periods (`clock` on the `[gpu]` line). In real time, forest at 720p: 27.6 ms of GPU at
-  76.8 MHz, 5.8 at 460.8.
-- The GPU's frame: opaque surfaces 73-78% in forest and 60-67% in escape1, sky 7-11%, what follows the scene's
-  list (sun, shadows, flares) 6-13%, blended 5-14%; the 2D almost nothing. Resolution cuts the GPU time less than
-  the pixels: forest R90/R80/R75 -15%, -29%, -36% (pixels -19%, -36%, -44%). The timeline costs nothing (`T0`).
-- The main thread at 60 fps (CPU at 1785 MHz): 42% running, about 7 ms a frame. Without the boost the CPU runs at
-  1020 MHz in play; kit6 measures it.
-
-**kit6, 2026-11-24, handheld:** ~5 minutes; the tester played escape1 for a minute.
-- **60 fps as shipped** in every state, standing still, in the scripted play and in the tester's play (p50 16.7 ms,
-  p99 20-24, the worst frame of the tester's play 32 ms). The clocks in play: CPU 1020, GPU 307.2, memory 1331.2.
-  The GPU takes 5-7 ms of the 16.7 (real time), the main thread 7.5-9.5 ms of CPU.
-- The control: the boost left on (`B2`) gave 30 fps again, the GPU at 27 ms. GPU 384 / 460.8 (`N4`, `N8`) and the
-  CPU at 1785 (`K17`) changed nothing visible at 60 fps; `0x00020002` (CPU 1224) is refused (`0x494`).
-- **Loads got slower:** forest 24.5 -> 33.0 s, escape1 29.3 -> 32.6, startup 8.8 -> 15.4 s. The profile: 77 s of
-  load samples ran outside the boost (it was only in `SV_SpawnServer` and `CL_InitCGame`), most of it the UI's
-  restart parsing its menus; and the whole CPU's clock is the system's file service's too. 38 s of it was
-  `unzOpenInternal`: every file the game modules open (`uniqueFILE`) opened its pk3 again and searched the zip's
-  central directory from the end (~70 small reads on the SD card). Fixed: the boost from connecting to the first
-  frame in game and around every video restart; `unzReOpen` copies the open pak's state instead (emulator: forest
-  11.5 -> 8.7 s, startup 3.1 -> 1.3 s).
-- **Saves took 3.5-4.6 s** (the one at each map's start): `G_SaveGame` writes in small pieces, flushed to the card
-  every 1 KB. Fixed: a 64 KB buffer for written files (emulator: 25 write calls -> 1).
-- Every startup restarts the video once ("first run preset changed the video mode"); the line now says what the
-  values were.
-
-**kit7, 2026-11-24, handheld:** ~3 minutes automatic; then 9 minutes at 60 fps in forest (the manual steps,
-quick save/load, HOME, dock and sleep, were not done: still to test).
-- **Loads:** forest 33.0 -> 14.0 s (-58%; kit5 24.5), escape1 32.6 -> 15.2 s (-53%), a save loaded from another
-  map 11.1 s. Startup's first frame 15.4 -> 1.9 s.
-- **Saves:** the one at a map's start 3.6-4.6 s -> 0.36-0.60 s, a save by command 0.15-0.17 s.
-- 60 fps in every state and in play, as in kit6.
-- The startup's video restart: `r_mode` was 3. Closing from HOME ends the process without a quit, so the engine's
-  PID file stays, and at the next start it takes the last run for a crash and sets the "safe" video mode (640x480,
-  `com_abnormalExit`), which the port then put back with a second restart. Fixed: on the Switch a stale PID file is
-  only reported (emulator, a run killed and one after it: no restart).
+Every session, newest first, with what it changed, expected, measured and found:
+[progress-log.md](progress-log.md). Where the time goes now: [performance.md](performance.md).

@@ -1,0 +1,76 @@
+# Performance
+
+[docs](README.md) › Performance
+
+Where the time goes on the console, what was changed, and the switch that turns each change off. All numbers are
+from the console (handheld, 1280x720) unless marked; the sessions behind them are in
+[progress-log.md](progress-log.md).
+
+## Where it stands
+
+| | Before (kit1-kit5) | Now (kit7) | Change |
+|---|---|---|---|
+| Frame rate, forest and escape1 at 720p | 30 fps | 60 fps | ×2 |
+| GPU per frame, forest | 27.6 ms | 5-7 ms | −75 to −80 % |
+| Main thread's CPU per frame | 4-7 ms (CPU at 1785 MHz) | 7.5-9.5 ms (1020 MHz) | the CPU's normal clock |
+| Loading forest | 24.5-33 s | 14.0 s | −43 to −58 % |
+| Loading escape1 | 29.3-32.6 s | 15.2 s | −48 to −53 % |
+| Start to the main menu (the longest frame) | 8.8-15.4 s | 1.9 s | −78 to −88 % |
+| Saving | 3.6-4.6 s | 0.15-0.6 s | −87 to −96 % |
+
+Clocks in play: CPU 1020 MHz, GPU 307.2 MHz, memory 1331.2 MHz, the system's usual handheld configuration. A frame is
+16.7 ms at 60 fps: the GPU uses about a third of it, the main thread about half.
+
+## What changed, and how to turn it off
+
+| Change | Effect | Off switch |
+|---|---|---|
+| **The CPU boost only while loading** (`nx_sys.c`). The boost the port asked for at start is a configuration of its own with the GPU at 76.8 MHz; it was never turned off | 30 → 60 fps | `nx_cpuBoost 2` (the old way), `0` (never) |
+| **The boost over the whole load**: from the server's map load to the first frame in game, and every video restart | part of the load gain; the system's file service runs on the same CPU clock | `nx_cpuBoost 0` |
+| **One zip handle per file without searching the pk3 again** (`unzReOpen`, `files.c`). Each file a game module opened searched the zip's directory from the end: ~70 small reads | most of the load gain (38 s of one session's load samples) | none (engine change) |
+| **64 KB write buffer** (`Sys_FOpen`). Saves flushed every 1 KB | saves 3.6-4.6 → 0.15-0.6 s | none |
+| **No "safe" video mode after a close from HOME** (`sys_main.c`). Every start did a second video restart from 640x480 | the start's longest frame | none |
+| **Flares without waiting for the GPU** (`nx_flares.c`): an occlusion query read two frames later instead of a depth read per flare | the back end's waits 22-30 % → 7.5 % (emulator) | `nx_flareAsync 0` |
+| **No `glFinish` in frames without a 3D view** (menus, loading screens) | the CPU stops spinning there | `r_finish 1` |
+| **Vertex ranges to Mesa** (`glDrawRangeElements`) | Mesa skips scanning the indices of every draw | `nx_drawRange 0` |
+
+## What the GPU's frame is made of
+
+From the GPU timeline (`[gpu]` lines), standing still at each map's start:
+
+| Kind of surface | forest | escape1 |
+|---|---|---|
+| Opaque (walls, ground, models) | 73-78 % | 60-67 % |
+| Sky | 7-11 % | 7-9 % |
+| Sun, shadows, flares (after the scene) | 6-7 % | 11-13 % |
+| Blended (glass, effects) | 5-6 % | 11-14 % |
+| HUD and menus | ~0 | ~0 |
+
+What each renderer feature costs the GPU (kit4, one off at a time; relative, so still valid):
+
+| Off | forest | escape1 |
+|---|---|---|
+| Sky (`r_fastsky 1`) | −11 % | −20 % |
+| Fog | −18 % | −13 % |
+| Model detail (`r_lodbias 2`) | −26 % | 0 |
+| Flares | 0 | −8 % |
+| Dynamic lights, trilinear filtering, sun, texture size, detail textures | ~0 | ~0 |
+
+Lower resolutions cut the GPU time less than the pixels (90 %, 80 %, 75 %: −15 %, −29 %, −36 %) and are not needed:
+`nx_resolutionScale` stays at 1.
+
+## How it is measured
+
+- **On the console:** a `[perf]` line every second (frame time percentiles, CPU and wall time of each part of the
+  frame), a `[gpu]` line (the GPU's own clock, scaled to real time: it runs at 0.614 of it), `[RTC-CLOCK]` (the clocks
+  the system really runs), the sampling profiler (`RTC_PROFILE`), busy cores and threads. Sessions change one thing
+  at a time under a label and keep a null control. [TESTING.md](TESTING.md).
+- **In the emulator:** the main thread's CPU time on a fixed scene ranks CPU changes (the `bench` test, ~72 s, about
+  10 % noise; the console takes 1.5-2.5 times the emulator's CPU time). Never frame rate or GPU time.
+
+## Next
+
+- The first frames after a load (1.2-1.5 s) and the 6-7 s each load spends reading the card.
+- Docked: unmeasured.
+- CPU headroom for heavier fights: the main thread does everything on one core while two sit idle; Quake III's
+  old SMP split (the renderer's back end on a thread of its own) is the obvious next step if a scene needs it.

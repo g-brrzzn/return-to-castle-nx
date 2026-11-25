@@ -1,0 +1,93 @@
+# Settings reference
+
+[docs](README.md) › Settings
+
+Every setting the port adds, and the engine settings it changes. Two kinds:
+
+- **Cvars** (`nx_*` and the engine's own): set with `+set name value` in `RTC_ARGS` (below), or in the game's
+  console. Cvars marked *saved* go into `sdmc:/return-to-castle/main/wolfconfig.cfg` and stay; the others last one
+  run, so a test never changes the game for later.
+- **The settings file** `sdmc:/return-to-castle/env.txt` (`RTC_*`): read once at start. Without the file the game runs
+  with the release settings. One `KEY=VALUE` per line; `#` starts a comment.
+
+To change a saved cvar once, start the game with a line like this in `env.txt`, then remove the line (or keep it:
+it is applied at every start):
+
+```text
+RTC_ARGS=+set nx_gyro 1
+```
+
+## Controls
+
+| Cvar | Default | Saved | What it does |
+|---|---|---|---|
+| `nx_uiPad` | `1` | yes | In menus: A clicks, B and + go back, the d-pad sends arrows, a stick moves the menu cursor |
+| `nx_uiCursorSpeed` | `250` | yes | Menu cursor speed at full tilt, in the menu's 640x480 units per second |
+| `nx_stickCurve` | `2` | yes | Response curve of the look stick: 1 linear, 2 squared (fine aim near the centre) |
+| `nx_inputDefaults` | `0` → current | yes | Version of the controller layout applied once; each version sets only what it adds, so your own bindings stay |
+| `nx_gyro` | `0` | yes | Gyro aiming (**UNVERIFIED**: axes not checked on a console) |
+| `nx_gyroSensitivity` | `1` | yes | Gyro sensitivity |
+| `nx_gyroYawAxis`, `nx_gyroPitchAxis` | `2`, `0` | yes | Which sensor axis turns and which pitches (0 x, 1 y, 2 z) |
+| `nx_gyroYawSign`, `nx_gyroPitchSign` | `1` | yes | `-1` to invert |
+| `nx_gyroLog` | `0` | no | Raw sensor values to the log (`[RTC-GYRO]`), to work out the axes |
+
+## Video
+
+| Cvar | Default | Saved | What it does |
+|---|---|---|---|
+| `nx_autoResolution` | `1` | yes | The resolution follows the mode: 1280x720 handheld, 1920x1080 docked, with a video restart on docking and undocking |
+| `nx_resolutionScale` | `1` | yes | Render below the screen's size (0.25-1, sizes rounded to multiples of 4); the system scales it up. Applied at the next video restart (`nx_vidRestart`) |
+| `nx_videoDefaults` | `0` → current | yes | Version of the port's video defaults applied once (below) |
+| `nx_drawRange` | `1` | yes | Give Mesa each draw's vertex range (`glDrawRangeElements`) so it does not scan the indices |
+| `nx_flareAsync` | `1` | yes | Lens flares: 1 occlusion queries read two frames later (no wait), 0 the engine's depth read (waits for the GPU every flare), 2 the query read at once, 3 no depth test |
+
+The port's video defaults (applied once, then yours to change):
+
+| Version | Sets |
+|---|---|
+| 1 | `r_swapInterval 1` and `com_maxfps 60` (one frame per refresh: the game's default 76 judders on a 60 Hz screen), `r_picmip 0` (full-size textures) |
+| 2 | `cg_fixedAspect 2` (HUD and menus in their own proportions on 16:9, anchored to the corners) |
+
+Command: `nx_vidRestart` restarts the video at the Switch's resolution and scale.
+
+## Performance and clocks
+
+| Cvar | Default | Saved | What it does |
+|---|---|---|---|
+| `nx_cpuBoost` | `1` | no | The system's CPU boost (CPU 1785 MHz) while loading: 1 from the start to the main menu, during each map load (from the server's map load to the first frame in game) and video restart; 0 never; 2 always (**the GPU then runs at 76.8 MHz**: 30 fps) |
+| `nx_gpuBoost` | `0` | yes | Handheld configuration `0x92220008` (GPU 460.8 MHz instead of 307.2). Not needed: 720p already runs at 60 fps. Costs battery |
+| `nx_perfConfig` | `0` | no | Tests: any handheld performance configuration, in hex (`0x00020003` usual, `0x00020001` memory 1600, `0x00020004` GPU 384, `0x92220008` GPU 460.8, `0x92220007` both). Wins over `nx_gpuBoost` |
+| `nx_gpuClockMHz` | `0` | no | Tests: the GPU clock set straight (307.2, 384 or 460.8); 0 puts back the clock found before; put back on exit too |
+| `nx_cpuClockMHz` | `0` | no | Tests: the same for the CPU (1020, 1224, 1785) |
+| `nx_swapWait` | `0` | no | Tests: wait for the GPU before the swap: 1 `glFinish` (spins the CPU), 2 a fence polled with sleeps |
+| `nx_gpuTimeline` | `1` | no | The GPU timeline behind the `[gpu]` log line (costs nothing measurable) |
+
+## Tests and logging
+
+| Cvar | Default | What it does |
+|---|---|---|
+| `nx_abLabel` | `-` | A label printed on every `[perf]` and `[gpu]` line and on profile samples, so one session compares states |
+| `nx_readbackWide` | `0` | Screenshots through a 4x wider target: Ryubing returns only a quarter of each row on a plain read |
+
+## The settings file (`env.txt`)
+
+| Key | Default | What it does |
+|---|---|---|
+| `RTC_ARGS` | | Extra command line, e.g. `+set nx_gyro 1` or `+spdevmap escape1` |
+| `RTC_LOG` | `1` | Write the log, `sdmc:/return-to-castle/logs/` |
+| `RTC_LOG_FILE` | `sdmc:/return-to-castle/logs/{nro}.log` | Log path; `{nro}` is the running NRO's name, so two builds keep two logs. The previous run's log is kept as `.prev.log` |
+| `RTC_DEBUG_OUT` | `1` | Every line to `svcOutputDebugString` too (it shows in the emulator's log) |
+| `RTC_ERROR_DIALOG` | `1` | Fatal errors in the system's error applet; tests set `0` |
+| `RTC_MESA_CACHE` | `1` | Mesa's shader cache in `sdmc:/return-to-castle/cache` |
+| `RTC_PERF_LOG` | `0` | A `[perf]` and a `[gpu]` line every N seconds |
+| `RTC_SYS_LOG` | `0` | Battery, temperatures, clocks and memory every N seconds |
+| `RTC_CORES_LOG` | `0` | How busy each core was, and every thread's CPU share, every N seconds |
+| `RTC_PROFILE` | `0` | Sample the main thread every N ms (2 is fine) into `profile.txt` beside the log |
+| `RTC_HITCH_MS` | `50` | Log every frame at least this long |
+| `RTC_HANG_SECS` | `5` | No frame for this long while in focus: a `[RTC-STALL]` line, with what the main thread was doing |
+| `RTC_AUTO_EXIT_SECS` | `0` | Quit after N seconds |
+| `RTC_CMD_SCRIPT` | | Console commands and test actions at given times ([TESTING.md](TESTING.md#pad-script)) |
+| `RTC_PAD_SCRIPT` | | Buttons pressed by themselves |
+| `RTC_SWKBD_TEXT` | | Answer the software keyboard with this text instead of showing it |
+
+What each log line means: [TESTING.md](TESTING.md#log-lines).

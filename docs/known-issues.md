@@ -1,0 +1,49 @@
+# Known issues
+
+[docs](README.md) › Known issues
+
+For contributors: each entry says what is fixed, what is still open, and the evidence (sessions in
+[progress-log.md](progress-log.md)). Players see the short list in the [README](../README.md#known-issues).
+
+## Not yet checked on a console
+
+- **Still open:** HOME and back, sleep and wake, docking and undocking while running, quick save and quick load from
+  the pause menu (they work in the emulator, which cannot test the system's focus changes), starting from the album
+  (applet mode: limited memory; the game uses 480-610 MB of heap in play).
+- **Evidence:** kit7's manual steps were not done; no session has run docked.
+
+## Docked play is unmeasured
+
+- **Fixed:** the resolution follows the mode (1920x1080 docked) and the CPU boost fix applies there too.
+- **Still open:** frame rate, GPU time and clocks docked. Expected to be fine (the docked GPU clock is 2.5 times
+  handheld's), but **UNVERIFIED**.
+
+## The first frames after a load
+
+- **Fixed:** loads 33 → 14-15 s and the start 15.4 → 1.9 s (kit7).
+- **Still open:** the first one or two frames in game after a load take 1.2-1.5 s (cgame's first frames, after the
+  boost has turned off at the first frame in game); 6-7 s of each load is still reading ~92 MB from the card.
+- **Evidence:** kit7, `[RTC-HITCH]` lines right after `cpu boost off (client in game)`.
+
+## Occasional long frames
+
+- **Still open:** a few frames of 50-75 ms standing still in escape1 (three in 8 s in one kit6 state, none in
+  free play); a 35-38 ms sound mix twice in a minute of play (a sound loaded the first time it plays, which the zip
+  reopen should have made cheaper: **UNVERIFIED**).
+- **Evidence:** kit6 `N8`, `play` and `manual` states.
+
+## Gyro aiming
+
+- **Fixed:** written (`nx_gyro`), off by default.
+- **Still open:** which sensor axis is yaw and which is pitch has not been checked on a console (`nx_gyroLog 1`
+  logs raw values for that).
+
+## Save names may use UTC
+
+- **Still open:** in the emulator the Save page's automatic name read 00:13 at 21:13 local time. The console's clock
+  has not been checked.
+
+## Not included
+
+- Multiplayer (single player only).
+- Mods other than the base game.

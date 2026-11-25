@@ -1,5 +1,7 @@
 # How the port is put together
 
+[docs](README.md) › Architecture
+
 ## Layout
 
 ```text

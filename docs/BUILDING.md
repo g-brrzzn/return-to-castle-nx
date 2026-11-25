@@ -1,5 +1,7 @@
 # Building Return to Castle NX
 
+[docs](README.md) › Building
+
 ## What you need
 
 - [devkitPro](https://devkitpro.org/wiki/Getting_Started) with **devkitA64** and **libnx**.
@@ -11,7 +13,14 @@
 
   (On Windows, run it in the devkitPro MSYS2 shell; elsewhere you may need `sudo`.)
 
-`DEVKITPRO` must be set (the devkitPro installer and shell do this).
+`DEVKITPRO` must be set (the devkitPro installer and shell do this). Tested with devkitA64 (GCC 16.1), switch-sdl2
+2.28.5 and switch-mesa 20.1.
+
+On Windows, from PowerShell, through devkitPro's MSYS2 shell:
+
+```powershell
+& C:\devkitPro\msys2\usr\bin\bash.exe -lc "cd /e/path/to/return-to-castle-nx && make -C nx -j8"
+```
 
 ## Commands
 
@@ -36,6 +45,15 @@ $DEVKITPRO/tools/bin/nxlink -s release/return-to-castle-nx.nro
 ```
 
 `-s` keeps the connection open, so everything the engine prints appears in your terminal.
+
+## A console test kit
+
+```powershell
+powershell -File nx/test/stage_console.ps1 -Label kit8
+```
+
+builds with the label in the version and makes `release/console-kit8/` (the card's files, the steps for the tester,
+the ELF kept for crash offsets, a manifest). [TESTING.md](TESTING.md#console-sessions).
 
 ## Keeping up with iortcw
 

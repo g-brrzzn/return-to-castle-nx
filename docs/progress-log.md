@@ -1,0 +1,175 @@
+# Progress log
+
+[docs](README.md) › Progress log
+
+The engineering record: every console session and the emulator milestones, newest first. Player-facing changes are in
+[CHANGELOG.md](../CHANGELOG.md); what is still open is in [known-issues.md](known-issues.md).
+
+Each console session ("kit") is one build staged with `nx/test/stage_console.ps1 -Label kitN` and one trip of the
+tester's. Each entry says what changed, what was expected, what was measured, what it found and what stayed open.
+When a later session overturned a conclusion, the entry keeps what was written and says so under **Later found**: a
+record that quietly changes is no record.
+
+How sessions are built and read: [TESTING.md](TESTING.md#console-sessions). The method (every number with the place
+it was measured, null controls, nothing on the emulator's word about speed) is
+[recomp-playbook](https://github.com/g-brrzzn/recomp-playbook) guide 01.
+
+All sessions: handheld, firmware 23.0.1, started by title override (an application: full memory).
+
+| Session | Build | Forest 720p | Escape1 720p | Forest load | Save | What it settled |
+|---|---|---|---|---|---|---|
+| [kit7](#kit7) | 0535e685 | 60 fps | 60 fps | 14.0 s | 0.15-0.6 s | Loads and saves fixed |
+| [kit6](#kit6) | d9f7fa39 | 60 fps | 60 fps | 33.0 s | 3.6-4.6 s | 60 fps as shipped |
+| [kit5](#kit5) | c0f957bf | 30 fps | 30 fps | 24.5 s | — | The GPU ran at 76.8 MHz |
+| [kit4](#kit4) | 21f4c4ca | 30 fps | 30 fps | 25.0 s | — | Not a frame queued too early |
+| [kit3](#kit3) | 44e3c257 | 30 fps | 30 fps | 21-25 s | — | A spinning `glFinish` |
+| [kit2](#kit2) | 0780f7d7 | 30 fps | 20-30 fps | 21-28 s | — | 16:9, saving by name |
+| [kit1](#kit1) | deaf1e91 | 30 fps | 30 fps | 26-33 s | — | First run on a console |
+
+---
+
+## kit7
+
+**2026-11-24 · build 0535e685 · ~3 min automatic, then ~9 min of free play in forest**
+
+- **Changed:** the CPU boost from the client connecting to its first frame in game and around every video restart;
+  `unzReOpen` instead of an `unzOpen` per file the game modules open; a 64 KB write buffer for written files.
+- **Expected:** loads back under kit5's 24.5 s; saves well under a second; 60 fps unchanged.
+- **Measured:**
+  - Loads: forest 33.0 → 14.0 s (−58 %; −43 % against kit5), escape1 32.6 → 15.2 s (−53 %), a save of forest
+    loaded from escape1 11.1 s. Startup's first frame (with its video restart) 15.4 → 1.9 s.
+  - Saves: the one at a map's start 3.6-4.6 → 0.36-0.60 s, a save by command 0.15-0.17 s.
+  - 60 fps in every state, in the scripted play and in 532 s of free play (p99 22.7 ms).
+- **Found:** `r_mode` was 3 at every start. Closing from HOME ends the process without a quit, so iortcw's PID file
+  stays; the next start took it for a crash and set the "safe" video mode (640x480, `com_abnormalExit`), which the
+  port undid with a second video restart. Fixed in 0ac27596 (a stale PID file is only reported); checked in the
+  emulator with a killed run followed by a normal one.
+- **Open:** the tester's steps (quick save and quick load from the menu, HOME, docked play, sleep and wake) were not
+  done. First frames after a load still take 1.2-1.5 s.
+
+## kit6
+
+**2026-11-24 · build d9f7fa39 · ~5 min, then a minute of free play in escape1**
+
+- **Changed:** the CPU boost only inside `SV_SpawnServer` and `CL_InitCGame` (it had been on all game); the GPU
+  clock's scale calibrated from the frame periods.
+- **Expected:** 60 fps at 720p as shipped.
+- **Measured:**
+  - **60 fps in every state** on both maps, standing still, in scripted play and in the tester's play (p50 16.7 ms,
+    p99 20-24 ms, worst frame of the free play 32 ms). Clocks in play: CPU 1020, GPU 307.2, memory 1331.2 MHz.
+  - GPU 5-7 ms a frame (real time), the main thread 7.5-9.5 ms of CPU.
+  - Control `B2` (the boost left on, as before): 30 fps again, GPU 27 ms. GPU at 384 or 460.8 MHz and the CPU at
+    1785 changed nothing visible at 60 fps. Configuration `0x00020002` (CPU 1224) is refused (`0x494`).
+- **Found:**
+  - Loads got slower: forest 24.5 → 33.0 s, escape1 29.3 → 32.6 s, startup 8.8 → 15.4 s. 77 s of load samples ran
+    outside the boost, most of it the UI restarting and parsing its menus; 38 s of it in `unzOpenInternal` (every
+    file a game module opens reopened its pk3 and searched the zip's directory, ~70 small reads on the card). The
+    CPU clock is the whole CPU's, so the system's file service ran at 1020 MHz too.
+  - Saves took 3.6-4.6 s: `G_SaveGame` writes in small pieces and newlib flushed to the card every 1 KB.
+- **Open:** fixed in kit7.
+
+## kit5
+
+**2026-11-24 · build c0f957bf · ~7 min**
+
+- **Changed:** `[RTC-CLOCK]` lines (the clocks the system really runs, from `clkrst`); `nx_perfConfig` and
+  `nx_gpuClockMHz` for tests; the GPU timeline (`[gpu]`).
+- **Expected:** whether the GPU is held back by its clock or by memory; what the GPU's frame is made of.
+- **Measured:**
+  - **The GPU was at 76.8 MHz the whole game.** The port asked for the CPU boost at start
+    (`appletSetCpuBoostMode(FastLoad)`) and never turned it off. It is a configuration of its own (`0x9222000A`:
+    CPU 1785, GPU 76.8, memory 1331.2 MHz) that wins over the others: every `nx_perfConfig` was accepted and read
+    back while the clocks did not move.
+  - With the GPU set straight to 460.8 MHz (`C460`): forest and escape1 at 1280x720 at **60 fps**, GPU 5.8 and
+    4.9 ms a frame (27.6 and 22.3 ms at 76.8 MHz).
+  - The GPU's own clock runs at 0.614 of real time: frames 33.3 ms apart were 20.48 apart on it (span plus gap), and
+    16.7 ms frames 10.24.
+  - The GPU's frame: opaque surfaces 73-78 % in forest, 60-67 % in escape1; sky 7-11 %; sun, shadows and flares
+    6-13 %; blended 5-14 %; 2D almost nothing.
+  - Resolution at 90 %, 80 %, 75 %: GPU −15 %, −29 %, −36 % (pixels −19 %, −36 %, −44 %). The timeline costs
+    nothing (`T0`).
+- **Found:** the cause of every 30 fps so far. Fixed in d9f7fa39.
+
+## kit4
+
+**2026-11-24 · build 21f4c4ca · ~17 min (too long: the later kits are 3-7)**
+
+- **Changed:** `nx_swapWait` (wait for the GPU before the swap: 0 no, 1 `glFinish`, 2 a fence polled with sleeps);
+  states turning each renderer feature off alone.
+- **Expected:** whether a frame sent before the GPU is done misses a refresh.
+- **Measured:**
+  - `nx_swapWait` changed nothing: forest 33.3 ms in all three; escape1 at 960x540 60 fps without it, a little
+    worse with it. `glFinish` spins: 27 ms of CPU a frame; the fence sleeps.
+  - The wait measured the GPU: after the CPU had sent the frame, the GPU took 27.6 ms more in forest (timer 17.3),
+    22.6 in escape1 (timer 13.3-14.4).
+  - Feature costs (GPU, forest / escape1): `r_fastsky 1` −11 % / −20 %, no fog −18 % / −13 %, `r_lodbias 2`
+    −26 % / 0, no flares 0 / −8 %; dynamic lights, bilinear filtering, the sun, `r_picmip 1` and detail textures
+    about 0.
+  - The main thread: 4-7 ms of CPU a frame.
+- **Written then:** "the timer leaves something out".
+- **Later found (kit5):** nothing was left out: the timer runs at 0.614 of real time, and the GPU was at 76.8 MHz.
+  The feature costs are relative and still hold.
+
+## kit3
+
+**2026-11-24 · build 44e3c257**
+
+- **Changed:** flares through occlusion queries read from a buffer two frames later (`nx_flareAsync`); the
+  profiler; core and thread lines.
+- **Measured:**
+  - escape1: the back end spent 26 ms of CPU a frame in `glFinish` before the swap, spinning in
+    `nouveau_fence_wait`: the new flare path had stopped reading depth but still cleared `glState.finishCalled`, so
+    the swap called `glFinish`. Fixed in fe103a07. With the engine's own flare read the CPU slept instead.
+  - forest: 30 fps in every state, 960x540 too (CPU 5 ms); 87 % of the back end asleep in
+    `nwindowDequeueBuffer`. Vsync off changed nothing. escape1 at 960x540: 60 fps.
+  - Cores: the main thread does everything; core 2 idle; Mesa starts no thread; SDL's audio thread.
+  - Loads 21-25 s, 6-7 s of it reading the card.
+- **Written then:** "960x540 halves the GPU time".
+- **Later found (kit5):** measured with the GPU at 76.8 MHz. With the right clock no lower resolution is needed.
+
+## kit2
+
+**2026-11-24 · build 0780f7d7 · the tester played escape1, saved and loaded through the menus**
+
+- **Measured:**
+  - Standing still, `nx_gpuBoost 1` changed nothing (sfm and forest 33.3 ms).
+  - `r_swapInterval 0` and a video restart: forest still 33.3 ms.
+  - escape1 in free play: 20-30 fps, frames of 33 and 50 ms: the "stuttering aim" the tester felt.
+  - Loads 21-28 s, 6-8 s of it reading 73-92 MB from the card.
+- **Found:** HUD and menus stretched from 4:3 (fixed: `cg_fixedAspect 2`); saving needed typing a name (fixed: the
+  name is filled in; quick save and quick load on X and Y). Both in 00d528b6.
+- **Written then:** "the boost did nothing: the frame is bound elsewhere".
+- **Later found (kit5):** the CPU boost was on, and it overrides every configuration: `nx_gpuBoost` never reached
+  the GPU.
+
+## kit1
+
+**2026-11-24 · build deaf1e91 · the first run on a console**
+
+- **Measured:**
+  - Heavy scenes at 30 fps (p50 33.3 ms), light ones (boss2, xlabs) at 60.
+  - Loads 26-33 s per map (9-11 s in Ryubing).
+  - Heap in use 480-580 MB in play.
+- **Found (fixed in 0780f7d7):** SDL's text input opened the system keyboard at every input restart and left it up;
+  SDL mapped buttons by position, so A went back and B confirmed; look and menu cursor far too fast.
+- **Open then:** the `nx_gpuBoost` A/B was inconclusive (the script walked, so the scenes differed): kit2 stood
+  still.
+
+---
+
+## Emulator milestones
+
+Ryubing 1.3.3. The emulator proves "it runs, nothing broke, the same game"; never speed
+([TESTING.md](TESTING.md)).
+
+| Date | Build | Result |
+|---|---|---|
+| 2026-11-24 | 0535e685 | `savemenu`, `smoke` and the kit7 session pass with the zip reopen and the write buffer. Loads (relative only): forest 11.5 → 8.7 s, startup 3.1 → 1.3 s; zip reopens 5,800 profile samples → none |
+| 2026-11-24 | c0f957bf | The GPU timeline's read one frame back waited for the GPU (back end 2 → 5 ms of CPU); read before the slot is reused, it costs nothing |
+| 2026-11-24 | 00d528b6 | Flares: the engine's depth read made the CPU wait for the GPU every frame (22-30 % of the back end). Occlusion queries into a buffer: 7.5 %, screenshots identical |
+| 2026-11-24 | 0027182a | `smoke`, `level` and `levels` pass with the GOG game files: all 26 campaign maps, each past its pregame screen; qagame and cgame loaded 26 times each |
+| 2026-11-24 | ab089383 | Handheld 1280x720 and docked 1920x1080; the controller opened once; built-in modules reset on every reload |
+| 2026-11-24 | f11077f7 | First boot: GL 4.3 compatibility on Mesa 20.1 nouveau, 20 s of menu frames, auto exit |
+
+Heaviest maps by median vertices per frame in the `levels` run: sfm (~12.0k, peak 17.5k), forest (~11.9k), boss2
+(~10.8k), xlabs (~10.6k). Forest and escape1 (flares, dynamic lights) are the scenes every kit measures.
