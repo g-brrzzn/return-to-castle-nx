@@ -1,10 +1,37 @@
 # Changelog
 
 What changed for players, newest first. The engineering record (every console session, what it measured) is
-[docs/progress-log.md](docs/progress-log.md). There is no public release yet: the entries below are the test builds
-("kits") that went to a console.
+[docs/progress-log.md](docs/progress-log.md).
 
-## Unreleased
+## v0.1.0 (25 November 2026)
+
+The first public build, a **pre-release**: the campaign plays well in handheld mode, and a few things have not been
+checked on a console yet (below).
+
+**What you can play**
+- The single-player campaign of *Return to Castle Wolfenstein*, from your own PC game files.
+- The controller everywhere: a cursor on the sticks in menus, cutscenes skippable with A, B or +.
+- Quick save (X) and quick load (Y, after asking) in the pause menu; the Save page fills in a name for you.
+- The HUD and menus in their own proportions on the 16:9 screen.
+
+**Performance** (handheld, 1280x720, measured on a Switch)
+- 60 fps, on the console's usual handheld clocks.
+- A map loads in 14-15 s; saving takes under a second.
+
+**Installing:** extract the zip to the root of your SD card, copy your game's `.pk3` files, and start the game by
+title override. Step by step: [README](README.md#how-to-install).
+
+**Not yet checked on a console**
+- Docked play (the game switches to 1920x1080 when docked).
+- Pressing HOME and coming back, and sleep and wake, while the game runs.
+- Starting from the album (the system gives homebrew less memory there).
+- Gyro aiming (in the game, off by default).
+
+If something goes wrong, [send us the log](README.md#reporting-a-problem).
+
+## Test builds before v0.1.0
+
+The builds ("kits") that went to a console while the port was made.
 
 ### kit7 build (24 November 2026)
 

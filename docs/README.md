@@ -15,6 +15,7 @@
   sessions.
 - [performance.md](performance.md): where the time goes on the console, what changed and how to turn each change
   off.
+- [RELEASING.md](RELEASING.md): checking, packaging and publishing a version.
 - [progress-log.md](progress-log.md): every console session, newest first: changed, expected, measured, found, open.
 - [../CONTRIBUTING.md](../CONTRIBUTING.md): where code goes, switches, measuring, console sessions.
 - [../CHANGELOG.md](../CHANGELOG.md): what changed for players.

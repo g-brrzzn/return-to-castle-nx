@@ -21,8 +21,9 @@ HOME) and graphics through OpenGL on Mesa/Nouveau.
 
 `sdmc:/` below is the root of your SD card.
 
-1. **Download the app:** `return-to-castle-nx.nro` from the [latest release](../../releases/latest), and put it in
-   `sdmc:/switch/`. (No release is out yet: until then, testers get the app with a test kit.)
+1. **Download the app:** `return-to-castle-nx-vX.Y.Z.zip` from the [latest release](../../releases), and extract it
+   to the root of your SD card. It puts the app at `sdmc:/switch/return-to-castle-nx.nro` and makes the
+   `sdmc:/return-to-castle/main/` folder.
 2. **Copy the game's files** to `sdmc:/return-to-castle/main/`: `pak0.pk3`, `sp_pak1.pk3`, `sp_pak2.pk3`,
    `sp_pak3.pk3`, and `sp_pak4.pk3` if your copy has it (the Game of the Year edition does). They are in the `Main`
    folder where the game is installed on your PC, see [Finding the game's files](#finding-the-games-files).
