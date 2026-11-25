@@ -12,6 +12,18 @@ stops the game from being played.
   (applet mode: limited memory; the game uses 480-610 MB of heap in play).
 - **Evidence:** kit7's manual steps were not done; no session has run docked.
 
+## Black surfaces in the emulator after several map loads
+
+- **Seen:** in Ryubing, after several maps loaded in a row, whole world surfaces draw black: triangles of the forest
+  ground, a crypt wall, beams and lids. A fresh start on the same map is fine. In about half of the runs of
+  `nx/test/blackseq`; when it happens, the same surfaces each time.
+- **Not the cause** (each ruled out by a run): the port's changes since kit1 (the kit1 commit shows it too),
+  `nx_drawRange`, lightmaps (`r_vertexLight 1`), GL fog (its values logged, sane), the emulator's graphics backend
+  (OpenGL and Vulkan) and its memory mode (`SoftwarePageTable`). The game uploads no world texture with black data,
+  and every draw's indices are inside the vertex range it gives.
+- **Still open:** whether a Switch shows it (**UNVERIFIED**: no kit session reported it). If it does not, it is the
+  emulator's.
+
 ## Docked play is unmeasured
 
 - **Fixed:** the resolution follows the mode (1920x1080 docked) and the CPU boost fix applies there too.

@@ -176,6 +176,11 @@ never a copy). Exit code 0 means the run reached its exit with no `[RTC-CRASH]` 
 | `console-quick` | Your game files | The console session with each state held 2 s instead of 8 (generated with it by `nx/test/console/make_env.py`): checks the session goes through to its end before a tester runs it; `-Env "RTC_AUTO_EXIT_SECS=300"` |
 | `console` | Your game files | The console session (below); in the emulator with `-Env "RTC_AUTO_EXIT_SECS=900;RTC_ERROR_DIALOG=0"` |
 | `levels` | Your game files | Every campaign map in order, 40 s each, each one past its pregame screen and played a little, to catch state carried across map changes |
+| `blackcheck` | Your game files | forest, fresh: a screenshot every eighth of a turn standing, then after a few steps. Count the black pixels with `python nx/tools/black_report.py <screenshots folder> [<another run's>...]` |
+| `blackseq` | Your game files | The first eight campaign maps loaded in a row, screenshots in crypt1 and crypt2, then `blackcheck`'s forest screenshots (`-Secs 540`). The emulator's black surfaces after several map loads ([known issues](known-issues.md#black-surfaces-in-the-emulator-after-several-map-loads)) |
+
+Options for a comparison: `-Nro <path>` runs another build (an older commit built in a `git worktree`),
+`-Graphics Vulkan` the emulator's other graphics backend, `-Memory SoftwarePageTable` its safe memory mode.
 
 ### Results
 

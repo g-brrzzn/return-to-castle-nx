@@ -17,6 +17,11 @@ time limit passes, and prints the game's log lines.
   -KeepHome   keep the previous run's config and saves (with -GameDir)
   -Env        "KEY=VALUE;KEY=VALUE" lines that replace (or add to) the test's
               env.txt, e.g. "RTC_AUTO_EXIT_SECS=600;RTC_ERROR_DIALOG=0"
+  -Nro        another build to run (default release/return-to-castle-nx.nro),
+              e.g. a console kit's sd/switch/return-to-castle-nx.nro
+  -Graphics   the emulator's graphics backend: OpenGl (default) or Vulkan
+  -Memory     the emulator's memory manager mode, e.g. SoftwarePageTable or
+              HostMapped (default: the one in its Config.json)
 
 Exit code: 0 when the game reached [RTC-EXIT] with no [RTC-CRASH]/[RTC-ERROR],
 1 otherwise. The emulator proves "nothing broke", never speed.
@@ -29,7 +34,10 @@ param(
     [switch]$Docked,
     [string]$ExtraArgs = "",
     [switch]$KeepHome,
-    [string]$Env = ""
+    [string]$Env = "",
+    [string]$Nro = "",
+    [ValidateSet("OpenGl", "Vulkan")][string]$Graphics = "OpenGl",
+    [ValidateSet("", "SoftwarePageTable", "HostMapped", "HostMappedUnsafe")][string]$Memory = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -37,7 +45,7 @@ $repo = Resolve-Path (Join-Path $PSScriptRoot "..\..")
 if (-not $Emu) { $Emu = Join-Path $repo "_work\emu\ryubing-1.3.3" }
 $exe = Join-Path $Emu "Ryujinx.exe"
 $testDir = Join-Path $PSScriptRoot $Test
-$nroSrc = Join-Path $repo "release\return-to-castle-nx.nro"
+$nroSrc = if ($Nro) { $Nro } else { Join-Path $repo "release\return-to-castle-nx.nro" }
 foreach ($p in @($exe, $testDir, $nroSrc)) { if (-not (Test-Path $p)) { Write-Error "not found: $p"; exit 3 } }
 
 $sd = Join-Path $Emu "portable\sdcard"
@@ -108,8 +116,9 @@ $nro = Join-Path $sd "switch\return-to-castle-nx.nro"
 # Ryubing is docked unless told otherwise; it has no "docked" option.
 $emuArgs = @('--no-gui')
 if (-not $Docked) { $emuArgs += '--disable-docked-mode' }
+if ($Memory) { $emuArgs += @('--memory-manager-mode', $Memory) }
 $emuArgs += @('--skip-user-profiles-manager', '--ignore-controller-applet',
-    '--ignore-missing-services', '--graphics-backend', 'OpenGl', '--vsync-mode', 'Unbounded', '--input-id-1', '0',
+    '--ignore-missing-services', '--graphics-backend', $Graphics, '--vsync-mode', 'Unbounded', '--input-id-1', '0',
     "`"$nro`"")
 $proc = Start-Process -FilePath $exe -ArgumentList $emuArgs -WorkingDirectory $Emu -PassThru
 
