@@ -255,7 +255,12 @@ Sys_InitPIDFile
 */
 void Sys_InitPIDFile( const char *gamedir ) {
 	if( Sys_WritePIDFile( gamedir ) ) {
-#ifndef DEDICATED
+#ifdef __SWITCH__
+		// Return to Castle NX: closing from HOME ends the process without a
+		// quit, so the PID file is always there. The "safe" video settings
+		// (640x480 windowed) then cost a second video restart at every start.
+		Com_Printf( "The last run was closed without quitting (from HOME): normal on the Switch.\n" );
+#elif !defined(DEDICATED)
 		char message[1024];
 		char modName[MAX_OSPATH];
 

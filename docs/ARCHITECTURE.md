@@ -25,6 +25,7 @@ Each is marked with a "Return to Castle NX" comment:
 | `SP/code/qcommon/qcommon.h` | Declares `Sys_LoadStaticGameModule`. |
 | `SP/code/qcommon/vm.c` | `VM_Create` asks for a built-in module first; `VM_Free` does not unload it. |
 | `SP/code/qcommon/net_ip.c` | No `<ifaddrs.h>` on the Switch (the engine's portable fallback finds the local address). |
+| `SP/code/sys/sys_main.c` | A stale PID file (the last run closed from HOME) is only reported: no "safe" video mode, which cost a second video restart at every start. |
 | `SP/code/sys/sys_unix.c` | No `<sys/mman.h>` on the Switch; `Sys_FOpen` gives written files a 64 KB buffer (savegames flushed every 1 KB to the SD card). |
 | `SP/code/qcommon/files.c`, `SP/code/zlib-1.2.11/unzip.c` | A file the game modules open gets its own handle on the pk3 from `unzReOpen`, a copy of the open pak's state, instead of `unzOpen` searching the zip's directory again. |
 | `SP/code/qcommon/common.c` | Calls `NX_Frame()` at the end of every `Com_Frame`. |

@@ -337,3 +337,14 @@ The tests wait for the game (`@waitlevel`, `@cursor`, `@waitgame`) instead of pr
   every 1 KB. Fixed: a 64 KB buffer for written files (emulator: 25 write calls -> 1).
 - Every startup restarts the video once ("first run preset changed the video mode"); the line now says what the
   values were.
+
+**kit7, 2026-11-24, handheld:** ~3 minutes automatic; then 9 minutes at 60 fps in forest (the manual steps,
+quick save/load, HOME, dock and sleep, were not done: still to test).
+- **Loads:** forest 33.0 -> 14.0 s (-58%; kit5 24.5), escape1 32.6 -> 15.2 s (-53%), a save loaded from another
+  map 11.1 s. Startup's first frame 15.4 -> 1.9 s.
+- **Saves:** the one at a map's start 3.6-4.6 s -> 0.36-0.60 s, a save by command 0.15-0.17 s.
+- 60 fps in every state and in play, as in kit6.
+- The startup's video restart: `r_mode` was 3. Closing from HOME ends the process without a quit, so the engine's
+  PID file stays, and at the next start it takes the last run for a crash and sets the "safe" video mode (640x480,
+  `com_abnormalExit`), which the port then put back with a second restart. Fixed: on the Switch a stale PID file is
+  only reported (emulator, a run killed and one after it: no restart).
