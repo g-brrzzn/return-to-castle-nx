@@ -19,4 +19,5 @@
 - [progress-log.md](progress-log.md): every console session, newest first: changed, expected, measured, found, open.
 - [../CONTRIBUTING.md](../CONTRIBUTING.md): where code goes, switches, measuring, console sessions.
 - [../CHANGELOG.md](../CHANGELOG.md): what changed for players.
-- [README-iortcw.md](README-iortcw.md): iortcw's own README.
+- [upstream/](upstream/README.md): iortcw's own README and notes (building on PC, its cvars, rend2, VoIP), kept as
+  they came from iortcw.
