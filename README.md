@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/images/header.png" alt="Return to Castle Wolfenstein" width="720"></p>
+
 <h1 align="center">Return to Castle NX</h1>
 
 <p align="center"><em>Return to Castle Wolfenstein's single-player campaign, on the Nintendo Switch</em></p>
@@ -161,4 +163,4 @@ game's data. Use your own legally obtained copy. Made by fans, for fans. Thanks 
 
 <br>
 
-<p align="center"><em>Good luck, Agent.</em></p>
+<p align="center"><em>I am Death Incarnate!</em></p>

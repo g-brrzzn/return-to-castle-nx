@@ -64,6 +64,37 @@ static qboolean nxConfigSet;   // a configuration other than the usual one was s
 static u32 nxGpuClockSaved;    // the GPU clock before nx_gpuClockMHz set one, 0 none
 static u32 nxCpuClockSaved;    // the same for nx_cpuClockMHz
 
+// Can the game run a thread on core 3, the system's? The process core mask
+// (logged at start) is 0x7 on a console in application mode; this asks the
+// kernel directly, once, for the log line [RTC-SYS] core 3.
+static volatile int nxCore3Ran;
+
+static void NX_Core3Main( void *arg )
+{
+	(void)arg;
+	nxCore3Ran = svcGetCurrentProcessorNumber() + 1;
+}
+
+static void NX_SysProbeCore3( void )
+{
+	Thread t;
+	Result rc = threadCreate( &t, NX_Core3Main, NULL, NULL, 0x4000, 0x2C, 3 );
+	Result rcStart = 0;
+
+	if ( R_SUCCEEDED( rc ) ) {
+		rcStart = threadStart( &t );
+		if ( R_SUCCEEDED( rcStart ) ) {
+			threadWaitForExit( &t );
+		}
+		threadClose( &t );
+	}
+	if ( R_SUCCEEDED( rc ) && R_SUCCEEDED( rcStart ) ) {
+		NX_LogPrintf( "[RTC-SYS] core 3: a thread ran there (on core %d)\n", nxCore3Ran - 1 );
+	} else {
+		NX_LogPrintf( "[RTC-SYS] core 3: not for the game (thread create 0x%x, start 0x%x)\n", rc, rcStart );
+	}
+}
+
 static const char *NX_AppletTypeName( AppletType type )
 {
 	switch ( type ) {
@@ -92,6 +123,7 @@ void NX_SysLogStart( void )
 		coreMask, total >> 20 );
 	NX_LogPrintf( "[RTC-SYS] heap %lu MB: everything the game, Mesa and the GPU allocate comes from it\n",
 		(unsigned long)( fake_heap_end - fake_heap_start ) >> 20 );
+	NX_SysProbeCore3();
 
 	if ( R_SUCCEEDED( setsysInitialize() ) ) {
 		if ( R_SUCCEEDED( setsysGetFirmwareVersion( &fw ) ) ) {

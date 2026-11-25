@@ -24,60 +24,39 @@ def still(label, secs=8):
     return "|".join([f"0:set nx_abLabel {label}", f"0:@mark state {label}", f"{ms}:set nx_abLabel -"])
 
 
-def setting(cvar, value, settle=1500):
-    # Clocks move a little after the call returns: a second and a half before measuring.
-    return "|".join(["0:set nx_abLabel -", f"0:set {cvar} {value}", f"{settle}:@mem"])
+def shots(n, first_wait=1000):
+    # A screenshot every eighth of a turn (nx/test/blackcheck): the black
+    # surfaces show as black areas (nx/tools/black_report.py).
+    steps = [f"{first_wait}:screenshotJPEG"]
+    for _ in range(n - 1):
+        steps += ["0:@hold rright 330", "700:screenshotJPEG"]
+    return "|".join(steps)
 
 
-def scale(s):
-    # nx_vidRestart: a vid_restart that keeps the Switch's resolution, scaled.
-    return "|".join(["0:set nx_abLabel -", f"0:set nx_resolutionScale {s}", "0:nx_vidRestart",
-                     "0:@waitgame 90", "3000:@mem"])
-
-
-def load_save(name):
-    # A savegame has no pregame screen: straight to play ("@waitgame: in play
-    # after N ms" is the load's time).
-    return "|".join([f"0:@mark loading save {name}", f"0:loadgame {name}", "0:@waitgame 120", "0:@mark save loaded"])
-
-
-def states(save):
-    # N3 as shipped standing still; a save by command (its time is the
-    # [RTC-HITCH] after the mark); then 17 s of play by script.
-    return [still("N3"), "0:@mark saving", f"0:savegame {save}", "3000:@mark save done",
-            "0:set nx_abLabel play", PLAY, "0:set nx_abLabel -"]
-
-
-# Walk, turn, fire: ~17 s of play by script.
-PLAY = "|".join([
-    "0:@hold lup 3000", "0:@hold rright 500", "0:@hold lup 3000", "0:@hold rleft 1000",
-    "0:@key zr", "500:@hold lup 3000", "0:@hold rright 500", "0:@hold lup 3000", "0:@hold ldown 2000",
-])
-
-HEADER = """# Return to Castle NX -- console test session kit7 (docs/TESTING.md, LEIA-ME.txt).
-# Loading and saving. kit6 reached 60 fps, but loads got slower (forest 24.5
-# -> 33 s): most of a load ran outside the CPU boost, and the game modules'
-# file opens searched the pk3's directory again each time (~70 small reads on
-# the SD card); savegames flushed every 1 KB (the save at a map's start took
-# 3.5-4.6 s). Now: the boost from connecting to the first frame in game, a
-# zip reopen without the search, a 64 KB write buffer. Automatic: startup,
-# forest (load, stand, save, play), escape1 (load, stand, save, play), then
-# the forest save loaded from escape1 (stand). Then the tester: quick save and quick load from the
-# menu, docked play, HOME and back, sleep and wake. Logs: sdmc:/return-to-castle/logs/
+HEADER = """# Return to Castle NX -- console test session kit8 (docs/TESTING.md, LEIA-ME.txt).
+# What v0.1.0 left unchecked on a console. Automatic: startup (can a thread
+# run on core 3?), then escape1, escape2, tram, village1, crypt1 and crypt2
+# loaded in a row (the emulator draws some surfaces black after several
+# loads: screenshots in crypt1 and crypt2), then forest (screenshots standing
+# and after a few steps). Then the tester: quick save and quick load, the Save
+# page's name against the clock, the gyro's axes, HOME, docked play, sleep,
+# and a start from the album. Logs: sdmc:/return-to-castle/logs/
 """
 
 
 def build(error_dialog):
     steps = ["15000:@mark main menu done" if not QUICK else "8000:@mark main menu done"]
-    steps += [enter_map("forest")] + states("kit7forest")
-    steps += [enter_map("escape1")] + states("kit7escape")
-    # Loading a save of the map one is on gives no new level to wait for: the
-    # forest save is loaded from escape1.
-    steps += [load_save("kit7forest"), still("N3s")]
-    steps += ["0:set nx_abLabel manual", "0:@mark automatic part done, manual part starts"]
+    for m in ("escape1", "escape2", "tram", "village1"):
+        steps += [enter_map(m), still(m[:2].upper() + m[-1], 3)]
+    steps += [enter_map("crypt1"), still("C1", 3), shots(4)]
+    steps += [enter_map("crypt2"), still("C2", 3), shots(4)]
+    steps += [enter_map("forest"), still("FO"), shots(8, 2000), "0:@hold lup 3000", shots(5, 500)]
+    # The manual part: the gyro's raw values go to the log while the tester
+    # tilts and turns the console (nx_gyroLog, docs/settings.md).
+    steps += ["0:set nx_abLabel manual", "0:set nx_gyroLog 1", "0:@mark automatic part done, manual part starts"]
     script = "|".join(steps)
     settings = [
-        "RTC_ARGS=+set developer 0", "RTC_PERF_LOG=1", "RTC_PROFILE=2", "RTC_CORES_LOG=5", "RTC_SYS_LOG=10",
+        "RTC_ARGS=+set developer 0", "RTC_PERF_LOG=1", "RTC_CORES_LOG=5", "RTC_SYS_LOG=10",
         "RTC_HITCH_MS=50", "RTC_HANG_SECS=5", f"RTC_ERROR_DIALOG={error_dialog}", "RTC_MESA_CACHE=1",
         "RTC_CMD_SCRIPT=" + script,
     ]

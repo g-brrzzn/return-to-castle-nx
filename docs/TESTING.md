@@ -201,14 +201,18 @@ builds the app with the label in its version and makes `release/console-kit1/`: 
 The session is generated: `python nx/test/console/make_env.py` writes `nx/test/console/env.txt` and, with the same
 steps and 2 s states, `nx/test/console-quick/env.txt`, which runs in the emulator first to check that the session
 goes through (`emu_run.ps1 -Test console-quick`). Each state is a label (`nx_abLabel`) standing still in the same
-scene, 8 s; what changes between states happens under the label `-`. The current one (kit7), about 3 minutes
-automatic and 4 for the tester, handheld:
+scene, 8 s; what changes between states happens under the label `-`. The current one (kit8), about 4 minutes
+automatic and 5 for the tester, handheld:
 
-1. **Loads and saves:** startup, `forest` (load, `N3` standing still, a save by command, 17 s of play), `escape1`
-   (the same), then the forest save loaded from `escape1` (`@waitgame` gives its time: a save has no pregame
-   screen). Each save's time is the `[RTC-HITCH]` after its mark.
-2. **Manual:** quick save (X) and quick load (Y, then A) from the in-game menu; HOME and back; a minute docked;
-   sleep and wake.
+1. **Startup:** `[RTC-SYS] core 3` says whether a thread may run on the system's core.
+2. **Many loads:** escape1, escape2, tram, village1, crypt1 and crypt2 in a row (3 s standing in each), four
+   screenshots turning in crypt1 and crypt2, then forest: 8 s standing, eight screenshots, a few steps, five more.
+   `nx/tools/black_report.py` on the card's `main/screenshots` tells whether the emulator's black surfaces show on
+   the console too.
+3. **Manual:** the gyro's axes (`nx_gyroLog 1` from the manual part on: tilt, then turn), quick save (X) and quick
+   load (Y, then A), the Save page's name against the console's clock, HOME and back, sleep and wake, a minute
+   docked, then a start from the album (applet mode). That start becomes the log; the session is in
+   `return-to-castle-nx.prev.log`.
 
 Every line of the log is on: `[perf]` and `[gpu]` every second, the profile, cores and threads every 5 s, battery,
 temperatures, clocks and memory every 10 s, every hitch and stall.

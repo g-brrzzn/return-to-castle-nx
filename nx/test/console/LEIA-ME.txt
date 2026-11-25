@@ -1,49 +1,61 @@
-RETURN TO CASTLE NX - SESSAO DE TESTE NO CONSOLE (kit7)
+RETURN TO CASTLE NX - SESSAO DE TESTE NO CONSOLE (kit8)
 =======================================================
 
-O kit6 confirmou 60 fps no portatil. Mas os carregamentos ficaram mais
-lentos (forest 24,5 -> 33 s), e salvar travava 3,5-4,6 s. Corrigi:
-- o boost de CPU agora cobre o carregamento inteiro (antes so uma parte);
-- cada arquivo que o jogo abria dentro dos .pk3 fazia ~70 leituras pequenas
-  no cartao so para achar o arquivo; agora nao faz mais;
-- o save gravava no cartao a cada 1 KB; agora grava em blocos de 64 KB.
-Este kit mede isso e faz os testes manuais que faltavam (dock, HOME,
-suspender). ~3 min automaticos + ~4 min seus.
+O que a v0.1.0 ainda nao conferiu num Switch:
+- areas pretas no cenario depois de varios mapas seguidos (no emulador
+  acontece; quero saber se no console tambem);
+- se o jogo pode usar o 4o nucleo (o log diz sozinho);
+- quick save/load pelo menu, o nome automatico do save, o giroscopio,
+  HOME, dock, suspender e abrir pelo album.
+O jogo tambem tem icone novo no menu.
+~4 min automaticos + ~5 min seus.
 Basta trocar o .nro e o env.txt pelos deste kit (os paks continuam).
 
 ANTES DE COMECAR
 ----------------
 1. Copie o conteudo da pasta "sd" deste kit para a RAIZ do cartao SD.
 2. Console no modo PORTATIL (fora do dock), bateria acima de 30%.
-   Deixe o dock por perto (passo 7).
+   Deixe o dock por perto (passo 10).
 
-PARTE AUTOMATICA (~3 min, nao toque em nada)
+PARTE AUTOMATICA (~4 min, nao toque em nada)
 --------------------------------------------
 3. Abra o jogo PELO TITLE OVERRIDE (segure R ao abrir um jogo instalado).
-4. Ele carrega a forest, salva, anda; carrega a escape1, salva, anda; e
-   carrega o save da forest. O teste cria os saves "kit7forest" e
-   "kit7escape" (pode apagar depois).
+4. Ele carrega 6 mapas seguidos (escape1 ate crypt2) e depois a forest,
+   girando e tirando fotos na crypt1, na crypt2 e na forest.
+   OLHE A TELA: se aparecer alguma area PRETA estranha no cenario (chao,
+   parede ou teto pretos, triangulos pretos), anote em qual mapa.
 
-PARTE MANUAL (~4 min) - quando voltar a forest e puder andar
--------------------------------------------------------------
-5. Jogue um pouco. Abra o menu (+), aperte X (quick save) e volte.
+PARTE MANUAL (~5 min) - quando a forest parar de girar e puder andar
+--------------------------------------------------------------------
+5. Giroscopio: segure o console e, devagar,
+   a) incline a tela para tras e para frente 3 vezes;
+   b) gire o console para a esquerda e para a direita 3 vezes (como um
+      volante deitado). (So mede os sensores; a mira nao muda.)
+6. Abra o menu (+), aperte X (quick save) e volte.
    Depois abra o menu, aperte Y e confirme com A (quick load).
    Anote se salvar e carregar pareceram rapidos.
-6. Aperte HOME, espere 5 s, volte ao jogo.
-7. Coloque o console no DOCK e jogue ~1 minuto na TV. Tire do dock.
-8. Aperte o botao de energia (suspender), espere 5 s, acorde e volte ao jogo.
-9. Feche o jogo: HOME, depois X no jogo.
+7. Abra o menu (+), entre em Save: anote o NOME que ele sugere e a HORA do
+   relogio do console (canto da tela HOME). Saia sem salvar (B).
+8. Aperte HOME, espere 5 s, volte ao jogo.
+9. Aperte o botao de energia (suspender), espere 5 s, acorde e volte.
+10. Coloque o console no DOCK e jogue ~1 minuto na TV. Tire do dock.
+11. Feche o jogo: HOME, depois X no jogo.
+12. Album: abra o Homebrew Menu PELO ALBUM e abra o jogo por la.
+    Espere o menu principal aparecer (~20 s) e feche (HOME, X).
+    Anote se abriu ou deu erro.
+    (Ele comeca a parte automatica de novo; tudo bem, e so fechar.)
 
 O QUE ME MANDAR
 ---------------
-- sdmc:/return-to-castle/logs/return-to-castle-nx.log
-- sdmc:/return-to-castle/logs/profile.txt
-- Suas anotacoes: carregamentos, save/load, a TV (fluido? imagem certa?),
-  HOME e suspender (voltou normal? som?).
+- sdmc:/return-to-castle/logs/return-to-castle-nx.log (a abertura pelo album)
+  e return-to-castle-nx.prev.log (a sessao principal)
+- a pasta sdmc:/return-to-castle/main/screenshots
+- Suas anotacoes: areas pretas (onde?), save/load, nome do save x hora do
+  relogio, HOME, suspender, a TV (fluido? imagem certa?), o album.
 
 NAO mande os arquivos do jogo (.pk3), saves ou chaves.
 
 DEPOIS DO TESTE
 ---------------
 Para jogar normalmente, renomeie sdmc:/return-to-castle/env.txt para
-env-teste.txt.
+env-teste.txt. As fotos em main/screenshots podem ser apagadas.

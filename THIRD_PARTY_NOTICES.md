@@ -19,3 +19,8 @@ The app (`return-to-castle-nx.nro`) is one statically linked executable. What is
 Not linked (in the tree from iortcw, turned off for the Switch build): curl, FreeType, OpenAL, the rend2 renderer.
 
 The game's data is not part of this project and is not distributed with it.
+
+Two images use the game's artwork, to show which game the app runs: the README's header
+([docs/images/header.png](docs/images/header.png), the game's logo) and the app's icon on the HOME menu
+([nx/assets/icon.jpg](nx/assets/icon.jpg), the top of the game's cover). *Return to Castle Wolfenstein*, its logo
+and its cover art belong to ZeniMax Media Inc.; they are not under this project's licence.
