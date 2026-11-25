@@ -201,18 +201,16 @@ builds the app with the label in its version and makes `release/console-kit1/`: 
 The session is generated: `python nx/test/console/make_env.py` writes `nx/test/console/env.txt` and, with the same
 steps and 2 s states, `nx/test/console-quick/env.txt`, which runs in the emulator first to check that the session
 goes through (`emu_run.ps1 -Test console-quick`). Each state is a label (`nx_abLabel`) standing still in the same
-scene, 8 s; what changes between states happens under the label `-`. The current one (kit8), about 4 minutes
-automatic and 5 for the tester, handheld:
+scene; what changes between states happens under the label `-`. The current one (kit9), about 10 minutes
+automatic and 3 for the tester, handheld:
 
-1. **Startup:** `[RTC-SYS] core 3` says whether a thread may run on the system's core.
-2. **Many loads:** escape1, escape2, tram, village1, crypt1 and crypt2 in a row (3 s standing in each), four
-   screenshots turning in crypt1 and crypt2, then forest: 8 s standing, eight screenshots, a few steps, five more.
-   `nx/tools/black_report.py` on the card's `main/screenshots` tells whether the emulator's black surfaces show on
-   the console too.
-3. **Manual:** the gyro's axes (`nx_gyroLog 1` from the manual part on: tilt, then turn), quick save (X) and quick
-   load (Y, then A), the Save page's name against the console's clock, HOME and back, sleep and wake, a minute
-   docked, then a start from the album (applet mode). That start becomes the log; the session is in
-   `return-to-castle-nx.prev.log`.
+1. **The whole campaign:** the 26 maps in order. Each load runs under the label `LD` (the profiler is on, so
+   `profile_report.py --label LD` names what the console's loads spend their time on); then 5 s standing under the
+   map's name and one screenshot. `[RTC-LOAD]` gives each load's time.
+2. **Manual:** HOME and back, sleep and wake, 30 s docked, quick save (X) and quick load (Y, then A).
+
+kit8's session (seven loads in a row with screenshots for the black surfaces, the gyro's axes, the Save page's name
+against the clock, a start from the album) is in the history of `make_env.py`.
 
 Every line of the log is on: `[perf]` and `[gpu]` every second, the profile, cores and threads every 5 s, battery,
 temperatures, clocks and memory every 10 s, every hitch and stall.

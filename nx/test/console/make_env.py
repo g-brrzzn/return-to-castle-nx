@@ -1,5 +1,5 @@
 # Writes the console session (nx/test/console/env.txt) and, with the same
-# steps but each state held 2 s instead of 8, nx/test/console-quick/env.txt:
+# steps but each state held 2 s instead of 5, nx/test/console-quick/env.txt:
 # the emulator run that checks the session goes through, in a fraction of the
 # time. Run: python nx/test/console/make_env.py
 import os
@@ -7,56 +7,53 @@ import os
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')
 QUICK = False
 
+CAMPAIGN = ("escape1 escape2 tram village1 crypt1 crypt2 church boss1 forest rocket baseout assault sfm factory "
+            "trainyard swf norway xlabs boss2 dam village2 chateau dark dig castle end").split()
+
 
 def enter_map(m):
-    # load, pass the pregame screen with the menu cursor, skip the cutscene, wait for play
+    # The load runs under the label LD (RTC_PROFILE splits by label): load,
+    # pass the pregame screen with the menu cursor, skip the cutscene, wait for play.
     return "|".join([
-        f"2000:spdevmap {m}", "0:@waitlevel 240", "1000:@cursor -2000 -2000", "300:@cursor 600 450",
-        "500:@key mouse1", "1000:@skipcam 60", "0:@waitgame 60", "0:god", "0:notarget", "0:@mem",
+        "0:set nx_abLabel LD", f"2000:spdevmap {m}", "0:@waitlevel 240", "1000:@cursor -2000 -2000",
+        "300:@cursor 600 450", "500:@key mouse1", "1000:@skipcam 60", "0:@waitgame 60", "0:set nx_abLabel -",
+        "0:god", "0:notarget", "0:@mem",
     ])
 
 
-def still(label, secs=8):
-    # Standing still: the same scene in every state, so states compare. The
-    # change before it happens under the label "-", so no state gets a second
-    # of the one before.
+def still(label, secs=5):
+    # Standing still at the map's start, then one screenshot (black surfaces,
+    # and a picture of every map on a console).
     ms = 2000 if QUICK else secs * 1000
-    return "|".join([f"0:set nx_abLabel {label}", f"0:@mark state {label}", f"{ms}:set nx_abLabel -"])
+    return "|".join([f"0:set nx_abLabel {label}", f"0:@mark state {label}", f"{ms}:set nx_abLabel -",
+                     "0:screenshotJPEG"])
 
 
-def shots(n, first_wait=1000):
-    # A screenshot every eighth of a turn (nx/test/blackcheck): the black
-    # surfaces show as black areas (nx/tools/black_report.py).
-    steps = [f"{first_wait}:screenshotJPEG"]
-    for _ in range(n - 1):
-        steps += ["0:@hold rright 330", "700:screenshotJPEG"]
-    return "|".join(steps)
-
-
-HEADER = """# Return to Castle NX -- console test session kit8 (docs/TESTING.md, LEIA-ME.txt).
-# What v0.1.0 left unchecked on a console. Automatic: startup (can a thread
-# run on core 3?), then escape1, escape2, tram, village1, crypt1 and crypt2
-# loaded in a row (the emulator draws some surfaces black after several
-# loads: screenshots in crypt1 and crypt2), then forest (screenshots standing
-# and after a few steps). Then the tester: quick save and quick load, the Save
-# page's name against the clock, the gyro's axes, HOME, docked play, sleep,
-# and a start from the album. Logs: sdmc:/return-to-castle/logs/
+HEADER = """# Return to Castle NX -- console test session kit9 (docs/TESTING.md, LEIA-ME.txt).
+# The whole campaign on a console: each of the 26 maps loaded in order, 5 s
+# standing at its start (fps, GPU, CPU per map under its own label) and one
+# screenshot. The loads run under the label LD with the profiler on. New in
+# this build: the pk3s read through a 64 KB buffer of the port's own (a seek
+# costs nothing, a small file is one read), and the CPU boost stays on until
+# the first frames in game settle. Then the tester: HOME, sleep, docked play,
+# quick save and quick load. Logs: sdmc:/return-to-castle/logs/
 """
+
+
+def label(m):
+    # The map's name: 26 maps, "-", "LD" and "manual" stay within the 32
+    # labels nx_stats.c keeps (NX_STATS_MAX_AB).
+    return m
 
 
 def build(error_dialog):
     steps = ["15000:@mark main menu done" if not QUICK else "8000:@mark main menu done"]
-    for m in ("escape1", "escape2", "tram", "village1"):
-        steps += [enter_map(m), still(m[:2].upper() + m[-1], 3)]
-    steps += [enter_map("crypt1"), still("C1", 3), shots(4)]
-    steps += [enter_map("crypt2"), still("C2", 3), shots(4)]
-    steps += [enter_map("forest"), still("FO"), shots(8, 2000), "0:@hold lup 3000", shots(5, 500)]
-    # The manual part: the gyro's raw values go to the log while the tester
-    # tilts and turns the console (nx_gyroLog, docs/settings.md).
-    steps += ["0:set nx_abLabel manual", "0:set nx_gyroLog 1", "0:@mark automatic part done, manual part starts"]
+    for m in CAMPAIGN:
+        steps += [enter_map(m), still(label(m))]
+    steps += ["0:set nx_abLabel manual", "0:@mark automatic part done, manual part starts"]
     script = "|".join(steps)
     settings = [
-        "RTC_ARGS=+set developer 0", "RTC_PERF_LOG=1", "RTC_CORES_LOG=5", "RTC_SYS_LOG=10",
+        "RTC_ARGS=+set developer 0", "RTC_PERF_LOG=1", "RTC_PROFILE=2", "RTC_CORES_LOG=5", "RTC_SYS_LOG=10",
         "RTC_HITCH_MS=50", "RTC_HANG_SECS=5", f"RTC_ERROR_DIALOG={error_dialog}", "RTC_MESA_CACHE=1",
         "RTC_CMD_SCRIPT=" + script,
     ]

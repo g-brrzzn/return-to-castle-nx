@@ -1,57 +1,42 @@
-RETURN TO CASTLE NX - SESSAO DE TESTE NO CONSOLE (kit8)
+RETURN TO CASTLE NX - SESSAO DE TESTE NO CONSOLE (kit9)
 =======================================================
 
-O que a v0.1.0 ainda nao conferiu num Switch:
-- areas pretas no cenario depois de varios mapas seguidos (no emulador
-  acontece; quero saber se no console tambem);
-- se o jogo pode usar o 4o nucleo (o log diz sozinho);
-- quick save/load pelo menu, o nome automatico do save, o giroscopio,
-  HOME, dock, suspender e abrir pelo album.
-O jogo tambem tem icone novo no menu.
-~4 min automaticos + ~5 min seus.
+A CAMPANHA INTEIRA: o jogo passa sozinho pelos 26 mapas, em ordem, mede
+cada um e tira uma foto de cada. So os 7 primeiros tinham sido medidos.
+Novo neste build: carregamentos que devem ser mais rapidos (a leitura dos
+.pk3 foi refeita) e menos travadas logo depois de cada carregamento.
+~10 min automaticos (pode deixar o console na mesa) + ~3 min seus.
 Basta trocar o .nro e o env.txt pelos deste kit (os paks continuam).
 
 ANTES DE COMECAR
 ----------------
 1. Copie o conteudo da pasta "sd" deste kit para a RAIZ do cartao SD.
-2. Console no modo PORTATIL (fora do dock), bateria acima de 30%.
-   Deixe o dock por perto (passo 10).
+2. Console no modo PORTATIL (fora do dock), bateria acima de 40%
+   (ou na tomada). Deixe o dock por perto (passo 7).
 
-PARTE AUTOMATICA (~4 min, nao toque em nada)
---------------------------------------------
+PARTE AUTOMATICA (~10 min, nao toque em nada)
+---------------------------------------------
 3. Abra o jogo PELO TITLE OVERRIDE (segure R ao abrir um jogo instalado).
-4. Ele carrega 6 mapas seguidos (escape1 ate crypt2) e depois a forest,
-   girando e tirando fotos na crypt1, na crypt2 e na forest.
-   OLHE A TELA: se aparecer alguma area PRETA estranha no cenario (chao,
-   parede ou teto pretos, triangulos pretos), anote em qual mapa.
+4. Ele carrega os 26 mapas um atras do outro. Se quiser, olhe de vez em
+   quando: anote qualquer area PRETA estranha no cenario ou travada feia.
+   Termina parado no ultimo mapa ("end").
 
-PARTE MANUAL (~5 min) - quando a forest parar de girar e puder andar
---------------------------------------------------------------------
-5. Giroscopio: segure o console e, devagar,
-   a) incline a tela para tras e para frente 3 vezes;
-   b) gire o console para a esquerda e para a direita 3 vezes (como um
-      volante deitado). (So mede os sensores; a mira nao muda.)
-6. Abra o menu (+), aperte X (quick save) e volte.
-   Depois abra o menu, aperte Y e confirme com A (quick load).
-   Anote se salvar e carregar pareceram rapidos.
-7. Abra o menu (+), entre em Save: anote o NOME que ele sugere e a HORA do
-   relogio do console (canto da tela HOME). Saia sem salvar (B).
-8. Aperte HOME, espere 5 s, volte ao jogo.
-9. Aperte o botao de energia (suspender), espere 5 s, acorde e volte.
-10. Coloque o console no DOCK e jogue ~1 minuto na TV. Tire do dock.
-11. Feche o jogo: HOME, depois X no jogo.
-12. Album: abra o Homebrew Menu PELO ALBUM e abra o jogo por la.
-    Espere o menu principal aparecer (~20 s) e feche (HOME, X).
-    Anote se abriu ou deu erro.
-    (Ele comeca a parte automatica de novo; tudo bem, e so fechar.)
+PARTE MANUAL (~3 min) - SO 4 COISAS, nesta ordem
+------------------------------------------------
+5. Aperte HOME, espere 5 s, volte ao jogo.
+6. Aperte o botao de energia (suspender), espere 5 s, acorde e volte.
+7. Coloque no DOCK, espere a imagem na TV, conte 30 s. Tire do dock.
+8. Abra o menu (+), aperte X (quick save). Abra o menu, aperte Y e
+   confirme com A (quick load).
+9. Feche: HOME, depois X no jogo.
 
 O QUE ME MANDAR
 ---------------
-- sdmc:/return-to-castle/logs/return-to-castle-nx.log (a abertura pelo album)
-  e return-to-castle-nx.prev.log (a sessao principal)
-- a pasta sdmc:/return-to-castle/main/screenshots
-- Suas anotacoes: areas pretas (onde?), save/load, nome do save x hora do
-  relogio, HOME, suspender, a TV (fluido? imagem certa?), o album.
+- sdmc:/return-to-castle/logs/return-to-castle-nx.log
+- sdmc:/return-to-castle/logs/profile.txt
+- a pasta sdmc:/return-to-castle/main/screenshots (tem as do kit8 tambem)
+- Anotacoes: algo preto/estranho? HOME, suspender e TV voltaram normais?
+  O quick save/load funcionou?
 
 NAO mande os arquivos do jogo (.pk3), saves ou chaves.
 

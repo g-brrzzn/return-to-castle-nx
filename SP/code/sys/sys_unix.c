@@ -281,10 +281,12 @@ FILE *Sys_FOpen( const char *ospath, const char *mode ) {
 	{
 		// Return to Castle NX: files written in many small pieces (savegames)
 		// flushed every 1 KB, each a write to the SD card: the save at a map's
-		// start took 3.5-4.6 s (kit6). A 64 KB buffer for written files.
+		// start took 3.5-4.6 s (kit6). A 64 KB buffer for written files, and
+		// for read ones too: reads refilled 1 KB at a time (the pk3s get the
+		// same in zlib-1.2.11/ioapi.c).
 		FILE *f = fopen( ospath, mode );
 
-		if ( f && ( strchr( mode, 'w' ) || strchr( mode, 'a' ) ) ) {
+		if ( f ) {
 			setvbuf( f, NULL, _IOFBF, 64 * 1024 );
 		}
 		return f;

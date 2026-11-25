@@ -6,6 +6,9 @@ What changed for players, newest first. The engineering record (every console se
 ## Unreleased
 
 - The app has an icon on the HOME menu: the top of the game's cover.
+- Faster loads: the game files are read in larger pieces, without reading the same part of the card twice. In
+  the emulator a village1 load went from 17.8-29.6 s to 8.0 s; on a console: **UNVERIFIED** (kit9 measures it).
+- Fewer stutters right after a load: the CPU stays at full clock until the first frames in game settle.
 
 ## v0.1.0 (25 November 2026)
 

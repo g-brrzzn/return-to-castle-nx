@@ -370,17 +370,36 @@ void NX_SysFrame( void )
 		// only in SV_SpawnServer and CL_InitCGame, and the UI's restart and the
 		// file reads between them ran at 1020 MHz (forest 24.5 -> 33 s). The
 		// CPU clock is the whole CPU's, the system's file service too.
-		static int clientLoading;
+		//
+		// The client's first frames in game still load (cgame registers what
+		// it draws first): kit8 had 0.3-0.8 s frames after the boost went off at
+		// the first frame in game, before the pregame screen showed. The boost
+		// now stays until 15 frames in a row take under 40 ms, at most 4 s.
+		static int clientLoading, settling, settleStart, settleGood, lastFrame;
 		int loading = NX_ClientLoading();
 
 		if ( loading != clientLoading ) {
 			clientLoading = loading;
 			if ( loading ) {
-				NX_SysLoadBegin( "client connecting" );
+				if ( settling ) {
+					settling = 0;   // a new load before the last one settled: keep its boost
+				} else {
+					NX_SysLoadBegin( "client connecting" );
+				}
 			} else {
-				NX_SysLoadEnd( "client in game" );
+				settling = 1;
+				settleStart = now;
+				settleGood = 0;
+				NX_LogPrintf( "[RTC-SYS] client in game: boost until its frames settle\n" );
+			}
+		} else if ( settling ) {
+			settleGood = ( now - lastFrame < 40 ) ? settleGood + 1 : 0;
+			if ( settleGood >= 15 || now - settleStart > 4000 ) {
+				settling = 0;
+				NX_SysLoadEnd( va( "client settled after %d ms", now - settleStart ) );
 			}
 		}
+		lastFrame = now;
 	}
 
 	if ( nx_cpuBoost->modified ) {
