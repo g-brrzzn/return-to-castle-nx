@@ -1,33 +1,41 @@
-# Return to Castle NX
+<h1 align="center">Return to Castle NX</h1>
 
-A native Nintendo Switch port of *Return to Castle Wolfenstein* (single player), as homebrew. It is built on
-[iortcw](https://github.com/iortcw/iortcw), the community-maintained version of the game's GPL source code. It is not
-an emulator: the engine and the game code are compiled for the Switch's ARM64 processor, and draw through desktop
-OpenGL on Mesa (nouveau).
+<p align="center"><em>Return to Castle Wolfenstein's single-player campaign, on the Nintendo Switch</em></p>
 
-**Bring your own game files.** This project contains no game data. You need your own copy of the PC game.
+Play the PC version of *Return to Castle Wolfenstein*'s single-player campaign on your Nintendo Switch, as homebrew:
+the campaign, played with the controller, with quick saves and 60 fps in handheld mode. It is not an emulator. The game's own
+source code is compiled to run directly on the Switch's processor, so it runs as a native app.
 
-> **Status: in testing, no release yet.** On a Switch in handheld mode the campaign's maps run at **60 fps at
-> 1280x720**, a map loads in 14-15 s and a save takes under a second. Not yet checked on a console: docked play,
-> HOME and sleep while running. See [Known issues](#known-issues).
+Under the hood: the port is built on [iortcw](https://github.com/iortcw/iortcw), the community-maintained version of
+the game's GPL source code, with a Switch layer for the system's services (files, controllers, the screen, sleep and
+HOME) and graphics through OpenGL on Mesa/Nouveau.
 
 ## Requirements
 
-- **A Switch that runs homebrew** (custom firmware such as Atmosphère). Tested on firmware 23.0.1.
-- **Your own copy of Return to Castle Wolfenstein for PC** (retail, GOG or Steam), with the latest official patch.
-- About 1 GB free on the SD card.
+- **A Switch that runs homebrew** (custom firmware such as Atmosphère).
+- **About 1 GB free on the SD card:** the game's data (about 750 MB) plus the app, your saves and the shader cache.
+- **Your own copy of the PC game**, *Return to Castle Wolfenstein*, from a disc, GOG or Steam, with the latest
+  official patch. Only its data files are used: the four or five `.pk3` files of its `Main` folder.
 
 ## How to install
 
-`sdmc:/` is the root of your SD card.
+`sdmc:/` below is the root of your SD card.
 
-1. **Get the app:** `return-to-castle-nx.nro`, into `sdmc:/switch/`. There is no public release yet; testers get a
-   build in a test kit, or build it themselves ([Building](#building-from-source)).
-2. **Copy the game's files** from the `Main` folder of your PC install to `sdmc:/return-to-castle/main/`:
-   `pak0.pk3`, `sp_pak1.pk3`, `sp_pak2.pk3`, `sp_pak3.pk3`, and `sp_pak4.pk3` if your copy has it (the Game of the
-   Year edition does).
-3. **Start it by title override:** hold R while opening any installed game, then pick the app in the Homebrew Menu.
-   (From the album the system gives homebrew less memory than the game uses: untested.)
+1. **Download the app:** `return-to-castle-nx.nro` from the [latest release](../../releases/latest), and put it in
+   `sdmc:/switch/`. (No release is out yet: until then, testers get the app with a test kit.)
+2. **Copy the game's files** to `sdmc:/return-to-castle/main/`: `pak0.pk3`, `sp_pak1.pk3`, `sp_pak2.pk3`,
+   `sp_pak3.pk3`, and `sp_pak4.pk3` if your copy has it (the Game of the Year edition does). They are in the `Main`
+   folder where the game is installed on your PC, see [Finding the game's files](#finding-the-games-files).
+3. **Start the game by title override:** on the HOME menu, hold **R** while you open any game you own, and the
+   Homebrew Menu opens in its place. Choose *Return to Castle NX* there.
+
+Started this way the game gets all of the console's memory. It also starts from the album, but there the system
+gives homebrew much less memory than the game uses, so it may not run.
+
+The settings for play are built in, so no settings file is needed. The game makes its own folders on the card for
+your settings, saves, shader cache and logs.
+
+The finished SD card:
 
 ```text
 sdmc:/
@@ -36,14 +44,27 @@ sdmc:/
     main/  pak0.pk3  sp_pak1.pk3  sp_pak2.pk3  sp_pak3.pk3  (sp_pak4.pk3)
 ```
 
-The game writes its settings, saves, shader cache and log under `sdmc:/return-to-castle/`.
+**Updating:** download the new release and replace `sdmc:/switch/return-to-castle-nx.nro` with the new one. Your
+saves, settings and game files are kept. [CHANGELOG.md](CHANGELOG.md) lists what each version changes.
 
-**Updating:** replace the `.nro`; settings and saves stay. **Uninstalling:** delete the `.nro` and the
-`return-to-castle` folder (copy `main/save/` first to keep your saves).
+**Uninstalling:** delete `sdmc:/switch/return-to-castle-nx.nro` and `sdmc:/return-to-castle/`. Your saves are in
+`sdmc:/return-to-castle/main/save/`: copy that folder first if you want to keep them.
 
-More: [docs/playing.md](docs/playing.md).
+### Finding the game's files
+
+- **GOG:** usually `C:\GOG Games\Return to Castle Wolfenstein\Main`. In GOG Galaxy, the game's *Manage installation*
+  menu has *Show folder*.
+- **Steam:** right-click the game in your library, choose *Manage* and then *Browse local files*, and open `Main`.
+- **Disc:** install the game on a PC and apply the latest official patch; the files are in `Main` in the folder
+  you installed to.
+
+Copy only the `.pk3` files. The game's other files (programs, configs, the multiplayer files `mp_pak*.pk3`) are not
+needed.
 
 ## Controls
+
+The game is played with the controller everywhere, menus included. In menus, either stick moves a cursor, **A**
+clicks and **B** goes back. In play:
 
 | Button | In play | In menus |
 |---|---|---|
@@ -54,80 +75,89 @@ More: [docs/playing.md](docs/playing.md).
 | B / A | Jump / use | Back / click |
 | Y / X | Reload / kick | |
 | D-pad | Previous weapon, use item, lean left and right | Arrow keys |
-| + / - | Menu / notebook | Back |
+| + / - | Pause menu / notebook | Back |
 
-- **Pause menu:** X quick save, Y quick load (after asking: A loads, B cancels).
-- **Saving:** the Save page fills in a name (map, date, time), so saving is A on Save.
-- **Cutscenes:** A, B or + skips them.
-- The HUD and menus keep their proportions on the 16:9 screen. Your changes in the game's controls menu are kept.
+- **Quick save and quick load:** in the pause menu (**+**), **X** saves and **Y** loads, after asking first (**A**
+  loads, **B** cancels).
+- **Saving with a name:** the Save page already has one filled in (the map, the date and the time), so **A** on Save
+  is enough. Choosing your own name opens the Switch's keyboard.
+- **Cutscenes:** **A**, **B** or **+** skips them.
+- Changes you make in the game's controls menu are kept.
 
-## Known issues
-
-- Docked play, HOME and back, and sleep and wake have not been checked on a console yet.
-- The first frames after a load take about a second.
-- Gyro aiming is written but off (`nx_gyro 1`) until its axes are checked.
-- Single player only.
-
-The full list, with what is fixed and what is open: [docs/known-issues.md](docs/known-issues.md).
+[docs/playing.md](docs/playing.md) has every control, the settings you can change, saves, and how to send logs.
 
 ## Reporting a problem
 
-1. When something goes wrong, **mark the moment**: hold ZL + ZR and click the left stick.
-2. Close the game (HOME, then X).
-3. Send `sdmc:/return-to-castle/logs/return-to-castle-nx.log` in an issue (bug report template), with what you saw.
+The game always writes a log that shows us what happened. To send it:
 
-Never send the game's files, saves or keys. Details: [docs/playing.md](docs/playing.md#sending-logs).
+1. **Play** until the problem happens. When it does, hold **ZL + ZR and click the left stick**: it marks that moment
+   in the log.
+2. **Close the game** from the HOME menu.
+3. **Take the log** from your SD card: `sdmc:/return-to-castle/logs/return-to-castle-nx.log` (the run before is kept
+   next to it as `return-to-castle-nx.prev.log`). A session's log is small; zip it if GitHub does not take it.
+4. **Open a [bug report](../../issues/new?template=bug_report.md)**, fill it in (handheld or docked, where in the game,
+   what you saw or heard) and attach the log.
+
+Never send the game's files, saves or keys. The log holds no personal data.
 
 ## Performance
 
-Handheld, 1280x720, on the console:
+What the port does to run well on the Switch. Every change was measured on a real Switch; its session and evidence
+are in [docs/progress-log.md](docs/progress-log.md), and each one can be turned off ([docs/performance.md](docs/performance.md)).
 
-| | Before | Now |
-|---|---|---|
-| Frame rate (forest, escape1) | 30 fps | **60 fps** |
-| GPU per frame (forest) | 27.6 ms | 5-7 ms |
-| Loading a map | 24.5-33 s | 14-15 s |
-| Saving | 3.6-4.6 s | 0.15-0.6 s |
-| Start to the main menu (longest frame) | 8.8-15.4 s | 1.9 s |
+**Frame rate**
+- 60 fps in handheld mode at 1280x720, on the console's usual handheld clocks (the GPU at 307.2 MHz). The GPU uses
+  about a third of each frame, the game's code about half.
+- The system's CPU boost speeds up loading but drops the GPU to 76.8 MHz, so the port turns it on only while a map
+  loads. Left on, the game ran at 30 fps.
+- Lens flares are tested with occlusion queries the GPU answers two frames later, instead of a depth read that made
+  the processor wait for the GPU every frame.
+- Mesa gets each draw's vertex range, and frames without a 3D view (menus, loading screens) no longer wait for the
+  GPU.
 
-- **Clocks:** the port had left the system's CPU boost for loading on all game, a configuration that runs the GPU at
-  76.8 MHz. The boost now runs only while loading, so play runs on the usual handheld clocks (GPU 307.2 MHz).
-- **Loads and saves on the SD card:** each file the game opened inside a `.pk3` searched the zip again (~70 small
-  reads); saves were written to the card 1 KB at a time. Both fixed.
-- **No GPU waits in the frame:** lens flares through occlusion queries read two frames later, instead of a depth
-  read that stopped the CPU every frame.
+**Loading and saving**
+- A map loads in 14-15 s (it took 25-33 s). Each file the game opened inside a `.pk3` used to search the whole archive
+  again, about 70 small reads from the card; now it reuses what the first search found.
+- The CPU boost covers the whole load, the system's file service included.
+- Saving takes 0.15-0.6 s (it took 3.6-4.6 s): saves were written to the card 1 KB at a time, now 64 KB.
+- Starting the game no longer restarts the video a second time after it was closed from the HOME menu.
 
-Every change has a switch to turn it off and a measurement behind it: [docs/performance.md](docs/performance.md).
+**Next:** the first frames after a load, the time a load spends reading the card, and measurements in docked mode.
 
 ## Building from source
 
-Needs devkitPro (devkitA64, libnx) and the Switch portlibs for SDL2 and Mesa; then `make -C nx`.
-[docs/BUILDING.md](docs/BUILDING.md).
+Only needed to change the code: players use the release. Tested on Windows with devkitPro (devkitA64, libnx) and its
+Switch packages for SDL2 and Mesa. In outline:
+
+1. **Install devkitPro** and the packages `switch-dev switch-sdl2 switch-mesa switch-libdrm_nouveau`.
+2. **Build** with `make -C nx` from the repository's root. The app is `release/return-to-castle-nx.nro`.
+
+Details, and sending a build to the console over Wi-Fi: [docs/BUILDING.md](docs/BUILDING.md).
 
 ## How to collaborate
 
-- [docs/playing.md](docs/playing.md): installing, controls, saves, settings, sending logs.
-- [docs/settings.md](docs/settings.md): every setting the port adds.
-- [docs/progress-log.md](docs/progress-log.md): every console session, what it measured and what it changed.
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the port is put together, and every change inside the engine.
-- [docs/TESTING.md](docs/TESTING.md): emulator tests, console sessions, the log, the profiler.
-- [CONTRIBUTING.md](CONTRIBUTING.md): how changes are made and measured.
-- [CHANGELOG.md](CHANGELOG.md): what changed for players.
+- **Test and bring logs:** see [Reporting a problem](#reporting-a-problem); [docs/playing.md](docs/playing.md) has the
+  details.
+- **Change the code:** read [CONTRIBUTING.md](CONTRIBUTING.md). Then [docs/progress-log.md](docs/progress-log.md) has
+  every console session, newest first, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) the code map and every change
+  inside the engine, and [docs/settings.md](docs/settings.md) every setting the port adds.
+- **Tests** (in the Ryubing emulator and on the console): [docs/TESTING.md](docs/TESTING.md).
+- **What is still open:** [docs/known-issues.md](docs/known-issues.md).
 
-The method behind the testing is [recomp-playbook](https://github.com/g-brrzzn/recomp-playbook).
+The testing method is [recomp-playbook](https://github.com/g-brrzzn/recomp-playbook)'s.
 
-## Licence and credits
+## Credits
 
-Return to Castle NX is free software under the **GNU GPL version 3**, with id Software's additional terms:
-[LICENCE.md](LICENCE.md) and [SP/COPYING.txt](SP/COPYING.txt). Third-party components and their licences:
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+This port is developed by Gabriel B ([g-brrzzn](https://github.com/g-brrzzn)). It is built on id Software's GPL
+release of the game's source code and on iortcw; the components it uses, and their licences, are listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Return to Castle NX is free software under the GNU GPL version 3,
+with id Software's additional terms ([LICENCE.md](LICENCE.md), [SP/COPYING.txt](SP/COPYING.txt)).
 
-- **Return to Castle Wolfenstein GPL source code:** Copyright (C) 1999-2010 id Software LLC, a ZeniMax Media company.
-- **iortcw:** the iortcw contributors. Its original README is kept in [docs/README-iortcw.md](docs/README-iortcw.md).
-- **The Switch port** (`nx/` and the changes marked "Return to Castle NX" in `SP/`): Return to Castle NX
-  contributors.
+**Disclaimer.** This is a fan project, not affiliated with or endorsed by id Software, ZeniMax Media, Bethesda
+Softworks or Nintendo. *Return to Castle Wolfenstein* and *Wolfenstein* are trademarks of ZeniMax Media Inc., used here
+only to say which game this port runs; the game's content belongs to its owners. The repository contains none of the
+game's data. Use your own legally obtained copy. Made by fans, for fans. Thanks for playing.
 
-**Disclaimer.** This is an unofficial fan project. It is not affiliated with or endorsed by id Software, ZeniMax
-Media, Bethesda Softworks or Nintendo. *Return to Castle Wolfenstein* and *Wolfenstein* are trademarks of ZeniMax
-Media Inc.; they are used here only to say which game this port runs. The repository contains none of the game's
-data: use your own legally obtained copy.
+<br>
+
+<p align="center"><em>Good luck, Agent.</em></p>

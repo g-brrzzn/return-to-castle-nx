@@ -2,8 +2,8 @@
 
 [docs](README.md) › Known issues
 
-For contributors: each entry says what is fixed, what is still open, and the evidence (sessions in
-[progress-log.md](progress-log.md)). Players see the short list in the [README](../README.md#known-issues).
+What is fixed, what is still open, and the evidence (sessions in [progress-log.md](progress-log.md)). Nothing here
+stops the game from being played.
 
 ## Not yet checked on a console
 
