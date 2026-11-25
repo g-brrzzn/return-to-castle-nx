@@ -21,8 +21,8 @@ stops the game from being played.
   `nx_drawRange`, lightmaps (`r_vertexLight 1`), GL fog (its values logged, sane), the emulator's graphics backend
   (OpenGL and Vulkan) and its memory mode (`SoftwarePageTable`). The game uploads no world texture with black data,
   and every draw's indices are inside the vertex range it gives.
-- **Still open:** whether a Switch shows it (**UNVERIFIED**: no kit session reported it). If it does not, it is the
-  emulator's.
+- **Still open:** whether a Switch shows it (**UNVERIFIED**: no kit session reported it; kit8 took the screenshots
+  on a console but they have not been read yet). If it does not, it is the emulator's.
 
 ## Docked play is unmeasured
 

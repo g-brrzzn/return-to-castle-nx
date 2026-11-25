@@ -18,6 +18,7 @@ All sessions: handheld, firmware 23.0.1, started by title override (an applicati
 
 | Session | Build | Forest 720p | Escape1 720p | Forest load | Save | What it settled |
 |---|---|---|---|---|---|---|
+| [kit8](#kit8) | 35a4aa92 | 60 fps | 60 fps | 12.8 s | — | Core 3 is the system's; seven loads in a row |
 | [kit7](#kit7) | 0535e685 | 60 fps | 60 fps | 14.0 s | 0.15-0.6 s | Loads and saves fixed |
 | [kit6](#kit6) | d9f7fa39 | 60 fps | 60 fps | 33.0 s | 3.6-4.6 s | 60 fps as shipped |
 | [kit5](#kit5) | c0f957bf | 30 fps | 30 fps | 24.5 s | — | The GPU ran at 76.8 MHz |
@@ -27,6 +28,22 @@ All sessions: handheld, firmware 23.0.1, started by title override (an applicati
 | [kit1](#kit1) | deaf1e91 | 30 fps | 30 fps | 26-33 s | — | First run on a console |
 
 ---
+
+## kit8
+
+**2026-11-25 · build 35a4aa92 (after v0.1.0) · ~4 min automatic, then ~75 s in forest**
+
+- **Changed:** nothing for players but the HOME icon; a start-up probe for core 3.
+- **Expected:** core 3 refused (the process core mask is 0x7); the same loads and 60 fps as kit7 after seven maps in
+  a row; whether the emulator's black surfaces show on a console (screenshots in crypt1, crypt2 and forest).
+- **Measured:**
+  - Core 3: `threadCreate` on it fails with 0xe201 (invalid core), as in the emulator. Cores 0-2 only.
+  - Loads, in a row: escape1 16.1 s, escape2 14.1 s, tram 13.6 s, village1 15.1 s, crypt1 13.4 s, crypt2 12.1 s,
+    forest 12.8 s. No slow-down along the row.
+  - 60 fps in every state after each load, and in the free play at the end (p50 16.67 ms, p99 16.95 ms).
+- **Open:** the screenshots did not come back with the logs, so the black surfaces are still unchecked on a console.
+  The tester's steps were barely done (two moves of the gyro, no quick save, HOME, sleep, dock or album start).
+  First frames after a load: 0.8-1.9 s (`client` in the `[RTC-HITCH]` lines right after each load).
 
 ## kit7
 

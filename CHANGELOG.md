@@ -3,6 +3,10 @@
 What changed for players, newest first. The engineering record (every console session, what it measured) is
 [docs/progress-log.md](docs/progress-log.md).
 
+## Unreleased
+
+- The app has an icon on the HOME menu: the top of the game's cover.
+
 ## v0.1.0 (25 November 2026)
 
 The first public build, a **pre-release**: the campaign plays well in handheld mode, and a few things have not been
