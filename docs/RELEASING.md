@@ -9,7 +9,8 @@ A release is only the app: never the game's data.
 
 - The console sessions since the last release are in [progress-log.md](progress-log.md), and nothing they found
   breaks play. Open items are in [known-issues.md](known-issues.md).
-- In the emulator, with this commit: `h0`, `smoke`, `savemenu` and `levels` pass ([TESTING.md](TESTING.md#tests)).
+- In the emulator, with this commit: `h0`, `smoke`, `savemenu`, `aspect`, `menupad`, `menuclean` and `levels` pass
+  ([TESTING.md](TESTING.md#tests)); look at the screenshots of `menupad` and `menuclean`.
 - Anything not yet checked on a console is said in the release notes. While something that matters to players is
   unchecked (docked play, HOME, sleep), the release is a **pre-release**.
 
@@ -58,4 +59,5 @@ its ELF names the crashes players send.
 
 | Version | Date | Commit | Kind |
 |---|---|---|---|
+| v1.0.0 | 25 November 2026 | see the tag | release |
 | v0.1.0 | 25 November 2026 | see the tag | pre-release |

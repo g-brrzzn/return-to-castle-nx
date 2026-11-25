@@ -15,23 +15,21 @@ HOME) and graphics through OpenGL on Mesa/Nouveau.
 ## Features
 
 **Made for the Switch**
-- **60 fps in handheld mode**, the whole campaign, and maps that load in 10-13 seconds *(next release; 14-15 in
-  v0.1.0)*.
+- **60 fps in handheld mode**, the whole campaign, and maps that load in 10-13.5 seconds.
 - **Widescreen done right:** the HUD and the menus keep their proportions on the 16:9 screen, the crosshair stays
   round, and the HUD sits in the corners.
 - **Docked and handheld:** the picture follows the mode, 1280x720 in your hands and 1920x1080 on the TV, switching by
-  itself when you dock or undock.
+  itself when you dock or undock (docked play is not yet checked on a console).
 - **HOME and sleep:** the game pauses its sound when you leave it and picks up where you were.
 
 **Played with the controller, everywhere**
 - **Menus with the d-pad:** move from option to option with the d-pad or the left stick, **A** to choose, **B** to go
-  back; no mouse pointer to steer *(next release)*. The right stick still brings a pointer back if you want one.
+  back; no mouse pointer to steer The right stick still brings a pointer back if you want one.
 - **A Controls page in Switch buttons:** it shows ZR, A, the sticks and so on, and you change a control by pressing
-  the new button *(next release)*.
+  the new button.
 - **Only options that make sense here:** the PC's mouse, video-mode and graphics-card settings, multiplayer and mods
-  are taken out of the menus *(next release)*.
-- **Safer questions:** "quit the game?" opens on **No**, so two presses of **A** never close it by accident *(next
-  release)*.
+  are taken out of the menus.
+- **Safer questions:** "quit the game?" opens on **No**, so two presses of **A** never close it by accident.
 - **Cutscenes** skip with **A**, **B** or **+**.
 
 **Saving made quick**
@@ -99,7 +97,7 @@ needed.
 
 The game is played with the controller everywhere, menus included. In menus, the d-pad or the left stick moves from
 option to option, left and right change a setting, **A** chooses and **B** goes back; the right stick brings out a
-pointer if you prefer one. (In v0.1.0 either stick moves a pointer.) In play:
+pointer if you prefer one. In play:
 
 | Button | In play | In menus |
 |---|---|---|
@@ -152,16 +150,16 @@ are in [docs/progress-log.md](docs/progress-log.md), and each one can be turned 
   GPU.
 
 **Loading and saving**
-- A map loads in 14-15 s (it took 25-33 s). Each file the game opened inside a `.pk3` used to search the whole archive
-  again, about 70 small reads from the card; now it reuses what the first search found.
+- A map loads in 10-13.5 s (it took 25-33 s). Each file the game opened inside a `.pk3` used to search the whole
+  archive again, about 70 small reads from the card; now it reuses what the first search found.
 - The CPU boost covers the whole load, the system's file service included.
 - The game no longer asks the card about files that are not there: before each file in a `.pk3` it looked for a
   loose copy in every folder, a slow question for an SD card. Remembering which folders do not exist took 2-2.6 s off
-  each load (escape1 16.1 → 13.5 s) *(next release)*.
+  each load (escape1 16.1 → 13.5 s).
 - Saving takes 0.15-0.6 s (it took 3.6-4.6 s): saves were written to the card 1 KB at a time, now 64 KB.
 - Starting the game no longer restarts the video a second time after it was closed from the HOME menu.
 
-**Next:** the first frames after a load, the time a load spends reading the card, and measurements in docked mode.
+**Next:** reading the card while the processor works (a second core), and measurements in docked mode.
 
 ## Building from source
 

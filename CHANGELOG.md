@@ -3,23 +3,39 @@
 What changed for players, newest first. The engineering record (every console session, what it measured) is
 [docs/progress-log.md](docs/progress-log.md).
 
-## Unreleased
+## v1.0.0 (25 November 2026)
 
-- The app has an icon on the HOME menu: the top of the game's cover.
-- The game files are read in larger pieces, without reading the same part of the card twice. In the emulator a
-  village1 load went from 17.8-29.6 s to 8.0 s; on a console it made no difference (kit9).
-- Fewer stutters right after a load: the CPU stays at full clock until the first frames in game settle.
-- Faster loads: the game no longer asks the SD card for files that are not there (it remembers which folders do not
-  exist) and reads the game files in bigger pieces. Measured on a Switch: 2.0-2.6 s shorter, escape1 16.1 → 13.5 s,
-  forest 12.8 → 10.5 s.
-- Menus with the controller: the d-pad and the left stick move from option to option, A chooses, B goes back, and
-  the mouse pointer is hidden until the right stick moves it. Lists of saves load with A; up and down leave a list at
-  its ends; left and right change a setting.
-- The Controls page shows the Switch's buttons (ZR, A, the sticks...) instead of a keyboard's keys, and binds the
-  button you press next (+ cancels). Its hints name the buttons.
-- Options that mean nothing on the Switch are out of the menus: the mouse settings, the PC's video mode, colour depth,
-  fullscreen, graphics-card options, the quality presets (they set 640x480), multiplayer and mods.
-- "Quit the game?" and other yes/no questions open on No.
+The whole campaign, played on a Switch at 60 fps, with menus made for the controller.
+
+**Menus made for the controller**
+- The d-pad and the left stick move from option to option, **A** chooses, **B** goes back; no mouse pointer to
+  steer (the right stick brings one back if you want it). Left and right change a setting; **A** on a save in the
+  Load list loads it.
+- The Controls page shows the Switch's buttons (ZR, A, the sticks...) instead of a keyboard's keys; choose an action
+  with **A** and press the new button (**+** cancels).
+- Options that mean nothing on the Switch are out of the menus: the mouse settings, the PC's video mode, colour
+  depth, fullscreen, graphics-card options, the quality presets (they set 640x480), multiplayer and mods.
+- "Quit the game?" and the other yes/no questions open on **No**.
+
+**Faster**
+- Maps load in 10-13.5 s instead of 13.5-16 s: the game no longer asks the SD card about files that are not there
+  (measured on a Switch: escape1 16.1 → 13.5 s, forest 12.8 → 10.5 s).
+- Fewer stutters right after a load: the processor stays at full speed until the first frames in game settle.
+- 60 fps measured on all 26 maps of the campaign in handheld mode (dam, the busiest, averages 57.6).
+
+**And**
+- An icon on the HOME menu.
+- HOME and sleep checked on a Switch: the game comes back where it was.
+
+**Installing or updating:** extract the zip to the root of your SD card (it replaces the app; your saves and
+settings stay). First time: copy your game's `.pk3` files too, see the [README](README.md#how-to-install).
+
+**Not yet checked on a console**
+- Docked play (the game switches to 1920x1080 when docked).
+- Starting from the album (the system gives homebrew less memory there).
+- Gyro aiming (in the game, off by default).
+
+If something goes wrong, [send us the log](README.md#reporting-a-problem).
 
 ## v0.1.0 (25 November 2026)
 
