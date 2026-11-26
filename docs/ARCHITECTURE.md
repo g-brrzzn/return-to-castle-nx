@@ -28,8 +28,9 @@ Each is marked with a "Return to Castle NX" comment:
 | `SP/code/qcommon/vm.c` | `VM_Create` asks for a built-in module first; `VM_Free` does not unload it. |
 | `SP/code/qcommon/net_ip.c` | No `<ifaddrs.h>` on the Switch (the engine's portable fallback finds the local address). |
 | `SP/code/sys/sys_main.c` | A stale PID file (the last run closed from HOME) is only reported: no "safe" video mode, which cost a second video restart at every start. |
-| `SP/code/sys/sys_unix.c` | No `<sys/mman.h>` on the Switch; `Sys_FOpen` gives written files a 64 KB buffer (savegames flushed every 1 KB to the SD card). |
+| `SP/code/sys/sys_unix.c` | No `<sys/mman.h>` on the Switch; `Sys_FOpen` gives written files a 64 KB buffer (savegames flushed every 1 KB to the SD card) and fails at once in folders known not to exist (the cache is cleared by `Sys_Mkdir`). |
 | `SP/code/qcommon/files.c`, `SP/code/zlib-1.2.11/unzip.c` | A file the game modules open gets its own handle on the pk3 from `unzReOpen`, a copy of the open pak's state, instead of `unzOpen` searching the zip's directory again. |
+| `SP/code/zlib-1.2.11/ioapi.c`, `unzip.c` | The pk3s read through a 64 KB buffer of the port's own (seeks are free), inflate reads 128 KB at a time, and a thread on core 2 reads ahead while a file streams (`nx_pakPrefetch`). |
 | `SP/code/qcommon/common.c` | Calls `NX_Frame()` at the end of every `Com_Frame`. `Com_RealTime` takes the console's local time from `NX_LocalTime` (newlib's `localtime` is UTC here). |
 | `SP/code/renderer/tr_cmds.c` | Hands each frame's counters to `NX_RenderStatsFrame()` before they are cleared. |
 | `SP/code/renderer/tr_init.c` | `RB_ReadPixels` asks `NX_ReadPixelsWide()` first (whole-frame screenshots in Ryubing, when `nx_readbackWide` is 1). |

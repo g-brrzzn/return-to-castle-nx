@@ -375,6 +375,10 @@ int NX_ClientLoading( void );
 void __real_SCR_UpdateScreen( void );
 static int nxLoadDrawn, nxLoadSkipped;
 
+// The pk3 read-ahead thread (SP/code/zlib-1.2.11/ioapi.c): nx_pakPrefetch 0 turns it off.
+extern int nx_pakPrefetch;
+void NX_PakPrefetchStats( unsigned *asked, unsigned *used, unsigned *waited );
+
 void __wrap_SCR_UpdateScreen( void )
 {
 	static cvar_t *nx_loadDrawMs;
@@ -417,7 +421,7 @@ void NX_SysExit( void )
 void NX_SysFrame( void )
 {
 	static int lastLog;
-	static cvar_t *nx_gpuBoost, *nx_perfConfig, *nx_gpuClockMHz, *nx_cpuClockMHz;
+	static cvar_t *nx_gpuBoost, *nx_perfConfig, *nx_gpuClockMHz, *nx_cpuClockMHz, *nx_pakPrefetchCvar;
 	static qboolean firstCheck = qtrue;
 	int now = Sys_Milliseconds();
 
@@ -427,6 +431,7 @@ void NX_SysFrame( void )
 		nx_gpuClockMHz = Cvar_Get( "nx_gpuClockMHz", "0", 0 );
 		nx_cpuClockMHz = Cvar_Get( "nx_cpuClockMHz", "0", 0 );
 		nx_cpuBoost = Cvar_Get( "nx_cpuBoost", "1", 0 );
+		nx_pakPrefetchCvar = Cvar_Get( "nx_pakPrefetch", "1", CVAR_ARCHIVE );
 		nx_gpuClockMHz->modified = qfalse;
 		nx_cpuClockMHz->modified = qfalse;
 		nx_cpuBoost->modified = qfalse;
@@ -437,6 +442,7 @@ void NX_SysFrame( void )
 		NX_SysLogHealth();
 		NX_SysLogClocks( "start (cpu boost on)" );
 	}
+	nx_pakPrefetch = nx_pakPrefetchCvar->integer;
 
 	{
 		// The whole of a map's load on the client's side: kit6 had the boost
@@ -472,6 +478,12 @@ void NX_SysFrame( void )
 				NX_SysLoadEnd( va( "client settled after %d ms", now - settleStart ) );
 				NX_LogPrintf( "[RTC-LOAD] loading screen: %d redraws, %d skipped (nx_loadDrawMs)\n",
 					nxLoadDrawn, nxLoadSkipped );
+				{
+					unsigned asked, used, waited;
+					NX_PakPrefetchStats( &asked, &used, &waited );
+					NX_LogPrintf( "[RTC-LOAD] pk3 read ahead (nx_pakPrefetch %d): %u blocks of 256 KB asked, %u used, "
+						"%u of them waited for\n", nx_pakPrefetch, asked, used, waited );
+				}
 				nxLoadDrawn = nxLoadSkipped = 0;
 			}
 		}

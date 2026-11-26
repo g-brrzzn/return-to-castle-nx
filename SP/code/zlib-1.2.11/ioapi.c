@@ -234,6 +234,17 @@ static int ZCALLBACK ferror_file_func (voidpf opaque, voidpf stream)
    straight to the caller's memory. Files opened for writing are plain. */
 #define NXZ_BUF (64 * 1024)
 
+/* Reading ahead (nx_pakPrefetch, set by nx_sys.c; 0 turns it off). When the
+   game reads on from where its last read ended (inflating a file), the next
+   256 KB are read by a thread on core 2 while the main thread inflates what it
+   has: reading the card and inflating overlap instead of taking turns. Reads
+   elsewhere in a pk3 (a small file's header) stay as above. */
+#include <switch.h>
+#define NXZ_BIG (256 * 1024)
+int nx_pakPrefetch = 1;
+
+enum { NXZ_IDLE, NXZ_ASKED, NXZ_READING, NXZ_READY };
+
 typedef struct
 {
     FILE *f;
@@ -244,7 +255,108 @@ typedef struct
     size_t bufLen;
     ZPOS64_T size;      /* (ZPOS64_T)-1 until a seek from the end asks */
     unsigned char *buf;
+    size_t bufCap;
+    ZPOS64_T lastEnd;   /* where the last read from the file ended */
+    /* the read ahead: pbuf holds [pPos, pPos + pLen) once pState is READY */
+    Mutex m;            /* held by whoever uses f, and around the p* fields */
+    CondVar cv;
+    int pState;
+    ZPOS64_T pPos;
+    size_t pLen;
+    unsigned char *pbuf;
+    int queued;
+    int run;            /* 256 KB blocks read in a row, each from the last one's end */
 } nxzfile_t;
+
+/* One reader thread for every file, and a small queue of files to read ahead. */
+#define NXZ_QUEUE 16
+static Thread nxzThread;
+static int nxzThreadState;      /* 0 not tried, 1 running, -1 could not start */
+static Mutex nxzQueueLock;
+static CondVar nxzQueueCv;
+static nxzfile_t *nxzQueue[NXZ_QUEUE];
+static int nxzQueued;
+static nxzfile_t *nxzCurrent;   /* the file the thread is reading, or NULL */
+static unsigned nxzAhead, nxzAheadUsed, nxzAheadWait;
+
+void NX_PakPrefetchStats (unsigned *asked, unsigned *used, unsigned *waited)
+{
+    *asked = nxzAhead; *used = nxzAheadUsed; *waited = nxzAheadWait;
+    nxzAhead = nxzAheadUsed = nxzAheadWait = 0;
+}
+
+static void nxz_threadMain (void *arg)
+{
+    (void)arg;
+    for (;;)
+    {
+        nxzfile_t *z;
+        int i;
+        mutexLock(&nxzQueueLock);
+        while (nxzQueued == 0)
+            condvarWait(&nxzQueueCv, &nxzQueueLock);
+        z = nxzQueue[0];
+        for (i = 1; i < nxzQueued; i++)
+            nxzQueue[i - 1] = nxzQueue[i];
+        nxzQueued--;
+        z->queued = 0;
+        nxzCurrent = z;
+        mutexUnlock(&nxzQueueLock);
+
+        mutexLock(&z->m);
+        if (z->pState == NXZ_ASKED)
+        {
+            size_t n = 0;
+            z->pState = NXZ_READING;
+            if (FSEEKO_FUNC(z->f, (long long)z->pPos, SEEK_SET) == 0)
+                n = fread(z->pbuf, 1, NXZ_BIG, z->f);
+            z->pLen = n;
+            z->pState = NXZ_READY;
+            condvarWakeAll(&z->cv);
+        }
+        mutexUnlock(&z->m);
+
+        mutexLock(&nxzQueueLock);
+        nxzCurrent = NULL;
+        condvarWakeAll(&nxzQueueCv);
+        mutexUnlock(&nxzQueueLock);
+    }
+}
+
+/* Ask for [at, at + NXZ_BIG) to be read ahead; z->m is held. */
+static void nxz_askAhead (nxzfile_t *z, ZPOS64_T at)
+{
+    if (nxzThreadState == 0)
+    {
+        mutexInit(&nxzQueueLock);
+        condvarInit(&nxzQueueCv);
+        /* core 2: the main thread runs on cores 0 and 1 */
+        if (R_SUCCEEDED(threadCreate(&nxzThread, nxz_threadMain, NULL, NULL, 0x4000, 0x2B, 2)) &&
+            R_SUCCEEDED(threadStart(&nxzThread)))
+            nxzThreadState = 1;
+        else
+            nxzThreadState = -1;
+    }
+    if (nxzThreadState < 0)
+        return;
+    if (z->pbuf == NULL && (z->pbuf = (unsigned char *)malloc(NXZ_BIG)) == NULL)
+        return;
+    mutexLock(&nxzQueueLock);
+    if (z->queued || nxzQueued < NXZ_QUEUE)
+    {
+        z->pPos = at;
+        z->pLen = 0;
+        z->pState = NXZ_ASKED;
+        nxzAhead++;
+        if (!z->queued)
+        {
+            nxzQueue[nxzQueued++] = z;
+            z->queued = 1;
+        }
+        condvarWakeAll(&nxzQueueCv);
+    }
+    mutexUnlock(&nxzQueueLock);
+}
 
 static voidpf nxz_wrap (FILE *f, const char *mode)
 {
@@ -254,6 +366,8 @@ static voidpf nxz_wrap (FILE *f, const char *mode)
     z = (nxzfile_t *)calloc(1, sizeof(*z));
     if (z == NULL) { fclose(f); return NULL; }
     z->f = f;
+    mutexInit(&z->m);
+    condvarInit(&z->cv);
     z->writing = (mode[0] != 'r');
     z->size = (ZPOS64_T)-1;
     if (!z->writing)
@@ -261,6 +375,7 @@ static voidpf nxz_wrap (FILE *f, const char *mode)
         setvbuf(f, NULL, _IONBF, 0);
         z->buf = (unsigned char *)malloc(NXZ_BUF);
         if (z->buf == NULL) { fclose(f); free(z); return NULL; }
+        z->bufCap = NXZ_BUF;
     }
     return z;
 }
@@ -309,18 +424,80 @@ static uLong ZCALLBACK nxz_read (voidpf opaque, voidpf stream, void *buf, uLong 
             z->pos += n; dst += n; done += n; size -= n;
             continue;
         }
-        if (FSEEKO_FUNC(z->f, (long long)z->pos, SEEK_SET) != 0) { z->err = 1; break; }
-        if (size >= NXZ_BUF)
         {
-            n = fread(dst, 1, (size_t)size, z->f);
-            z->pos += n; done += n;
-            if (n < size && ferror(z->f))
+            /* reading on from the last read's end: a file being inflated */
+            int ahead = nx_pakPrefetch && z->lastEnd != 0 && z->pos == z->lastEnd;
+            size_t want = NXZ_BUF;
+
+            mutexLock(&z->m);
+            /* the thread read (or is reading) this block: take it */
+            if (z->pState != NXZ_IDLE && z->pPos == z->pos)
+            {
+                if (z->pState != NXZ_READY)
+                    nxzAheadWait++;
+                while (z->pState != NXZ_READY)
+                    condvarWait(&z->cv, &z->m);
+                z->pState = NXZ_IDLE;
+                if (z->pLen > 0 && z->bufCap >= NXZ_BIG)
+                {
+                    unsigned char *t = z->buf;
+                    z->buf = z->pbuf;
+                    z->pbuf = t;
+                    z->bufPos = z->pos;
+                    z->bufLen = z->pLen;
+                    z->lastEnd = z->pos + z->pLen;
+                    nxzAheadUsed++;
+                    if (z->pLen == NXZ_BIG && nx_pakPrefetch)
+                        nxz_askAhead(z, z->lastEnd);
+                    mutexUnlock(&z->m);
+                    continue;
+                }
+            }
+            /* a block asked for elsewhere: let a read under way end, drop it */
+            while (z->pState == NXZ_READING)
+                condvarWait(&z->cv, &z->m);
+            z->pState = NXZ_IDLE;
+
+            if (ahead && z->bufCap < NXZ_BIG)
+            {
+                unsigned char *b = (unsigned char *)malloc(NXZ_BIG);
+                if (b != NULL)
+                {
+                    free(z->buf);
+                    z->buf = b;
+                    z->bufCap = NXZ_BIG;
+                    z->bufLen = 0;
+                }
+            }
+            if (ahead && z->bufCap >= NXZ_BIG)
+                want = NXZ_BIG;
+            /* read ahead only once a file streams: most files in a pk3 end
+               within a block or two, and a block read past their end is lost */
+            z->run = (want == NXZ_BIG) ? z->run + 1 : 0;
+            if (FSEEKO_FUNC(z->f, (long long)z->pos, SEEK_SET) != 0)
+            {
                 z->err = 1;
-            break;
+                mutexUnlock(&z->m);
+                break;
+            }
+            if (size >= want)
+            {
+                n = fread(dst, 1, (size_t)size, z->f);
+                z->pos += n; done += n;
+                z->lastEnd = z->pos;
+                if (n < size && ferror(z->f))
+                    z->err = 1;
+                mutexUnlock(&z->m);
+                break;
+            }
+            n = fread(z->buf, 1, want, z->f);
+            z->bufPos = z->pos;
+            z->bufLen = n;
+            z->lastEnd = z->pos + n;
+            if (n == want && want == NXZ_BIG && z->run >= 2)
+                nxz_askAhead(z, z->lastEnd);
+            mutexUnlock(&z->m);
         }
-        n = fread(z->buf, 1, NXZ_BUF, z->f);
-        z->bufPos = z->pos;
-        z->bufLen = n;
         if (n == 0)
         {
             if (ferror(z->f))
@@ -362,9 +539,16 @@ static long ZCALLBACK nxz_seek64 (voidpf opaque, voidpf stream, ZPOS64_T offset,
     case ZLIB_FILEFUNC_SEEK_END:
         if (z->size == (ZPOS64_T)-1)
         {
-            if (FSEEKO_FUNC(z->f, 0, SEEK_END) != 0)
+            int bad;
+            mutexLock(&z->m);   /* the reader thread may be using f */
+            while (z->pState == NXZ_READING)
+                condvarWait(&z->cv, &z->m);
+            bad = FSEEKO_FUNC(z->f, 0, SEEK_END) != 0;
+            if (!bad)
+                z->size = (ZPOS64_T)FTELLO_FUNC(z->f);
+            mutexUnlock(&z->m);
+            if (bad)
                 return -1;
-            z->size = (ZPOS64_T)FTELLO_FUNC(z->f);
         }
         z->pos = z->size + offset;
         return 0;
@@ -387,8 +571,24 @@ static long ZCALLBACK nxz_seek (voidpf opaque, voidpf stream, uLong offset, int 
 static int ZCALLBACK nxz_close (voidpf opaque, voidpf stream)
 {
     nxzfile_t *z = (nxzfile_t *)stream;
-    int ret = fclose(z->f);
+    int ret;
+    if (nxzThreadState > 0)
+    {
+        /* off the queue, and out of the thread's hands */
+        int i, j;
+        mutexLock(&nxzQueueLock);
+        for (i = j = 0; i < nxzQueued; i++)
+            if (nxzQueue[i] != z)
+                nxzQueue[j++] = nxzQueue[i];
+        nxzQueued = j;
+        z->queued = 0;
+        while (nxzCurrent == z)
+            condvarWait(&nxzQueueCv, &nxzQueueLock);
+        mutexUnlock(&nxzQueueLock);
+    }
+    ret = fclose(z->f);
     free(z->buf);
+    free(z->pbuf);
     free(z);
     return ret;
 }
