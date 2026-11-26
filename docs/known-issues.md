@@ -31,12 +31,14 @@ stops the game from being played.
 - **Still open:** frame rate, GPU time and clocks docked. Expected to be fine (the docked GPU clock is 2.5 times
   handheld's), but **UNVERIFIED**.
 
-## The first frames after a load
+## Loads and the first frames after one
 
-- **Fixed:** loads 33 → 14-15 s and the start 15.4 → 1.9 s (kit7).
-- **Still open:** the first one or two frames in game after a load take 1.2-1.5 s (cgame's first frames, after the
-  boost has turned off at the first frame in game); 6-7 s of each load is still reading ~92 MB from the card.
-- **Evidence:** kit7, `[RTC-HITCH]` lines right after `cpu boost off (client in game)`.
+- **Fixed:** loads 33 → 14-15 s and the start 15.4 → 1.9 s (kit7); 10-13.5 s since kit10 (the card is no longer
+  asked about loose files that do not exist). The CPU boost now stays on until the first frames in game settle (15
+  frames in a row under 40 ms, at most 4 s; kit9: it ends 0.35-1.85 s after the first frame).
+- **Still open:** ~4.3 s of each load is reading the pk3s at ~19 MB/s (`fsFileRead`); frames wait for the GPU while
+  the loading and pregame screens show; `_free_r` is 4.5 % of the load samples.
+- **Evidence:** kit9 and kit10 profiles (`profile_report.py --label LD`), `[RTC-LOAD]` lines.
 
 ## Occasional long frames
 
@@ -51,10 +53,11 @@ stops the game from being played.
 - **Still open:** which sensor axis is yaw and which is pitch has not been checked on a console (`nx_gyroLog 1`
   logs raw values for that).
 
-## Save names may use UTC
+## Save names used UTC
 
-- **Still open:** in the emulator the Save page's automatic name read 00:13 at 21:13 local time. The console's clock
-  has not been checked.
+- **Fixed (not yet checked on a console):** newlib's `localtime()` has no time zone on the Switch, so the Save page's
+  automatic name read 00:13 at 21:13 local time (emulator). The game now asks the system for the console's local
+  time; the log's `[RTC-TIME]` line at start shows local and UTC side by side.
 
 ## Not included
 
