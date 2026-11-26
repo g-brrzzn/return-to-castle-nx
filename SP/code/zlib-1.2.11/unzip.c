@@ -1448,6 +1448,14 @@ local int unz64local_CheckCurrentFileCoherencyHeader (unz64_s* s, uInt* piSizeVa
                                 s->byte_before_the_zipfile,ZLIB_FILEFUNC_SEEK_SET)!=0)
         return UNZ_ERRNO;
 
+#ifdef __SWITCH__
+    /* Return to Castle NX: the header and the data in one read of their size
+       (ioapi.c, nx_pakSmallRead); the local extra field may be longer than the
+       central one, so 1 KB more. */
+    nxz_hint(&s->z_filefunc, s->filestream, (ZPOS64_T)30 + s->cur_file_info.size_filename +
+             s->cur_file_info.size_file_extra + s->cur_file_info.compressed_size + 1024);
+#endif
+
 
     if (err==UNZ_OK)
     {

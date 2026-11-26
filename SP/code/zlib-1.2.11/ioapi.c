@@ -243,6 +243,20 @@ static int ZCALLBACK ferror_file_func (voidpf opaque, voidpf stream)
 #define NXZ_BIG (256 * 1024)
 int nx_pakPrefetch = 1;
 
+/* Small files read small (nx_pakSmallRead, set by nx_sys.c; 0 turns it off).
+   kit11: most of a load's wait on the card was the 64 KB read at each small
+   file's header, ~1000 files a map, most of them a few KB. unzip.c says, before
+   it reads a file's header, how much the header and data take (nxz_hint): that
+   one read is then cut to it, rounded up to 4 KB. */
+int nx_pakSmallRead = 1;
+static unsigned nxzSmall, nxzSmallKB;
+
+void NX_PakSmallReadStats (unsigned *reads, unsigned *kb)
+{
+    *reads = nxzSmall; *kb = nxzSmallKB;
+    nxzSmall = nxzSmallKB = 0;
+}
+
 enum { NXZ_IDLE, NXZ_ASKED, NXZ_READING, NXZ_READY };
 
 typedef struct
@@ -266,6 +280,7 @@ typedef struct
     unsigned char *pbuf;
     int queued;
     int run;            /* 256 KB blocks read in a row, each from the last one's end */
+    size_t hint;        /* bytes the next refill needs (nxz_hint), 0 if unknown */
 } nxzfile_t;
 
 /* One reader thread for every file, and a small queue of files to read ahead. */
@@ -471,6 +486,17 @@ static uLong ZCALLBACK nxz_read (voidpf opaque, voidpf stream, void *buf, uLong 
             }
             if (ahead && z->bufCap >= NXZ_BIG)
                 want = NXZ_BIG;
+            else if (z->hint > 0 && nx_pakSmallRead)
+            {
+                size_t h = (z->hint + 4095) & ~(size_t)4095;
+                if (h < want)
+                {
+                    want = h;
+                    nxzSmall++;
+                    nxzSmallKB += (unsigned)(h / 1024);
+                }
+            }
+            z->hint = 0;
             /* read ahead only once a file streams: most files in a pk3 end
                within a block or two, and a block read past their end is lost */
             z->run = (want == NXZ_BIG) ? z->run + 1 : 0;
@@ -506,6 +532,16 @@ static uLong ZCALLBACK nxz_read (voidpf opaque, voidpf stream, void *buf, uLong 
         }
     }
     return done;
+}
+
+/* unzip.c: the next read at the current position needs `bytes`. Only for our
+   own reader; any other is left alone. */
+void nxz_hint (const zlib_filefunc64_32_def *ff, voidpf stream, ZPOS64_T bytes)
+{
+    nxzfile_t *z = (nxzfile_t *)stream;
+    if (ff == NULL || stream == NULL || ff->zfile_func64.zread_file != nxz_read || z->writing)
+        return;
+    z->hint = bytes < NXZ_BUF ? (size_t)bytes : 0;
 }
 
 static uLong ZCALLBACK nxz_write (voidpf opaque, voidpf stream, const void *buf, uLong size)

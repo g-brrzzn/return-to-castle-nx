@@ -8,8 +8,9 @@ stops the game from being played.
 ## Not yet checked on a console
 
 - **Fixed:** HOME and back, sleep and wake: the game came back from both and played on (kit9).
-- **Still open:** docking and undocking while running, quick save and quick load from the pause menu (they work in
-  the emulator), starting from the album (applet mode: limited memory; the game uses 480-610 MB of heap in play).
+- **Fixed:** quick save and quick load from the pause menu (kit11, by script).
+- **Still open:** docking and undocking while running (kit11's docked step left no trace in the log), starting from
+  the album (applet mode: limited memory; the game uses 480-610 MB of heap in play).
 - **Evidence:** kit9's log (8 s and 1.2 s frames, then minutes of play); no session has run docked.
 
 ## Black surfaces in the emulator after several map loads
@@ -36,8 +37,11 @@ stops the game from being played.
 - **Fixed:** loads 33 → 14-15 s and the start 15.4 → 1.9 s (kit7); 10-13.5 s since kit10 (the card is no longer
   asked about loose files that do not exist). The CPU boost now stays on until the first frames in game settle (15
   frames in a row under 40 ms, at most 4 s; kit9: it ends 0.35-1.85 s after the first frame).
-- **Still open:** ~4.3 s of each load is reading the pk3s at ~19 MB/s (`fsFileRead`); frames wait for the GPU while
-  the loading and pregame screens show; `_free_r` is 4.5 % of the load samples.
+- **Kit11:** reading ahead while a file streams changed nothing (−0.1 s); the loading screen redrawn every 100 ms
+  saves 0.2-0.35 s. Most of the read wait was a 64 KB read at every small file's header (~3.4 s a load); those reads
+  are now cut to the file's size (`nx_pakSmallRead`), **UNVERIFIED** on a console.
+- **Still open:** ~2 s of each load is Mesa creating and freeing GPU buffer objects for texture uploads (`nvIoctl`);
+  `_free_r` is 7 % of the load samples.
 - **Evidence:** kit9 and kit10 profiles (`profile_report.py --label LD`), `[RTC-LOAD]` lines.
 
 ## Occasional long frames

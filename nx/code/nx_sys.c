@@ -378,6 +378,9 @@ static int nxLoadDrawn, nxLoadSkipped;
 // The pk3 read-ahead thread (SP/code/zlib-1.2.11/ioapi.c): nx_pakPrefetch 0 turns it off.
 extern int nx_pakPrefetch;
 void NX_PakPrefetchStats( unsigned *asked, unsigned *used, unsigned *waited );
+// Small files read small (ioapi.c): nx_pakSmallRead 0 reads 64 KB at each header.
+extern int nx_pakSmallRead;
+void NX_PakSmallReadStats( unsigned *reads, unsigned *kb );
 
 void __wrap_SCR_UpdateScreen( void )
 {
@@ -421,7 +424,7 @@ void NX_SysExit( void )
 void NX_SysFrame( void )
 {
 	static int lastLog;
-	static cvar_t *nx_gpuBoost, *nx_perfConfig, *nx_gpuClockMHz, *nx_cpuClockMHz, *nx_pakPrefetchCvar;
+	static cvar_t *nx_gpuBoost, *nx_perfConfig, *nx_gpuClockMHz, *nx_cpuClockMHz, *nx_pakPrefetchCvar, *nx_pakSmallReadCvar;
 	static qboolean firstCheck = qtrue;
 	int now = Sys_Milliseconds();
 
@@ -432,6 +435,7 @@ void NX_SysFrame( void )
 		nx_cpuClockMHz = Cvar_Get( "nx_cpuClockMHz", "0", 0 );
 		nx_cpuBoost = Cvar_Get( "nx_cpuBoost", "1", 0 );
 		nx_pakPrefetchCvar = Cvar_Get( "nx_pakPrefetch", "1", CVAR_ARCHIVE );
+		nx_pakSmallReadCvar = Cvar_Get( "nx_pakSmallRead", "1", CVAR_ARCHIVE );
 		nx_gpuClockMHz->modified = qfalse;
 		nx_cpuClockMHz->modified = qfalse;
 		nx_cpuBoost->modified = qfalse;
@@ -443,6 +447,7 @@ void NX_SysFrame( void )
 		NX_SysLogClocks( "start (cpu boost on)" );
 	}
 	nx_pakPrefetch = nx_pakPrefetchCvar->integer;
+	nx_pakSmallRead = nx_pakSmallReadCvar->integer;
 
 	{
 		// The whole of a map's load on the client's side: kit6 had the boost
@@ -483,6 +488,12 @@ void NX_SysFrame( void )
 					NX_PakPrefetchStats( &asked, &used, &waited );
 					NX_LogPrintf( "[RTC-LOAD] pk3 read ahead (nx_pakPrefetch %d): %u blocks of 256 KB asked, %u used, "
 						"%u of them waited for\n", nx_pakPrefetch, asked, used, waited );
+				}
+				{
+					unsigned reads, kb;
+					NX_PakSmallReadStats( &reads, &kb );
+					NX_LogPrintf( "[RTC-LOAD] small reads (nx_pakSmallRead %d): %u headers read in %u KB instead of %u KB\n",
+						nx_pakSmallRead, reads, kb, reads * 64 );
 				}
 				nxLoadDrawn = nxLoadSkipped = 0;
 			}

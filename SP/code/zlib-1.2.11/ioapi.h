@@ -188,6 +188,11 @@ typedef struct zlib_filefunc64_32_def_s
     seek_file_func      zseek32_file;
 } zlib_filefunc64_32_def;
 
+#ifdef __SWITCH__
+/* Return to Castle NX: how much the next read needs (ioapi.c, nx_pakSmallRead) */
+void nxz_hint OF((const zlib_filefunc64_32_def* pfilefunc, voidpf stream, ZPOS64_T bytes));
+#endif
+
 
 #define ZREAD64(filefunc,filestream,buf,size)     ((*((filefunc).zfile_func64.zread_file))   ((filefunc).zfile_func64.opaque,filestream,buf,size))
 #define ZWRITE64(filefunc,filestream,buf,size)    ((*((filefunc).zfile_func64.zwrite_file))  ((filefunc).zfile_func64.opaque,filestream,buf,size))

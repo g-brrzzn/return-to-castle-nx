@@ -18,6 +18,7 @@ All sessions: handheld, firmware 23.0.1, started by title override (an applicati
 
 | Session | Build | Forest 720p | Escape1 720p | Forest load | Save | What it settled |
 |---|---|---|---|---|---|---|
+| [kit11](#kit11) | d1be1139 | 60 fps | 60 fps | 10.0-10.5 s | 0.17 s | The read ahead does nothing; small files read 64 KB each |
 | [kit10](#kit10) | 5a5a4b9f | 60 fps | 60 fps | 10.5 s | — | Loads 2-2.6 s shorter; no black surfaces on a console |
 | [kit9](#kit9) | b5124402 | 60 fps | 60 fps | 13.8 s | — | The whole campaign at 60 fps; loads unchanged |
 | [kit8](#kit8) | 35a4aa92 | 60 fps | 60 fps | 12.8 s | — | Core 3 is the system's; seven loads in a row |
@@ -30,6 +31,34 @@ All sessions: handheld, firmware 23.0.1, started by title override (an applicati
 | [kit1](#kit1) | deaf1e91 | 30 fps | 30 fps | 26-33 s | — | First run on a console |
 
 ---
+
+## kit11
+
+**2026-11-26 · build d1be1139 · ~5 min automatic, then ~2 min manual**
+
+- **Changed:** the pk3s read ahead on core 2 while a file streams (`nx_pakPrefetch`); the loading screen redrawn at
+  most every 100 ms (`nx_loadDrawMs`); save names in local time; menus cleaned further.
+- **Expected:** the two load changes measured one at a time in one session: states A (all on), P (no read ahead), R
+  (loading screen every redraw), Z (A again, the null control), each loading escape1 and forest, after a warm-up
+  pair W.
+- **Measured:**
+  - Loads (command to pregame screen), escape1 / forest: W 12.98 / 10.18 s (cold card), A 11.67 / 10.28, Z 11.77 /
+    10.05, P 11.85 / 10.23, R 11.95 / 10.50 s. kit10: escape1 13.50 s (cold), forest 10.55 s.
+  - The read ahead: −0.1 s, inside the A-Z spread (0.1-0.23 s): nothing. It ran as built (63 of 76 blocks used, none
+    waited for), but streamed reads were never the cost.
+  - The loading screen every 100 ms: −0.2 to −0.35 s.
+  - Where a load's wait is (`--label LA`, both maps, 2 ms samples): 54 % of the main thread in
+    `svcSendSyncRequest`; of it 51 % `fsFileRead < nxz_read < unz64local_getByte` (the read at each file's header,
+    ~3.4 s a load), 6 % reads of streamed data, ~32 % `nvIoctl` from Mesa creating and freeing buffer objects for
+    texture uploads (`nouveau_bo_new`, `nouveau_bo_ref`: ~2 s a load). `_free_r` 7 %.
+  - `[RTC-TIME] local 18:47, UTC 21:47`: local time right (UTC−3).
+  - The Save page, quick save (a 168 ms frame) and quick load from the pause menu ran by script.
+  - 60 fps in every state (forest p99 17.9 ms, GPU 6.5 ms).
+- **Found:** each file opened in a pk3 began with a 64 KB read at its header, whatever its size: the emulator counts
+  4,119 of them in one escape1 load, 258 MB asked of the card for 106 MB of files. Fixed after kit11: the header
+  read is cut to the header and data's size (`nx_pakSmallRead`; the emulator: 32 MB instead of 258).
+- **Open:** no dock event in the log (the docked step left no trace); the gyro moved mostly about one axis, so the
+  yaw axis is unconfirmed; the screenshots were not sent.
 
 ## kit10
 
