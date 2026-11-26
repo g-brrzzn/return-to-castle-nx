@@ -1045,6 +1045,7 @@ static const char *nxRemovedCvars[] = {
 	"r_mode", "r_colorbits", "r_fullscreen", "r_allowExtensions", "r_ext_compressed_textures", "r_texturebits",
 	"r_ext_NV_fog_dist", "r_nv_fogdist_mode", "r_ext_ATI_pntriangles", "r_ati_truform_tess", "r_finish",
 	"ui_glCustom",
+	"s_khz",    // 22 or 11 kHz only: the port mixes at 48 kHz, the row showed no value
 };
 
 static const char *nxRemovedTexts[] = {
@@ -1085,7 +1086,7 @@ static qboolean NX_UiSameList( itemDef_t *o, itemDef_t *r ) {
 }
 
 // The y of the nearest row below `y` (up to `maxY`) in r's list and column, or -1.
-static float NX_UiNextRowY( menuDef_t *menu, itemDef_t *r, float y, float maxY ) {
+static float NX_UiNextRowY( menuDef_t *menu, itemDef_t *r, float y, float maxY, qboolean anyColumn ) {
 	float best = -1;
 	int j;
 
@@ -1093,8 +1094,25 @@ static float NX_UiNextRowY( menuDef_t *menu, itemDef_t *r, float y, float maxY )
 		itemDef_t *o = menu->items[j];
 		float oy = o->window.rectClient.y;
 		if ( NX_UiSameList( o, r ) &&
-			 fabs( o->window.rectClient.x - r->window.rectClient.x ) < 0.5f &&
+			 ( anyColumn || fabs( o->window.rectClient.x - r->window.rectClient.x ) < 0.5f ) &&
 			 oy > y + 0.5f && oy <= maxY && ( best < 0 || oy < best ) ) {
+			best = oy;
+		}
+	}
+	return best;
+}
+
+// The y of the nearest row above r in its list and column, or -1.
+static float NX_UiPrevRowY( menuDef_t *menu, itemDef_t *r ) {
+	float best = -1;
+	int j;
+
+	for ( j = 0; j < menu->itemCount; j++ ) {
+		itemDef_t *o = menu->items[j];
+		float oy = o->window.rectClient.y;
+		if ( o != r && NX_UiSameList( o, r ) &&
+			 fabs( o->window.rectClient.x - r->window.rectClient.x ) < 0.5f &&
+			 oy < r->window.rectClient.y - 0.5f && oy > best ) {
 			best = oy;
 		}
 	}
@@ -1144,14 +1162,18 @@ static void NX_UiRemoveItems( menuDef_t *menu ) {
 		// below (the arrows at the page's foot).
 		// The last row of a list has no row below: the pitch of the list's
 		// row before it, else the row's own height.
+		// The row above gives the pitch when there is one: the next row in
+		// the column can be past a heading (the in-game Controls page).
 		pitch = ( lastPitch > 0 ) ? lastPitch : r->window.rectClient.h;
-		next = NX_UiNextRowY( menu, r, r->window.rectClient.y, 1e9f );
+		next = NX_UiPrevRowY( menu, r );
 		if ( next > 0 ) {
+			pitch = r->window.rectClient.y - next;
+		} else if ( ( next = NX_UiNextRowY( menu, r, r->window.rectClient.y, 1e9f, qfalse ) ) > 0 ) {
 			pitch = next - r->window.rectClient.y;
 		}
 		lastPitch = pitch;
 		limit = r->window.rectClient.y;
-		while ( ( next = NX_UiNextRowY( menu, r, limit, limit + 2 * pitch + 0.5f ) ) > 0 ) {
+		while ( ( next = NX_UiNextRowY( menu, r, limit, limit + 2 * pitch + 0.5f, qtrue ) ) > 0 ) {
 			limit = next;
 		}
 		limit += 2 * pitch + 0.5f;
@@ -4222,7 +4244,11 @@ void BindingFromName( const char *cvar ) {
 			return;
 		}
 	}
+#ifdef __SWITCH__
+	strcpy( g_nameBind1, "-" );    // Return to Castle NX: no button for this action
+#else
 	strcpy( g_nameBind1, "???" );
+#endif
 }
 
 void Item_Slider_Paint( itemDef_t *item ) {

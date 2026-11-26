@@ -124,6 +124,10 @@ static qboolean NX_VideoDefaults( void )
 	cvar_t *version = Cvar_Get( "nx_videoDefaults", "0", CVAR_ARCHIVE );
 	int from = version->integer;
 
+	// Registered by cgame, which the main menu has not loaded yet: its Options
+	// page showed Crosshair Size with no value. Same default as cg_main.c.
+	Cvar_Get( "cg_crosshairSize", "24", CVAR_ARCHIVE );
+
 	if ( from >= NX_VIDEO_DEFAULTS_VERSION ) {
 		return qfalse;
 	}
