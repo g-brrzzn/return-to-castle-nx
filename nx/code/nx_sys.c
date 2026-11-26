@@ -367,6 +367,37 @@ void __wrap_CL_InitCGame( void )
 	NX_SysLoadEnd( "client loaded" );
 }
 
+// While a map loads, cgame and the client redraw the loading screen after each
+// thing they load, and each redraw ends in a swap that waits for the screen's
+// next refresh (up to 16.7 ms). nx_loadDrawMs: at most one redraw per that many
+// ms while loading; 0 draws every one (iortcw's way).
+int NX_ClientLoading( void );
+void __real_SCR_UpdateScreen( void );
+static int nxLoadDrawn, nxLoadSkipped;
+
+void __wrap_SCR_UpdateScreen( void )
+{
+	static cvar_t *nx_loadDrawMs;
+	static int last;
+	int now;
+
+	if ( !nx_loadDrawMs ) {
+		nx_loadDrawMs = Cvar_Get( "nx_loadDrawMs", "100", CVAR_ARCHIVE );
+	}
+	// Only while the client loads: the boost's load depth also covers the first
+	// frames in game, which must not be held back.
+	if ( NX_ClientLoading() && nx_loadDrawMs->integer > 0 && com_fullyInitialized ) {
+		now = Sys_Milliseconds();
+		if ( now - last >= 0 && now - last < nx_loadDrawMs->integer ) {
+			nxLoadSkipped++;
+			return;
+		}
+		last = now;
+		nxLoadDrawn++;
+	}
+	__real_SCR_UpdateScreen();
+}
+
 // Leaving: what the tests changed goes back.
 void NX_SysExit( void )
 {
@@ -439,6 +470,9 @@ void NX_SysFrame( void )
 			if ( settleGood >= 15 || now - settleStart > 4000 ) {
 				settling = 0;
 				NX_SysLoadEnd( va( "client settled after %d ms", now - settleStart ) );
+				NX_LogPrintf( "[RTC-LOAD] loading screen: %d redraws, %d skipped (nx_loadDrawMs)\n",
+					nxLoadDrawn, nxLoadSkipped );
+				nxLoadDrawn = nxLoadSkipped = 0;
 			}
 		}
 		lastFrame = now;
