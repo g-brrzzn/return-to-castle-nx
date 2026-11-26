@@ -1,49 +1,40 @@
-RETURN TO CASTLE NX - SESSAO DE TESTE NO CONSOLE (kit10)
+RETURN TO CASTLE NX - SESSAO DE TESTE NO CONSOLE (kit11)
 ========================================================
 
-Duas novidades para conferir:
-- CARREGAMENTOS: o kit9 mostrou que ~3 s de cada load iam em procurar no
-  cartao arquivos que nao existem, e ~4 s em ler os .pk3 em pedacos pequenos.
-  Os dois foram corrigidos; este kit mede de novo os mesmos 7 mapas do kit8.
-- MENUS COM O CONTROLE: o direcional (ou o analogico esquerdo) anda pelas
-  opcoes, A escolhe, B volta, sem cursor. Esquerda/direita mudam um valor.
-  O analogico direito traz o cursor de volta se quiser. A tela de Controles
-  mostra os botoes do Switch, e opcoes de PC (mouse, video, multiplayer,
-  mods) sairam dos menus.
-~3 min automaticos + ~5 min seus.
+O que este kit mede:
+- CARREGAMENTOS: duas mudancas novas (leitura antecipada dos .pk3 num
+  segundo nucleo, e a tela de loading redesenhada menos vezes). O jogo carrega escape1 e forest varias vezes, ligando e
+  desligando cada mudanca, para medir quanto cada uma vale.
+- MENUS: fotos de todas as paginas de opcoes e do menu de pausa.
+- SAVES: a pagina de Save, o quick save (X) e o quick load (Y) sozinhos.
+- O RELOGIO: o nome do save agora usa a hora local.
+~5 min automaticos + ~1 min seu.
 Basta trocar o .nro e o env.txt pelos deste kit (os paks continuam).
 
 ANTES DE COMECAR
 ----------------
 1. Copie o conteudo da pasta "sd" deste kit para a RAIZ do cartao SD.
-2. Console no modo PORTATIL, bateria acima de 30%. Dock por perto (passo 9).
+2. Console no modo PORTATIL, bateria acima de 30%. Dock por perto.
 
-PARTE AUTOMATICA (~3 min, nao toque em nada)
+PARTE AUTOMATICA (~5 min, nao toque em nada)
 --------------------------------------------
 3. Abra o jogo PELO TITLE OVERRIDE (segure R ao abrir um jogo instalado).
-4. Ele carrega 7 mapas seguidos (escape1 ate a forest) e para na forest.
+4. Ele passa pelos menus, carrega escape1 e forest 10 vezes ao todo, abre o
+   menu de pausa e salva. Termina parado na forest, com o jogo livre.
 
-PARTE MANUAL (~5 min) - na forest, quando puder andar
------------------------------------------------------
-5. Aperte + (menu). SO COM O DIRECIONAL, A e B (sem mexer no analogico
-   direito): entre em OPTIONS, olhe as abas, entre em CONTROLS e veja se
-   os nomes dos botoes fazem sentido. Escolha uma linha com A e aperte um
-   botao para trocar (ou + para cancelar). Volte com B ate o jogo.
-   Anote o que pareceu estranho ou dificil de alcancar.
-6. Menu (+), X (quick save). Menu, Y e A (quick load).
-7. Menu (+), escolha sair para o menu principal e volte a jogar pelo
-   LOAD GAME (escolha o save com o direcional e A).
-8. Aperte HOME, espere 5 s, volte.
-9. Coloque no DOCK, espere a imagem na TV, jogue 30 s. Tire do dock.
-10. Feche: HOME, depois X no jogo.
+PARTE MANUAL (~1 min) - quando o jogo estiver parado na forest
+--------------------------------------------------------------
+5. Coloque no DOCK. Espere a imagem na TV e ande uns 30 s. Tire do dock.
+6. Na mao: incline o console devagar para a esquerda, a direita, para
+   cima e para baixo (~10 s). Isso so registra o giroscopio no log.
+7. Feche: HOME, depois X no jogo.
 
 O QUE ME MANDAR
 ---------------
 - sdmc:/return-to-castle/logs/return-to-castle-nx.log
 - sdmc:/return-to-castle/logs/profile.txt
-- a pasta sdmc:/return-to-castle/main/screenshots (se der: as fotos do kit8
-  e do kit9 respondem se as areas pretas aparecem no console)
-- Anotacoes: os menus (o que funcionou, o que faltou), a TV, o quick save.
+- a pasta sdmc:/return-to-castle/main/screenshots (as fotos dos menus)
+- Se notou algo: o horario que apareceu no nome do save, e se a TV funcionou.
 
 NAO mande os arquivos do jogo (.pk3), saves ou chaves.
 

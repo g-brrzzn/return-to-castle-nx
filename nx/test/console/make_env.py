@@ -7,50 +7,81 @@ import os
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')
 QUICK = False
 
-# kit8's seven loads in a row, to compare (kit9 ran the 26 campaign maps).
-MAPS = "escape1 escape2 tram village1 crypt1 crypt2 forest".split()
+# kit11: what each load change is worth, measured in one session. Every state
+# loads the same two maps (kit10: escape1 13.5 s, forest 10.5 s); the first
+# state comes back at the end as the null control.
+MAPS = ["escape1", "forest"]
+ALL_ON = "0:set nx_pakPrefetch 1|0:set nx_loadDrawMs 100"
+STATES = [
+    ("W", "warm-up: the first loads read a cold card (not compared)", ALL_ON),
+    ("A", "everything on", ALL_ON),
+    ("P", "no read ahead", ALL_ON + "|0:set nx_pakPrefetch 0"),
+    ("R", "loading screen every time", ALL_ON + "|0:set nx_loadDrawMs 0"),
+    ("Z", "everything on again (null control)", ALL_ON),
+]
+
+# Options tabs in the main menu, then the pause menu's pages (nx/test/menuall:
+# menu units, 16:9 screen x = px/1.5 - 107).
+MAIN_MENU_PAGES = [
+    "0:screenshotJPEG", "0:@key ddown", "500:@key ddown", "700:@key a", "2000:screenshotJPEG",
+] + [s for xy in ["270 141", "384 141", "497 141", "190 94", "456 141", "329 94", "420 141"]
+     for s in ("0:@cursor -2000 -2000", f"300:@cursor {xy}", "500:@key mouse1", "1500:screenshotJPEG")] + [
+    "0:@key b", "1000:@key b", "1000:@mark main menu pages done",
+]
+PAUSE_PAGES = ["0:@key plus", "1500:screenshotJPEG"] + [
+    s for xy in ["260 99", "378 99", "482 99"]
+    for s in ("0:@cursor -2000 -2000", f"300:@cursor {xy}", "500:@key mouse1", "1500:screenshotJPEG")] + [
+    "0:@key b", "1000:@key b", "1000:@mark pause pages done",
+]
+# The Save page with its name filled in, then quick save (X) and quick load
+# (Y, then A to confirm) from the pause menu (nx/test/savemenu).
+SAVES = [
+    "0:@key plus", "1000:@cursor -2000 -2000", "300:@cursor 65 100", "500:@key a", "2000:screenshotJPEG",
+    "0:@cursor -2000 -2000", "300:@cursor 457 406", "500:@key a", "3000:@mark save page done",
+    "0:@key plus", "1000:@key x", "2000:@mark quick save done",
+    "0:@key plus", "1000:@key y", "1000:@key a", "0:@waitgame 60", "2000:screenshotJPEG",
+    "0:@mark quick load done",
+]
 
 
-def enter_map(m):
-    # The load runs under the label LD (RTC_PROFILE splits by label): load,
-    # pass the pregame screen with the menu cursor, skip the cutscene, wait for play.
+def enter_map(m, lab):
+    # The load runs under its state's label (L<state>), so the profile and the
+    # [RTC-LOAD] lines split by state.
     return "|".join([
-        "0:set nx_abLabel LD", f"2000:spdevmap {m}", "0:@waitlevel 240", "1000:@cursor -2000 -2000",
-        "300:@cursor 600 450", "500:@key mouse1", "1000:@skipcam 60", "0:@waitgame 60", "0:set nx_abLabel -",
-        "0:god", "0:notarget", "0:@mem",
+        f"0:set nx_abLabel L{lab}", f"2000:spdevmap {m}", "0:@waitlevel 240", "0:set nx_abLabel -",
+        "1000:@cursor -2000 -2000", "300:@cursor 600 450", "500:@key mouse1", "1000:@skipcam 60",
+        "0:@waitgame 60", "0:god", "0:notarget",
     ])
 
 
-def still(label, secs=5):
-    # Standing still at the map's start, then one screenshot (black surfaces,
-    # and a picture of every map on a console).
+def still(label, secs=4):
     ms = 2000 if QUICK else secs * 1000
     return "|".join([f"0:set nx_abLabel {label}", f"0:@mark state {label}", f"{ms}:set nx_abLabel -",
                      "0:screenshotJPEG"])
 
 
-HEADER = """# Return to Castle NX -- console test session kit10 (docs/TESTING.md, LEIA-ME.txt).
-# Loads and the menus. kit9 found ~3 s of each load in looking for loose files
-# on the card and ~4.3 s in reading the pk3s in 16 KB requests; now folders that
-# do not exist are remembered and inflate reads up to 128 KB at a time.
-# Automatic: kit8's seven loads in a row (escape1 to crypt2, forest), each under
-# the label LD with the profiler on, 5 s standing and a screenshot. Then the
-# tester: the menus with the d-pad, the Controls page, docked play, quick save
-# and quick load. Logs: sdmc:/return-to-castle/logs/
+HEADER = """# Return to Castle NX -- console test session kit11 (docs/TESTING.md, LEIA-ME.txt).
+# Since kit10: the pk3s read ahead on core 2 (nx_pakPrefetch), the loading screen
+# redrawn at most every 100 ms (nx_loadDrawMs), save names in local time, menus
+# cleaned further.
+# Automatic: the main menu's Options pages; a warm-up pair of loads, then four
+# states of two loads each
+# (escape1, forest), every change off once, the first state again at the end;
+# the pause menu's pages, the Save page, quick save and quick load. Then the
+# tester: docked play, the gyro. Logs: sdmc:/return-to-castle/logs/
 """
 
 
-def label(m):
-    # The map's name ("-", "LD", "manual" and the maps stay within the 32
-    # labels nx_stats.c keeps, NX_STATS_MAX_AB).
-    return m
-
-
 def build(error_dialog):
-    steps = ["15000:@mark main menu done" if not QUICK else "8000:@mark main menu done"]
-    for m in MAPS:
-        steps += [enter_map(m), still(label(m))]
-    steps += ["0:set nx_abLabel manual", "0:@mark automatic part done, manual part starts"]
+    steps = ["15000:@mark main menu" if not QUICK else "8000:@mark main menu"] + MAIN_MENU_PAGES
+    for lab, what, cvars in STATES:
+        steps += [f"0:@mark state {lab}: {what}", cvars]
+        for m in MAPS:
+            steps += [enter_map(m, lab), still(f"{m}-{lab}")]
+    steps += PAUSE_PAGES + SAVES
+    steps += ["0:set nx_gyroLog 1", "0:set nx_abLabel manual", "0:@mark automatic part done, manual part starts"]
+    if QUICK:
+        steps += ["3000:set nx_gyroLog 0", "0:quit"]
     script = "|".join(steps)
     settings = [
         "RTC_ARGS=+set developer 0", "RTC_PERF_LOG=1", "RTC_PROFILE=2", "RTC_CORES_LOG=5", "RTC_SYS_LOG=10",
