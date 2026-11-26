@@ -48,6 +48,7 @@ GPLv3 with the additional terms in SP/COPYING.txt.
 #include <malloc.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <switch.h>
 
 #include "../../SP/code/qcommon/q_shared.h"
@@ -95,6 +96,46 @@ static void NX_SysProbeCore3( void )
 	}
 }
 
+// The console's local time. newlib's localtime() has no time zone here (no TZ), so it gives UTC: the Save page's
+// automatic name read 00:13 at 21:13. The time service knows the console's own zone rule.
+int NX_LocalTime( qtime_t *q )
+{
+	u64 now = 0;
+	TimeCalendarTime cal;
+	TimeCalendarAdditionalInfo info;
+
+	if ( R_FAILED( timeGetCurrentTime( TimeType_UserSystemClock, &now ) ) ) {
+		return 0;
+	}
+	if ( R_FAILED( timeToCalendarTimeWithMyRule( now, &cal, &info ) ) ) {
+		return 0;
+	}
+	q->tm_sec = cal.second;
+	q->tm_min = cal.minute;
+	q->tm_hour = cal.hour;
+	q->tm_mday = cal.day;
+	q->tm_mon = cal.month - 1;
+	q->tm_year = cal.year - 1900;
+	q->tm_wday = info.wday;
+	q->tm_yday = info.yday;
+	q->tm_isdst = info.DST;
+	return 1;
+}
+
+static void NX_SysLogTime( void )
+{
+	qtime_t q;
+	time_t t = time( NULL );
+	struct tm *u = gmtime( &t );
+
+	if ( NX_LocalTime( &q ) ) {
+		NX_LogPrintf( "[RTC-TIME] local %04d-%02d-%02d %02d:%02d, UTC %02d:%02d\n", q.tm_year + 1900, q.tm_mon + 1,
+			q.tm_mday, q.tm_hour, q.tm_min, u ? u->tm_hour : -1, u ? u->tm_min : -1 );
+	} else {
+		NX_LogPrintf( "[RTC-TIME] local time not available, saves use UTC\n" );
+	}
+}
+
 static const char *NX_AppletTypeName( AppletType type )
 {
 	switch ( type ) {
@@ -124,6 +165,7 @@ void NX_SysLogStart( void )
 	NX_LogPrintf( "[RTC-SYS] heap %lu MB: everything the game, Mesa and the GPU allocate comes from it\n",
 		(unsigned long)( fake_heap_end - fake_heap_start ) >> 20 );
 	NX_SysProbeCore3();
+	NX_SysLogTime();
 
 	if ( R_SUCCEEDED( setsysInitialize() ) ) {
 		if ( R_SUCCEEDED( setsysGetFirmwareVersion( &fw ) ) ) {

@@ -771,6 +771,9 @@ int Com_FilterPath( char *filter, char *name, int casesensitive ) {
 Com_RealTime
 ================
 */
+#ifdef __SWITCH__
+int NX_LocalTime( qtime_t *q ); // Return to Castle NX: localtime() is UTC on the Switch (nx_sys.c)
+#endif
 int Com_RealTime( qtime_t *qtime ) {
 	time_t t;
 	struct tm *tms;
@@ -779,6 +782,11 @@ int Com_RealTime( qtime_t *qtime ) {
 	if ( !qtime ) {
 		return t;
 	}
+#ifdef __SWITCH__
+	if ( NX_LocalTime( qtime ) ) {
+		return t;
+	}
+#endif
 	tms = localtime( &t );
 	if ( tms ) {
 		qtime->tm_sec = tms->tm_sec;
