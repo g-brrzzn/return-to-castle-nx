@@ -1071,12 +1071,47 @@ static qboolean NX_UiRemovedItem( itemDef_t *item ) {
 	return qfalse;
 }
 
+// Same list as r: same group and, when both are named, a name starting with
+// r's (one tab's items share a name: "graphics", "graphicsapply"; the Sound
+// tab's rows are in the same group and column, named "other").
+static qboolean NX_UiSameList( itemDef_t *o, itemDef_t *r ) {
+	if ( !o->window.group || Q_stricmp( o->window.group, r->window.group ) ) {
+		return qfalse;
+	}
+	if ( o->window.name && r->window.name && Q_stricmpn( o->window.name, r->window.name, strlen( r->window.name ) ) ) {
+		return qfalse;
+	}
+	return qtrue;
+}
+
+// The y of the nearest row below `y` (up to `maxY`) in r's list and column, or -1.
+static float NX_UiNextRowY( menuDef_t *menu, itemDef_t *r, float y, float maxY ) {
+	float best = -1;
+	int j;
+
+	for ( j = 0; j < menu->itemCount; j++ ) {
+		itemDef_t *o = menu->items[j];
+		float oy = o->window.rectClient.y;
+		if ( NX_UiSameList( o, r ) &&
+			 fabs( o->window.rectClient.x - r->window.rectClient.x ) < 0.5f &&
+			 oy > y + 0.5f && oy <= maxY && ( best < 0 || oy < best ) ) {
+			best = oy;
+		}
+	}
+	return best;
+}
+
 static void NX_UiRemoveItems( menuDef_t *menu ) {
 	int i, j, k, closed = 0;
-	float closedY[64];
+	float pitch, next, limit, lastPitch = 0;
+	static float origY[MAX_MENUITEMS];
+	float closedY[64];  // the rows already closed, by their y in the menu file
 	char closedGroup[64][32];
 
-	for ( i = 0; i < menu->itemCount; i++ ) {
+	for ( i = 0; i < menu->itemCount && i < MAX_MENUITEMS; i++ ) {
+		origY[i] = menu->items[i]->window.rectClient.y;
+	}
+	for ( i = 0; i < menu->itemCount && i < MAX_MENUITEMS; i++ ) {
 		itemDef_t *r = menu->items[i];
 		qboolean done = qfalse;
 
@@ -1093,28 +1128,38 @@ static void NX_UiRemoveItems( menuDef_t *menu ) {
 			continue;
 		}
 		for ( k = 0; k < closed; k++ ) {
-			if ( closedY[k] == r->window.rectClient.y && !Q_stricmp( closedGroup[k], r->window.group ) ) {
+			if ( closedY[k] == origY[i] && !Q_stricmp( closedGroup[k], r->window.group ) ) {
 				done = qtrue;
 			}
 		}
 		if ( done || closed >= ARRAY_LEN( closedY ) ) {
 			continue;
 		}
-		closedY[closed] = r->window.rectClient.y;
+		closedY[closed] = origY[i];
 		Q_strncpyz( closedGroup[closed], r->window.group, sizeof( closedGroup[closed] ) );
 		closed++;
-		// The rows already moved up keep their new place: removed rows below
-		// this one, met later, compare with their moved position.
-		for ( k = 0; k < closed - 1; k++ ) {
-			if ( closedY[k] > r->window.rectClient.y && !Q_stricmp( closedGroup[k], r->window.group ) ) {
-				closedY[k] -= r->window.rectClient.h;
-			}
+		// How far to move: the list's own row pitch (the next row in the same
+		// column; System's rows are 12 high, 15 apart). What to move: the rows
+		// of this list and what sits right under it (Apply), not the items far
+		// below (the arrows at the page's foot).
+		// The last row of a list has no row below: the pitch of the list's
+		// row before it, else the row's own height.
+		pitch = ( lastPitch > 0 ) ? lastPitch : r->window.rectClient.h;
+		next = NX_UiNextRowY( menu, r, r->window.rectClient.y, 1e9f );
+		if ( next > 0 ) {
+			pitch = next - r->window.rectClient.y;
 		}
+		lastPitch = pitch;
+		limit = r->window.rectClient.y;
+		while ( ( next = NX_UiNextRowY( menu, r, limit, limit + 2 * pitch + 0.5f ) ) > 0 ) {
+			limit = next;
+		}
+		limit += 2 * pitch + 0.5f;
 		for ( j = 0; j < menu->itemCount; j++ ) {
 			itemDef_t *o = menu->items[j];
-			if ( o != r && o->window.group && !Q_stricmp( o->window.group, r->window.group ) &&
-				 o->window.rectClient.y > r->window.rectClient.y + 0.5f ) {
-				o->window.rectClient.y -= r->window.rectClient.h;
+			if ( o != r && NX_UiSameList( o, r ) &&
+				 o->window.rectClient.y > r->window.rectClient.y + 0.5f && o->window.rectClient.y <= limit ) {
+				o->window.rectClient.y -= pitch;
 			}
 		}
 	}
