@@ -234,14 +234,15 @@ static int ZCALLBACK ferror_file_func (voidpf opaque, voidpf stream)
    straight to the caller's memory. Files opened for writing are plain. */
 #define NXZ_BUF (64 * 1024)
 
-/* Reading ahead (nx_pakPrefetch, set by nx_sys.c; 0 turns it off). When the
+/* Reading ahead (nx_pakPrefetch, set by nx_sys.c; off by default: kit11 measured
+   it at -0.1 s a load, inside the noise). When the
    game reads on from where its last read ended (inflating a file), the next
    256 KB are read by a thread on core 2 while the main thread inflates what it
    has: reading the card and inflating overlap instead of taking turns. Reads
    elsewhere in a pk3 (a small file's header) stay as above. */
 #include <switch.h>
 #define NXZ_BIG (256 * 1024)
-int nx_pakPrefetch = 1;
+int nx_pakPrefetch = 0;
 
 /* Small files read small (nx_pakSmallRead, set by nx_sys.c; 0 turns it off).
    kit11: most of a load's wait on the card was the 64 KB read at each small

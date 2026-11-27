@@ -15,7 +15,7 @@ HOME) and graphics through OpenGL on Mesa/Nouveau.
 ## Features
 
 **Made for the Switch**
-- **60 fps in handheld mode**, the whole campaign, and maps that load in 10-13.5 seconds.
+- **60 fps in handheld mode**, the whole campaign, and maps that load in about 9-12 seconds.
 - **Widescreen done right:** the HUD and the menus keep their proportions on the 16:9 screen, the crosshair stays
   round, and the HUD sits in the corners.
 - **Docked and handheld:** the picture follows the mode, 1280x720 in your hands and 1920x1080 on the TV, switching by
@@ -24,7 +24,7 @@ HOME) and graphics through OpenGL on Mesa/Nouveau.
 
 **Played with the controller, everywhere**
 - **Menus with the d-pad:** move from option to option with the d-pad or the left stick, **A** to choose, **B** to go
-  back; no mouse pointer to steer The right stick still brings a pointer back if you want one.
+  back; no mouse pointer to steer. The right stick still brings a pointer back if you want one.
 - **A Controls page in Switch buttons:** it shows ZR, A, the sticks and so on, and you change a control by pressing
   the new button.
 - **Only options that make sense here:** the PC's mouse, video-mode and graphics-card settings, multiplayer and mods

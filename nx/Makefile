@@ -15,7 +15,7 @@ endif
 
 APP_TITLE   := Return to Castle NX
 APP_AUTHOR  := Return to Castle NX contributors
-APP_VERSION := 1.0.0
+APP_VERSION := 1.1.0
 
 NX_ROOT     := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 SP_DIR      := $(NX_ROOT)/../SP

@@ -59,5 +59,6 @@ its ELF names the crashes players send.
 
 | Version | Date | Commit | Kind |
 |---|---|---|---|
+| v1.1.0 | 27 November 2026 | see the tag | release |
 | v1.0.0 | 25 November 2026 | see the tag | release |
 | v0.1.0 | 25 November 2026 | see the tag | pre-release |

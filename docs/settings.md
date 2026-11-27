@@ -56,7 +56,7 @@ Command: `nx_vidRestart` restarts the video at the Switch's resolution and scale
 |---|---|---|---|
 | `nx_cpuBoost` | `1` | no | The system's CPU boost (CPU 1785 MHz) while loading: 1 from the start to the main menu, during each map load (from the server's map load to the first frame in game) and video restart; 0 never; 2 always (**the GPU then runs at 76.8 MHz**: 30 fps) |
 | `nx_loadDrawMs` | `100` | yes | While a map loads, redraw the loading screen at most once per this many ms (each redraw waits for the screen's refresh); `0` redraws after everything loaded, as iortcw does |
-| `nx_pakPrefetch` | `1` | yes | While a file inside a pk3 streams (two 256 KB blocks read in a row), a thread on core 2 reads the next block while the game inflates this one; `0` reads on the main thread only |
+| `nx_pakPrefetch` | `0` | yes | `1`: while a file inside a pk3 streams (two 256 KB blocks read in a row), a thread on core 2 reads the next block while the game inflates this one. Off: kit11 measured it at −0.1 s a load |
 | `nx_pakSmallRead` | `1` | yes | The read at a file's header in a pk3 is cut to the header and data's size (rounded up to 4 KB) instead of 64 KB; `0` reads 64 KB |
 | `nx_gpuBoost` | `0` | yes | Handheld configuration `0x92220008` (GPU 460.8 MHz instead of 307.2). Not needed: 720p already runs at 60 fps. Costs battery |
 | `nx_perfConfig` | `0` | no | Tests: any handheld performance configuration, in hex (`0x00020003` usual, `0x00020001` memory 1600, `0x00020004` GPU 384, `0x92220008` GPU 460.8, `0x92220007` both). Wins over `nx_gpuBoost` |

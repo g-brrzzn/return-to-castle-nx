@@ -3,6 +3,33 @@
 What changed for players, newest first. The engineering record (every console session, what it measured) is
 [docs/progress-log.md](docs/progress-log.md).
 
+## v1.1.0 (27 November 2026)
+
+Shorter loads, save names in your own time, tidier menus.
+
+**Faster**
+- Maps load 1.4-1.7 s sooner than in v1.0.0 (measured on a Switch: escape1 13.5 → 11.8 s, forest 10.5 → 9.0-9.3 s).
+  Each small file in the game's `.pk3`s is now read at its own size instead of 64 KB at a time, and the loading
+  screen is redrawn at most ten times a second.
+
+**Saves**
+- The name the Save page fills in shows the time on your console's clock (it was UTC).
+
+**Menus**
+- Actions with no button show a dash instead of `???` on the Controls page.
+- No more gaps where PC-only options were taken out of a list (Options > System).
+- Crosshair Size shows its value; the empty Sound Quality row is gone.
+
+**Installing or updating:** extract the zip to the root of your SD card (it replaces the app; your saves and
+settings stay). First time: copy your game's `.pk3` files too, see the [README](README.md#how-to-install).
+
+**Not yet checked on a console**
+- Docked play (the game switches to 1920x1080 when docked).
+- Starting from the album (the system gives homebrew less memory there).
+- Gyro aiming (in the game, off by default).
+
+If something goes wrong, [send us the log](README.md#reporting-a-problem).
+
 ## v1.0.0 (25 November 2026)
 
 The whole campaign, played on a Switch at 60 fps, with menus made for the controller.

@@ -375,7 +375,7 @@ int NX_ClientLoading( void );
 void __real_SCR_UpdateScreen( void );
 static int nxLoadDrawn, nxLoadSkipped;
 
-// The pk3 read-ahead thread (SP/code/zlib-1.2.11/ioapi.c): nx_pakPrefetch 0 turns it off.
+// The pk3 read-ahead thread (SP/code/zlib-1.2.11/ioapi.c): off by default, nx_pakPrefetch 1 turns it on.
 extern int nx_pakPrefetch;
 void NX_PakPrefetchStats( unsigned *asked, unsigned *used, unsigned *waited );
 // Small files read small (ioapi.c): nx_pakSmallRead 0 reads 64 KB at each header.
@@ -434,7 +434,7 @@ void NX_SysFrame( void )
 		nx_gpuClockMHz = Cvar_Get( "nx_gpuClockMHz", "0", 0 );
 		nx_cpuClockMHz = Cvar_Get( "nx_cpuClockMHz", "0", 0 );
 		nx_cpuBoost = Cvar_Get( "nx_cpuBoost", "1", 0 );
-		nx_pakPrefetchCvar = Cvar_Get( "nx_pakPrefetch", "1", CVAR_ARCHIVE );
+		nx_pakPrefetchCvar = Cvar_Get( "nx_pakPrefetch", "0", CVAR_ARCHIVE );
 		nx_pakSmallReadCvar = Cvar_Get( "nx_pakSmallRead", "1", CVAR_ARCHIVE );
 		nx_gpuClockMHz->modified = qfalse;
 		nx_cpuClockMHz->modified = qfalse;
