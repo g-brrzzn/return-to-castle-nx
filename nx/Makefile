@@ -63,4 +63,5 @@ $(OUT_DIR)/$(TARGET).nro: elf
 	@echo "Built $@"
 
 clean:
-	rm -rf $(SP_DIR)/$(BUILD_DIR) $(OUT_DIR)
+	# the build's own files only: release/ also keeps each version and console kit
+	rm -rf $(SP_DIR)/$(BUILD_DIR) $(addprefix $(OUT_DIR)/$(TARGET).,nro elf nacp)

@@ -30,7 +30,7 @@ From the repository root:
 |---|---|
 | `make -C nx modules` | Only the three game modules (`qagame`, `cgame`, `ui`). Needs no SDL. |
 | `make -C nx` | The whole app: `release/return-to-castle-nx.nro`. |
-| `make -C nx clean` | Removes `SP/build-nx/` and `release/`. |
+| `make -C nx clean` | Removes `SP/build-nx/` and the build's own files in `release/` (versions and console kits there stay). |
 
 Add `-j8` (or your core count) to build in parallel.
 

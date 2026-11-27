@@ -31,7 +31,7 @@ try {
     if ($mkVersion -ne $Version) { Write-Error "nx/Makefile has APP_VERSION $mkVersion, not $Version"; exit 1 }
     $commit = (git rev-parse --short=8 HEAD).Trim()
 
-    $log = Get-Content "CHANGELOG.md" -Raw
+    $log = Get-Content "CHANGELOG.md" -Raw -Encoding UTF8
     $m = [regex]::Match($log, "(?ms)^## v$([regex]::Escape($Version))\b.*?(?=^## |\z)")
     if (-not $m.Success) { Write-Error "CHANGELOG.md has no '## v$Version' section"; exit 1 }
 }
