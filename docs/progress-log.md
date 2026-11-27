@@ -18,6 +18,7 @@ All sessions: handheld, firmware 23.0.1, started by title override (an applicati
 
 | Session | Build | Forest 720p | Escape1 720p | Forest load | Save | What it settled |
 |---|---|---|---|---|---|---|
+| [kit12](#kit12) | c8b07afb | 60 fps | 60 fps | 9.0-9.3 s | — | Small files read small: loads 0.9-1.4 s shorter |
 | [kit11](#kit11) | d1be1139 | 60 fps | 60 fps | 10.0-10.5 s | 0.17 s | The read ahead does nothing; small files read 64 KB each |
 | [kit10](#kit10) | 5a5a4b9f | 60 fps | 60 fps | 10.5 s | — | Loads 2-2.6 s shorter; no black surfaces on a console |
 | [kit9](#kit9) | b5124402 | 60 fps | 60 fps | 13.8 s | — | The whole campaign at 60 fps; loads unchanged |
@@ -31,6 +32,29 @@ All sessions: handheld, firmware 23.0.1, started by title override (an applicati
 | [kit1](#kit1) | deaf1e91 | 30 fps | 30 fps | 26-33 s | — | First run on a console |
 
 ---
+
+## kit12
+
+**2026-11-27 · build c8b07afb · ~4 min automatic, then ~2.5 min manual**
+
+- **Changed:** a small file in a pk3 is one read of its own size (`nx_pakSmallRead`), not 64 KB.
+- **Expected:** shorter loads (kit11: ~3.4 s a load waiting on the header reads); states W (warm-up), A (all on), S
+  (`nx_pakSmallRead 0`), Z (A again), each loading escape1 and forest.
+- **Measured:**
+  - Loads, escape1 / forest: W 11.81 / 8.94 s (cold card), A 10.47 / 9.27, Z 10.49 / 9.02, S 11.92 / 10.02 s.
+    **A and Z against S: escape1 −1.44 s (−12 %), forest −0.88 s (−9 %)**; the A-Z spread 0.02 / 0.25 s.
+  - File reads, escape1 / forest: 3.37 / 3.21 s on, 4.22 / 3.71 s off. One escape1 load: 1,689 header reads in
+    13.5 MB instead of 106 MB.
+  - Against kit11: the cold escape1 12.98 → 11.81 s, forest 10.2 → 9.0-9.3 s.
+  - The load profile (`--label LA` against `LS`, both maps): 11,585 samples against 12,910 (−2.65 s over two loads);
+    the wait in `fsFileRead < unz64local_getByte` 2,255 against 3,499 samples. Mesa's buffer objects (`nvIoctl`
+    from `nouveau_bo_new` and `nouveau_bo_ref`) stay at ~1,800 samples, ~1.8 s a load: now the next cost after the
+    reads.
+  - `[RTC-TIME] local 14:16, UTC 17:16`: right again.
+- **Found:** the header reads are still the biggest wait (~2.2 s a load): each file still costs one request to the
+  file service (and its own handle on the pk3, `unzReOpen`).
+- **Open:** again no dock event in the log, and the gyro moved mostly about the x axis (no turn like a wheel shows
+  in the accelerometer): the manual steps left no clear trace; no screenshots sent.
 
 ## kit11
 
