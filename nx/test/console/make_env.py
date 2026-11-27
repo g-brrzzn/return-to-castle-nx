@@ -1,4 +1,4 @@
-﻿# Writes the console session (nx/test/console/env.txt) and, with the same
+# Writes the console session (nx/test/console/env.txt) and, with the same
 # steps but each state held 2 s instead of 5, nx/test/console-quick/env.txt:
 # the emulator run that checks the session goes through, in a fraction of the
 # time. Run: python nx/test/console/make_env.py
@@ -7,40 +7,17 @@ import os
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')
 QUICK = False
 
-# kit11: what each load change is worth, measured in one session. Every state
-# loads the same two maps (kit10: escape1 13.5 s, forest 10.5 s); the first
-# state comes back at the end as the null control.
+# kit12: what nx_pakSmallRead is worth (a small file in a pk3 read at its own
+# size, not 64 KB), measured in one session. Every state loads the same two maps
+# (kit11: escape1 11.7 s, forest 10.2 s); the first state comes back at the end
+# as the null control. The menus and saves were checked in kit11: not repeated.
 MAPS = ["escape1", "forest"]
-ALL_ON = "0:set nx_pakPrefetch 1|0:set nx_loadDrawMs 100"
+ALL_ON = "0:set nx_pakPrefetch 1|0:set nx_loadDrawMs 100|0:set nx_pakSmallRead 1"
 STATES = [
     ("W", "warm-up: the first loads read a cold card (not compared)", ALL_ON),
     ("A", "everything on", ALL_ON),
-    ("P", "no read ahead", ALL_ON + "|0:set nx_pakPrefetch 0"),
-    ("R", "loading screen every time", ALL_ON + "|0:set nx_loadDrawMs 0"),
+    ("S", "64 KB at every header (kit11's reads)", ALL_ON + "|0:set nx_pakSmallRead 0"),
     ("Z", "everything on again (null control)", ALL_ON),
-]
-
-# Options tabs in the main menu, then the pause menu's pages (nx/test/menuall:
-# menu units, 16:9 screen x = px/1.5 - 107).
-MAIN_MENU_PAGES = [
-    "0:screenshotJPEG", "0:@key ddown", "500:@key ddown", "700:@key a", "2000:screenshotJPEG",
-] + [s for xy in ["270 141", "384 141", "497 141", "190 94", "456 141", "329 94", "420 141"]
-     for s in ("0:@cursor -2000 -2000", f"300:@cursor {xy}", "500:@key mouse1", "1500:screenshotJPEG")] + [
-    "0:@key b", "1000:@key b", "1000:@mark main menu pages done",
-]
-PAUSE_PAGES = ["0:@key plus", "1500:screenshotJPEG"] + [
-    s for xy in ["260 99", "378 99", "482 99"]
-    for s in ("0:@cursor -2000 -2000", f"300:@cursor {xy}", "500:@key mouse1", "1500:screenshotJPEG")] + [
-    "0:@key b", "1000:@key b", "1000:@mark pause pages done",
-]
-# The Save page with its name filled in, then quick save (X) and quick load
-# (Y, then A to confirm) from the pause menu (nx/test/savemenu).
-SAVES = [
-    "0:@key plus", "1000:@cursor -2000 -2000", "300:@cursor 65 100", "500:@key a", "2000:screenshotJPEG",
-    "0:@cursor -2000 -2000", "300:@cursor 457 406", "500:@key a", "3000:@mark save page done",
-    "0:@key plus", "1000:@key x", "2000:@mark quick save done",
-    "0:@key plus", "1000:@key y", "1000:@key a", "0:@waitgame 60", "2000:screenshotJPEG",
-    "0:@mark quick load done",
 ]
 
 
@@ -60,25 +37,22 @@ def still(label, secs=4):
                      "0:screenshotJPEG"])
 
 
-HEADER = """# Return to Castle NX -- console test session kit11 (docs/TESTING.md, LEIA-ME.txt).
-# Since kit10: the pk3s read ahead on core 2 (nx_pakPrefetch), the loading screen
-# redrawn at most every 100 ms (nx_loadDrawMs), save names in local time, menus
-# cleaned further.
-# Automatic: the main menu's Options pages; a warm-up pair of loads, then four
-# states of two loads each
-# (escape1, forest), every change off once, the first state again at the end;
-# the pause menu's pages, the Save page, quick save and quick load. Then the
-# tester: docked play, the gyro. Logs: sdmc:/return-to-castle/logs/
+HEADER = """# Return to Castle NX -- console test session kit12 (docs/TESTING.md, LEIA-ME.txt).
+# Since kit11: a small file in a pk3 is one read of its own size (nx_pakSmallRead).
+# Automatic: a warm-up pair of loads, then three states of two loads each
+# (escape1, forest): all on, small reads off, all on again. Then the tester:
+# docked play, the gyro turned like a wheel, then tipped. Logs:
+# sdmc:/return-to-castle/logs/
 """
 
 
 def build(error_dialog):
-    steps = ["15000:@mark main menu" if not QUICK else "8000:@mark main menu"] + MAIN_MENU_PAGES
+    steps = ["15000:@mark main menu" if not QUICK else "8000:@mark main menu"]
     for lab, what, cvars in STATES:
         steps += [f"0:@mark state {lab}: {what}", cvars]
         for m in MAPS:
             steps += [enter_map(m, lab), still(f"{m}-{lab}")]
-    steps += PAUSE_PAGES + SAVES
+    steps += ["0:set nx_abLabel -"]
     steps += ["0:set nx_gyroLog 1", "0:set nx_abLabel manual", "0:@mark automatic part done, manual part starts"]
     if QUICK:
         steps += ["3000:set nx_gyroLog 0", "0:quit"]

@@ -1,40 +1,49 @@
-RETURN TO CASTLE NX - SESSAO DE TESTE NO CONSOLE (kit11)
+RETURN TO CASTLE NX - SESSAO DE TESTE NO CONSOLE (kit12)
 ========================================================
 
 O que este kit mede:
-- CARREGAMENTOS: duas mudancas novas (leitura antecipada dos .pk3 num
-  segundo nucleo, e a tela de loading redesenhada menos vezes). O jogo carrega escape1 e forest varias vezes, ligando e
-  desligando cada mudanca, para medir quanto cada uma vale.
-- MENUS: fotos de todas as paginas de opcoes e do menu de pausa.
-- SAVES: a pagina de Save, o quick save (X) e o quick load (Y) sozinhos.
-- O RELOGIO: o nome do save agora usa a hora local.
-~5 min automaticos + ~1 min seu.
+- CARREGAMENTOS: uma mudanca nova (cada arquivo pequeno dos .pk3 e lido do
+  tamanho dele, nao mais 64 KB). O jogo carrega escape1 e forest 8 vezes ao
+  todo, ligando e desligando a mudanca, para medir quanto ela vale.
+- O DOCK e o GIROSCOPIO, que nao apareceram no log do kit11.
+~4 min automaticos + ~2 min seus.
 Basta trocar o .nro e o env.txt pelos deste kit (os paks continuam).
 
 ANTES DE COMECAR
 ----------------
 1. Copie o conteudo da pasta "sd" deste kit para a RAIZ do cartao SD.
-2. Console no modo PORTATIL, bateria acima de 30%. Dock por perto.
+2. Console no modo PORTATIL, bateria acima de 30%. Dock ligado na TV, por perto.
 
-PARTE AUTOMATICA (~5 min, nao toque em nada)
+PARTE AUTOMATICA (~4 min, nao toque em nada)
 --------------------------------------------
 3. Abra o jogo PELO TITLE OVERRIDE (segure R ao abrir um jogo instalado).
-4. Ele passa pelos menus, carrega escape1 e forest 10 vezes ao todo, abre o
-   menu de pausa e salva. Termina parado na forest, com o jogo livre.
+4. Ele carrega escape1 e forest varias vezes sozinho. Termina parado na
+   forest, com o jogo livre.
 
-PARTE MANUAL (~1 min) - quando o jogo estiver parado na forest
+PARTE MANUAL (~2 min) - quando o jogo estiver parado na forest
 --------------------------------------------------------------
-5. Coloque no DOCK. Espere a imagem na TV e ande uns 30 s. Tire do dock.
-6. Na mao: incline o console devagar para a esquerda, a direita, para
-   cima e para baixo (~10 s). Isso so registra o giroscopio no log.
+5. DOCK: encaixe o console no dock. Espere a imagem aparecer na TV
+   (pode levar alguns segundos) e ande uns 30 s com o controle.
+   Depois tire do dock e espere a imagem voltar na tela do console.
+6. GIROSCOPIO, com o console na mao, devagar, parando ~2 s entre cada um:
+   a) Gire como um VOLANTE: para a esquerda, volta, para a direita, volta.
+      Faca isso 3 vezes.
+   b) Pare 5 s parado.
+   c) Vire como quem OLHA EM VOLTA (o console de pe, girando o corpo):
+      para a esquerda, volta, para a direita, volta. 3 vezes.
+   d) Pare 5 s parado.
+   e) INCLINE para frente e para tras (topo da tela longe de voce, depois
+      perto). 3 vezes.
 7. Feche: HOME, depois X no jogo.
 
 O QUE ME MANDAR
 ---------------
 - sdmc:/return-to-castle/logs/return-to-castle-nx.log
 - sdmc:/return-to-castle/logs/profile.txt
-- a pasta sdmc:/return-to-castle/main/screenshots (as fotos dos menus)
-- Se notou algo: o horario que apareceu no nome do save, e se a TV funcionou.
+- a pasta sdmc:/return-to-castle/main/screenshots (tem tambem as fotos dos
+  menus do kit11, que nao vieram da outra vez)
+- Se notou algo: se a TV mostrou a imagem, e se o carregamento pareceu
+  mais rapido.
 
 NAO mande os arquivos do jogo (.pk3), saves ou chaves.
 
