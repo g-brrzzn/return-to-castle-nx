@@ -206,17 +206,12 @@ builds the app with the label in its version and makes `release/console-kit1/`: 
 The session is generated: `python nx/test/console/make_env.py` writes `nx/test/console/env.txt` and, with the same
 steps and 2 s states, `nx/test/console-quick/env.txt`, which runs in the emulator first to check that the session
 goes through (`emu_run.ps1 -Test console-quick`). Each state is a label (`nx_abLabel`) standing still in the same
-scene; what changes between states happens under the label `-`. The current one (kit10), about 3 minutes
-automatic and 5 for the tester, handheld:
+scene; what changes between states happens under the label `-`. The current one (kit13), about 6 minutes, all
+automatic, handheld: a warm-up pair of loads, then four states (`nx_logAsync` 0, 1, 0, 1), each loading escape1 and
+forest under `L<state>`, standing still 6 s under `<map>-<state>` (one screenshot) and playing a scripted stretch
+under `<map>-<state>p`; `RTC_FS_CENSUS=10` counts every card request. The game quits by itself at the end.
 
-1. **Loads:** kit8's seven maps in a row (escape1 to crypt2, then forest), each load under the label `LD` with the
-   profiler on (`profile_report.py --label LD` names what the console's loads spend their time on), then 5 s standing
-   under the map's name and one screenshot. `[RTC-LOAD]` gives each load's time.
-2. **Manual:** the menus with the d-pad, A and B only (Options, its tabs, the Controls page, binding a button), quick
-   save (X) and quick load (Y, then A), leaving to the main menu and loading the save from the Load list, HOME and
-   back, 30 s docked.
-
-Earlier sessions (kit9: the 26 campaign maps; kit8: the gyro's axes, the Save page's name, a start from the album)
+Earlier sessions (kit10-12: loads with and without each load change; kit9: the 26 campaign maps; kit8: the gyro's axes, the Save page's name, a start from the album)
 are in the history of `make_env.py`.
 
 Every line of the log is on: `[perf]` and `[gpu]` every second, the profile, cores and threads every 5 s, battery,
