@@ -468,6 +468,7 @@ void NX_SysFrame( void )
 				if ( settling ) {
 					settling = 0;   // a new load before the last one settled: keep its boost
 				} else {
+					NX_FsCensusReport( "before load" );
 					NX_SysLoadBegin( "client connecting" );
 				}
 			} else {
@@ -481,6 +482,7 @@ void NX_SysFrame( void )
 			if ( settleGood >= 15 || now - settleStart > 4000 ) {
 				settling = 0;
 				NX_SysLoadEnd( va( "client settled after %d ms", now - settleStart ) );
+				NX_FsCensusReport( "load" );
 				NX_LogPrintf( "[RTC-LOAD] loading screen: %d redraws, %d skipped (nx_loadDrawMs)\n",
 					nxLoadDrawn, nxLoadSkipped );
 				{

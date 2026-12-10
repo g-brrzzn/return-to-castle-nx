@@ -71,6 +71,7 @@ Command: `nx_vidRestart` restarts the video at the Switch's resolution and scale
 |---|---|---|
 | `nx_abLabel` | `-` | A label printed on every `[perf]` and `[gpu]` line and on profile samples, so one session compares states |
 | `nx_readbackWide` | `0` | Screenshots through a 4x wider target: Ryubing returns only a quarter of each row on a plain read |
+| `nx_logAsync` | `0` | `1`: the log goes to memory and a thread of its own writes it to the card once a second, instead of the main thread flushing it every second. Markers and crashes still write at once. **UNVERIFIED** on a console |
 
 ## The settings file (`env.txt`)
 
@@ -81,10 +82,11 @@ Command: `nx_vidRestart` restarts the video at the Switch's resolution and scale
 | `RTC_LOG_FILE` | `sdmc:/return-to-castle/logs/{nro}.log` | Log path; `{nro}` is the running NRO's name, so two builds keep two logs. The previous run's log is kept as `.prev.log` |
 | `RTC_DEBUG_OUT` | `1` | Every line to `svcOutputDebugString` too (it shows in the emulator's log) |
 | `RTC_ERROR_DIALOG` | `1` | Fatal errors in the system's error applet; tests set `0` |
-| `RTC_MESA_CACHE` | `1` | Mesa's shader cache in `sdmc:/return-to-castle/cache` |
+| `RTC_MESA_CACHE` | `1` | Points Mesa's shader cache at `sdmc:/return-to-castle/cache`. devkitPro's Mesa 20.1 is built without the disk cache (its `disk_cache.c` defines nothing), and Mesa does not cache fixed-function programs anyway, so the folder stays empty |
 | `RTC_PERF_LOG` | `0` | A `[perf]` and a `[gpu]` line every N seconds |
 | `RTC_SYS_LOG` | `0` | Battery, temperatures, clocks and memory every N seconds |
 | `RTC_CORES_LOG` | `0` | How busy each core was, and every thread's CPU share, every N seconds |
+| `RTC_FS_CENSUS` | `0` | Every SD card request (libnx's file calls: reads, writes, flushes, opens, creates, deletes, renames, entry types, folder opens) counted with its bytes and time, main thread apart from the others: an `[RTC-FS]` line every N seconds, before each map load and over it |
 | `RTC_PROFILE` | `0` | Sample the main thread every N ms (2 is fine) into `profile.txt` beside the log |
 | `RTC_HITCH_MS` | `50` | Log every frame at least this long |
 | `RTC_HANG_SECS` | `5` | No frame for this long while in focus: a `[RTC-STALL]` line, with what the main thread was doing |

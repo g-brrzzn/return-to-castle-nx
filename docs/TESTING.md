@@ -38,6 +38,8 @@ can be compared with itself.
 | `[RTC] swap interval now N` | The swap interval SDL really uses, at start and on every change (`r_swapInterval` is only a request) |
 | `[RTC-CORES] busy core0 ..% core1 ..% core2 ..%` | How busy each core an application may use was over the last second (core 3 is the system's), from the kernel's idle time |
 | `[RTC-THREADS] <name>#n core mask prio cpu by ...` | Each thread: ideal core, allowed cores, priority, its share of one core since the last line, and who created it (`profile_report.py --log` names the `image+0x...` callers) |
+| `[RTC-FS] <why> <span> s \| main: read <calls> <KB> <ms> write ... open ... stat ... \| other: ...` | With `RTC_FS_CENSUS`: the SD card requests since the last line (`play` every N s, `before load`, `load` from the client connecting to its first frames settling), for the main thread and for all the others; kinds with no call are left out. In the emulator the counts hold, the times do not |
+| `[RTC-LOG] nx_logAsync ...` | The log's writer changed (`nx_logAsync`); on the way back to 0, how often the log's thread wrote and how much |
 | `[RTC-SWKBD] ...` | The software keyboard's result |
 | `[RTC-GYRO] ...` | Raw motion sensor values, with `nx_gyroLog 1` |
 | `[RTC-PAD] ...` | The pad script started, finished, or was rejected |

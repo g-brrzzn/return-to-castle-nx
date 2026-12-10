@@ -44,7 +44,7 @@ HOME) and graphics through OpenGL on Mesa/Nouveau.
 ## Requirements
 
 - **A Switch that runs homebrew** (custom firmware such as Atmosphère).
-- **About 1 GB free on the SD card:** the game's data (about 750 MB) plus the app, your saves and the shader cache.
+- **About 1 GB free on the SD card:** the game's data (about 750 MB) plus the app and your saves.
 - **Your own copy of the PC game**, *Return to Castle Wolfenstein*, from a disc, GOG or Steam, with the latest
   official patch. Only its data files are used: the four or five `.pk3` files of its `Main` folder.
 
@@ -65,7 +65,7 @@ Started this way the game gets all of the console's memory. It also starts from 
 gives homebrew much less memory than the game uses, so it may not run.
 
 The settings for play are built in, so no settings file is needed. The game makes its own folders on the card for
-your settings, saves, shader cache and logs.
+your settings, saves and logs.
 
 The finished SD card:
 

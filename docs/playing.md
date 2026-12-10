@@ -16,7 +16,7 @@ sdmc:/
       pak0.pk3  sp_pak1.pk3  sp_pak2.pk3  sp_pak3.pk3  (sp_pak4.pk3)   your game files
       wolfconfig.cfg                 your settings (written by the game)
       save/                          your saves (written by the game)
-    cache/                           shader cache (written by the game; safe to delete)
+    cache/                           Mesa's shader cache folder (stays empty; safe to delete)
     logs/                            the log of the last two runs
     env.txt                          optional: settings for tests (docs/settings.md)
 ```

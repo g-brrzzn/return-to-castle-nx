@@ -35,6 +35,7 @@ typedef struct {
 	int  mesaCache;           // RTC_MESA_CACHE: Mesa's shader disk cache on the SD card (1)
 	int  profileMs;           // RTC_PROFILE: sample the main thread every N ms into profile.txt (0 off)
 	int  coresLogSecs;        // RTC_CORES_LOG: core and thread use every N s (0 off)
+	int  fsCensusSecs;        // RTC_FS_CENSUS: SD card requests every N s and per load (0 off)
 	char args[1024];          // RTC_ARGS: extra command line, e.g. "+devmap escape1 +set timescale 4"
 } nxSettings_t;
 
@@ -49,6 +50,13 @@ void NX_LogWrite( const char *text );
 void NX_LogPrintf( const char *fmt, ... ) __attribute__(( format( printf, 1, 2 ) ));
 void NX_LogFlush( void );
 void NX_LogClose( void );
+void NX_LogSetAsync( int on );   // nx_logAsync
+int NX_LogIsAsync( void );
+
+// nx_fscensus.c: SD card requests (RTC_FS_CENSUS)
+void NX_FsCensusStart( void );
+void NX_FsCensusReport( const char *why );
+void NX_FsCensusFrame( void );
 
 // nx_applet.c
 void NX_ScreenSize( int *width, int *height );   // 1280x720 handheld, 1920x1080 docked

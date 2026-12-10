@@ -107,6 +107,8 @@ static void NX_SetKey( const char *key, const char *value )
 		nx_settings.coresLogSecs = atoi( value );
 	} else if ( !strcmp( key, "RTC_PROFILE" ) ) {
 		nx_settings.profileMs = atoi( value );
+	} else if ( !strcmp( key, "RTC_FS_CENSUS" ) ) {
+		nx_settings.fsCensusSecs = atoi( value );
 	} else if ( !strcmp( key, "RTC_MESA_CACHE" ) ) {
 		nx_settings.mesaCache = atoi( value );
 	} else if ( !strcmp( key, "RTC_ARGS" ) ) {
