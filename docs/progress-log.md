@@ -278,6 +278,7 @@ Ryubing 1.3.3. The emulator proves "it runs, nothing broke, the same game"; neve
 
 | Date | Build | Result |
 |---|---|---|
+| 2026-12-10 | 9b6d4cb5 | `RTC_FS_CENSUS` and `nx_logAsync`: `bench` ×12 and `smoke` pass. Main thread's CPU per frame, forest / escape1: switches off 3.2-3.5 / 2.7-3.0 ms (4 runs), census only 3.4 / 2.9-3.0 (2), log thread only 3.4-3.5 / 2.8-3.0 (2), both 3.5-3.7 / 3.0-3.2 (3), profiler off 3.3 / 3.0 (1): each alone inside the control's own spread. The log's writes move to another thread (5 a 5 s). A map load in the census: ~4,000-4,700 reads (150-190 MB), ~800-1,100 opens, ~290-320 entry-type queries, ~80 folder opens, all on the main thread; standing still, 3-4 reads of 128 KB each 5 s. Card times in the emulator mean nothing |
 | 2026-11-24 | 0535e685 | `savemenu`, `smoke` and the kit7 session pass with the zip reopen and the write buffer. Loads (relative only): forest 11.5 → 8.7 s, startup 3.1 → 1.3 s; zip reopens 5,800 profile samples → none |
 | 2026-11-24 | c0f957bf | The GPU timeline's read one frame back waited for the GPU (back end 2 → 5 ms of CPU); read before the slot is reused, it costs nothing |
 | 2026-11-24 | 00d528b6 | Flares: the engine's depth read made the CPU wait for the GPU every frame (22-30 % of the back end). Occlusion queries into a buffer: 7.5 %, screenshots identical |
