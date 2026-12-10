@@ -3,6 +3,12 @@
 What changed for players, newest first. The engineering record (every console session, what it measured) is
 [docs/progress-log.md](docs/progress-log.md).
 
+## Unreleased
+
+**Menus**
+- The d-pad moves by what is on the screen: on the Controls page up and down walk the list (they used to jump from
+  tab to tab), up from the top of the list reaches the open tab, left and right go from Look to Move, Shoot and Misc.
+
 ## v1.1.0 (27 November 2026)
 
 Shorter loads, save names in your own time, tidier menus.

@@ -3108,6 +3108,138 @@ static void NX_UiCursorToItem( itemDef_t *item ) {
 		DC->cursory = (int)( item->window.rect.y + item->window.rect.h / 2 );
 	}
 }
+
+// What Item_SetFocus accepts, without its side effects.
+static qboolean NX_UiCanFocus( itemDef_t *item ) {
+	if ( item == NULL || item->window.flags & WINDOW_DECORATION || !( item->window.flags & WINDOW_VISIBLE ) ) {
+		return qfalse;
+	}
+	if ( item->cvarFlags & ( CVAR_ENABLE | CVAR_DISABLE ) && !Item_EnableShowViaCvar( item, CVAR_ENABLE ) ) {
+		return qfalse;
+	}
+	if ( item->cvarFlags & ( CVAR_SHOW | CVAR_HIDE ) && !Item_EnableShowViaCvar( item, CVAR_SHOW ) ) {
+		return qfalse;
+	}
+	return qtrue;
+}
+
+// Gap between the spans [a0,a1] and [b0,b1], 0 when they overlap.
+static float NX_UiSpanGap( float a0, float a1, float b0, float b1 ) {
+	if ( b1 < a0 ) {
+		return a0 - b1;
+	}
+	if ( b0 > a1 ) {
+		return b0 - a1;
+	}
+	return 0.0f;
+}
+
+/*
+The d-pad by the items' place on the screen (nx_uiPadSpatial, 1 by default),
+not by their order in the .menu file: on a page with tabs over a list
+(Controls: Look, Move, Shoot, Misc) up and down walk the list and reach the
+tabs only from its top, left and right go from tab to tab. Up and down take
+the nearest item in that direction, preferring one that overlaps in x; back up
+into a row, the item that row was left from (the open tab). Left and right
+only an item on the same row (overlapping in y). A menu that is one row (the
+main menu: PLAY, LOAD GAME, OPTIONS...): up and down walk it like left and
+right. Nothing there: the focus stays. Returns qfalse when the menu has no
+focused item, so the order in the file picks the first one as before.
+*/
+static itemDef_t *nxUiRowLeft;   // the item a down move left from a row of several
+
+// The best item from focus in direction (dx, dy), or NULL. *along: its distance.
+static itemDef_t *NX_UiFind( menuDef_t *menu, itemDef_t *focus, int dx, int dy, float *bestAlong ) {
+	itemDef_t *best = NULL;
+	float bestScore = 0.0f;
+	float fx = focus->window.rect.x + focus->window.rect.w / 2;
+	float fy = focus->window.rect.y + focus->window.rect.h / 2;
+	int i;
+
+	for ( i = 0; i < menu->itemCount; i++ ) {
+		itemDef_t *it = menu->items[i];
+		rectDef_t *r;
+		float cx, cy, along, gap, side, score;
+
+		if ( it == focus || !NX_UiCanFocus( it ) ) {
+			continue;
+		}
+		r = &it->window.rect;
+		cx = r->x + r->w / 2;
+		cy = r->y + r->h / 2;
+		if ( dy ) {
+			along = ( cy - fy ) * dy;
+			gap = NX_UiSpanGap( focus->window.rect.x, focus->window.rect.x + focus->window.rect.w, r->x, r->x + r->w );
+			side = fabs( cx - fx );
+		} else {
+			along = ( cx - fx ) * dx;
+			gap = NX_UiSpanGap( focus->window.rect.y, focus->window.rect.y + focus->window.rect.h, r->y, r->y + r->h );
+			side = fabs( cy - fy );
+			if ( gap > 0.0f ) {
+				continue;   // left and right stay on the row
+			}
+		}
+		if ( along < 1.0f ) {
+			continue;
+		}
+		score = along + 4.0f * gap + 0.1f * side;
+		if ( !best || score < bestScore ) {
+			best = it;
+			bestScore = score;
+			if ( bestAlong ) {
+				*bestAlong = along;
+			}
+		}
+	}
+	return best;
+}
+
+static qboolean NX_UiMoveFocus( menuDef_t *menu, itemDef_t *focus, int dx, int dy ) {
+	itemDef_t *best;
+	float along = 0.0f;
+	int i;
+
+	if ( !focus || !DC->getCVarValue( "nx_uiPadSpatial" ) ) {
+		return qfalse;
+	}
+
+	best = NX_UiFind( menu, focus, dx, dy, &along );
+	if ( !best && dy && !NX_UiFind( menu, focus, 0, -dy, NULL ) ) {
+		best = NX_UiFind( menu, focus, dy, 0, NULL );   // a menu of one row
+	} else if ( best && dy < 0 && nxUiRowLeft && nxUiRowLeft != best && NX_UiCanFocus( nxUiRowLeft ) ) {
+		// Back up into the row the focus came down from: the item it left.
+		float rowAlong = ( focus->window.rect.y + focus->window.rect.h / 2 )
+			- ( nxUiRowLeft->window.rect.y + nxUiRowLeft->window.rect.h / 2 );
+		if ( rowAlong >= 1.0f && fabs( rowAlong - along ) < 2.0f ) {
+			for ( i = 0; i < menu->itemCount; i++ ) {
+				if ( menu->items[i] == nxUiRowLeft ) {
+					best = nxUiRowLeft;
+					break;
+				}
+			}
+		}
+	}
+	if ( best && dy > 0 && ( NX_UiFind( menu, focus, 1, 0, NULL ) || NX_UiFind( menu, focus, -1, 0, NULL ) ) ) {
+		nxUiRowLeft = focus;
+	}
+
+	if ( DC->getCVarValue( "developer" ) ) {
+		Com_Printf( "[RTC-UIPAD] focus %s %+d %+d -> %s\n", focus->window.name ? focus->window.name : "?", dx, dy,
+			best ? ( best->window.name ? best->window.name : "?" ) : "(stays)" );
+	}
+	if ( best ) {
+		for ( i = 0; i < menu->itemCount; i++ ) {
+			if ( menu->items[i] == best ) {
+				menu->cursorItem = i;
+			}
+		}
+		if ( Item_SetFocus( best, best->window.rect.x + best->window.rect.w / 2, best->window.rect.y + best->window.rect.h / 2 ) ) {
+			Menu_HandleMouseMove( menu, best->window.rect.x + 1, best->window.rect.y + 1 );
+			NX_UiCursorToItem( best );
+		}
+	}
+	return qtrue;
+}
 #endif
 
 itemDef_t *Menu_SetPrevCursorItem( menuDef_t *menu ) {
@@ -3399,6 +3531,23 @@ void Menu_HandleKey( menuDef_t *menu, int key, qboolean down ) {
 		return;
 	}
 	// - NERVE - SMF
+
+#ifdef __SWITCH__
+	// Return to Castle NX: the d-pad by the items' place on the screen.
+	if ( nx_uiPadFocus ) {
+		int dx = 0, dy = 0;
+		switch ( key ) {
+		case K_UPARROW:    dy = -1; break;
+		case K_DOWNARROW:  dy = 1;  break;
+		case K_LEFTARROW:  dx = -1; break;
+		case K_RIGHTARROW: dx = 1;  break;
+		default: break;
+		}
+		if ( ( dx || dy ) && NX_UiMoveFocus( menu, item, dx, dy ) ) {
+			return;
+		}
+	}
+#endif
 
 	// default handling
 	switch ( key ) {

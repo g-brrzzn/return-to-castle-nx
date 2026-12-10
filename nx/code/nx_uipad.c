@@ -12,7 +12,8 @@ GPLv3 with the additional terms in SP/COPYING.txt.
 // (the pregame screen before every map is one big example). While a menu has
 // the input (KEYCATCH_UI):
 //   - the d-pad and the left stick move the focus from item to item (arrow
-//     keys, repeated while held); the cursor is hidden and follows the focused
+//     keys, repeated while held), by the items' place on the screen
+//     (nx_uiPadSpatial); the cursor is hidden and follows the focused
 //     item (nx_uiPadFocus, SP/code/ui/ui_shared.c), left and right change a
 //     slider or a choice;
 //   - the right stick moves the cursor, which shows again;
@@ -225,6 +226,7 @@ void NX_UiPadFrame( int msec )
 	if ( !nx_uiPad ) {
 		nx_uiPad = Cvar_Get( "nx_uiPad", "1", CVAR_ARCHIVE );
 		nx_uiCursorSpeed = Cvar_Get( "nx_uiCursorSpeed", "250", CVAR_ARCHIVE );   // menu units (640 wide) per second
+		Cvar_Get( "nx_uiPadSpatial", "1", CVAR_ARCHIVE );   // the d-pad by place on screen (ui_shared.c)
 		Cvar_Get( "nx_readbackWide", "0", 0 );   // nx_readback.c
 	}
 

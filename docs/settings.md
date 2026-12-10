@@ -22,6 +22,7 @@ RTC_ARGS=+set nx_gyro 1
 | Cvar | Default | Saved | What it does |
 |---|---|---|---|
 | `nx_uiPad` | `1` | yes | In menus: A clicks, B and + go back, the d-pad sends arrows, a stick moves the menu cursor |
+| `nx_uiPadSpatial` | `1` | yes | In menus the d-pad and the left stick move the focus by the items' place on the screen: up and down walk a list and reach a row of tabs only from its top (back to the open tab), left and right walk a row; a menu that is one row (the main menu) also walks with up and down. `0`: the order in the .menu file, as on PC |
 | `nx_uiCursorSpeed` | `250` | yes | Menu cursor speed at full tilt, in the menu's 640x480 units per second |
 | `nx_stickCurve` | `2` | yes | Response curve of the look stick: 1 linear, 2 squared (fine aim near the centre) |
 | `nx_inputDefaults` | `0` → current | yes | Version of the controller layout applied once; each version sets only what it adds, so your own bindings stay |

@@ -57,7 +57,7 @@ Each is marked with a "Return to Castle NX" comment:
 | `nx_crash.c` | libnx's exception handler: registers and frame chain as ELF offsets |
 | `nx_error.c` | `--wrap=Sys_ErrorDialog`: fatal errors to the log and the system's error applet |
 | `nx_input.c` | The controller layout, applied once (`nx_inputDefaults`) and saved with the player's config |
-| `nx_uipad.c` | `--wrap=Com_QueueEvent`: in menus, A clicks, B/+ go back, the d-pad sends arrows, a stick moves the menu cursor (`nx_uiPad`, `nx_uiCursorSpeed`); in camera cutscenes A, B and + send enter (skip); ZL+ZR+left stick click writes a `[RTC-MARK]` |
+| `nx_uipad.c` | `--wrap=Com_QueueEvent`: in menus, A clicks, B/+ go back, the d-pad sends arrows, a stick moves the menu cursor (`nx_uiPad`, `nx_uiCursorSpeed`); the focus moves by place on screen (`nx_uiPadSpatial`, `NX_UiMoveFocus` in `ui_shared.c`); in camera cutscenes A, B and + send enter (skip); ZL+ZR+left stick click writes a `[RTC-MARK]` |
 | `nx_profiler.c` | A sampling profiler on the console (`RTC_PROFILE`): pauses the main thread every few ms, records where it is, its frame phase and A/B label, into `profile.txt`; `nx/tools/profile_report.py` names it |
 | `nx_cores.c` | Core and thread use (`RTC_CORES_LOG`): a thread on each application core reads its idle time; `--wrap=threadCreate` catches every thread created and who created it |
 | `nx_fscensus.c` | SD card requests (`RTC_FS_CENSUS`): `--wrap` on libnx's file calls counts every card access from any library, with bytes and time, main thread apart |
