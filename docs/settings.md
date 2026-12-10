@@ -26,6 +26,8 @@ RTC_ARGS=+set nx_gyro 1
 | `nx_uiCursorSpeed` | `250` | yes | Menu cursor speed at full tilt, in the menu's 640x480 units per second |
 | `nx_stickCurve` | `2` | yes | Response curve of the look stick: 1 linear, 2 squared (fine aim near the centre) |
 | `nx_inputDefaults` | `0` → current | yes | Version of the controller layout applied once; each version sets only what it adds, so your own bindings stay |
+| `nx_aimAssist` | `0.5` | yes | Aim assist, `0` off to `1` the most (Options > Controls > Misc > Aim Assist): near a living enemy in sight the turning slows (to 70% at `0.5`, 40% at `1`, on him), and while a stick moves the view turns toward him (`nx_aimassist.c`) |
+| `nx_aimAssistLog` | `0` | no | `1`: `[RTC-AIM]` lines, what the aim assist sees and does |
 | `nx_gyro` | `0` | yes | Gyro aiming (**UNVERIFIED**: axes not checked on a console) |
 | `nx_gyroSensitivity` | `1` | yes | Gyro sensitivity |
 | `nx_gyroYawAxis`, `nx_gyroPitchAxis` | `2`, `0` | yes | Which sensor axis turns and which pitches (0 x, 1 y, 2 z) |

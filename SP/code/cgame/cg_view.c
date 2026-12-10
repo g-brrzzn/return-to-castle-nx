@@ -1444,6 +1444,104 @@ CG_DrawActiveFrame
 Generates and draws a game scene and status information at the given time.
 =================
 */
+#ifdef __SWITCH__
+#include "../../../nx/code/nx_aimassist.h"
+
+/*
+Return to Castle NX: the aim assist's target (nx/code/nx_aimassist.c). The
+living enemy nearest the crosshair (the point of his body nearest its line),
+inside a cone around him (wider when he
+is close) and in sight. Enemies: AI characters whose team (teamNum, the AI's
+aiTeam) is not the player's (1, allies) nor neutral (7).
+*/
+static void CG_NX_AimScan( void ) {
+	vec3_t forward, dir, aim, bestAim;
+	float dist, ang, cone, score, bestScore = 0.0f, bestCone = 0.0f;
+	float flat, fflat, bottom, top;
+	int i, best = -1;
+	trace_t tr;
+
+	nx_aimTarget.valid = 0;
+	nx_aimTarget.players = nx_aimTarget.enemies = nx_aimTarget.inCone = 0;
+	nx_aimTarget.nearest = -1.0f;
+	if ( nx_aimAssistStrength <= 0.0f || !cg.snap || cg.snap->ps.stats[STAT_HEALTH] <= 0 ||
+		 cg.cameraMode || cg.snap->ps.pm_type != PM_NORMAL ) {
+		return;
+	}
+	VectorCopy( cg.refdef.viewaxis[0], forward );
+
+	for ( i = 0; i < cg.snap->numEntities; i++ ) {
+		entityState_t *es = &cg.snap->entities[i];
+		centity_t *cent = &cg_entities[es->number];
+
+		if ( es->eType != ET_PLAYER || es->number == cg.snap->ps.clientNum ) {
+			continue;
+		}
+		nx_aimTarget.players++;
+		if ( ( es->eFlags & ( EF_DEAD | EF_NODRAW ) ) || es->teamNum == 1 || es->teamNum == 7 ) {
+			continue;
+		}
+		nx_aimTarget.enemies++;
+		// The point of his body nearest the crosshair's line: at his distance,
+		// the crosshair's height, kept between his hips and his head.
+		VectorCopy( cent->lerpOrigin, aim );
+		VectorSubtract( aim, cg.refdef.vieworg, dir );
+		flat = sqrt( dir[0] * dir[0] + dir[1] * dir[1] );
+		bottom = cent->lerpOrigin[2] - 8;
+		top = cent->lerpOrigin[2] + ( ( es->eFlags & EF_CROUCHING ) ? 12 : 40 );
+		fflat = sqrt( forward[0] * forward[0] + forward[1] * forward[1] );
+		aim[2] = fflat > 0.01f ? cg.refdef.vieworg[2] + forward[2] / fflat * flat : ( bottom + top ) * 0.5f;
+		if ( aim[2] < bottom ) {
+			aim[2] = bottom;
+		} else if ( aim[2] > top ) {
+			aim[2] = top;
+		}
+		VectorSubtract( aim, cg.refdef.vieworg, dir );
+		dist = VectorNormalize( dir );
+		if ( dist < 16 || dist > 3000 ) {
+			continue;
+		}
+		ang = DotProduct( dir, forward );
+		if ( ang <= 0.5f ) {
+			continue;
+		}
+		ang = RAD2DEG( acos( ang > 1.0f ? 1.0f : ang ) );
+		if ( nx_aimTarget.nearest < 0.0f || ang < nx_aimTarget.nearest ) {
+			nx_aimTarget.nearest = ang;
+		}
+		cone = RAD2DEG( atan2( 40.0f, dist ) ) + 2.0f;   // about a body's width, at least 2 degrees
+		if ( cone > 12.0f ) {
+			cone = 12.0f;
+		}
+		if ( ang > cone * 1.5f ) {
+			continue;
+		}
+		nx_aimTarget.inCone++;
+		score = ang / cone;
+		if ( best >= 0 && score >= bestScore ) {
+			continue;
+		}
+		CG_Trace( &tr, cg.refdef.vieworg, NULL, NULL, aim, cg.snap->ps.clientNum, MASK_SHOT );
+		if ( tr.fraction < 1.0f && tr.entityNum != es->number ) {
+			continue;   // behind a wall
+		}
+		best = es->number;
+		bestScore = score;
+		bestCone = cone;
+		VectorCopy( aim, bestAim );
+	}
+
+	nx_aimTarget.time = trap_Milliseconds();
+	if ( best >= 0 ) {
+		VectorCopy( cg.refdef.vieworg, nx_aimTarget.eye );
+		VectorCopy( bestAim, nx_aimTarget.aim );
+		nx_aimTarget.cone = bestCone;
+		nx_aimTarget.entity = best;
+		nx_aimTarget.valid = 1;
+	}
+}
+#endif
+
 void CG_DrawActiveFrame( int serverTime, stereoFrame_t stereoView, qboolean demoPlayback ) {
 	int inwater;
 
@@ -1631,6 +1729,10 @@ void CG_DrawActiveFrame( int serverTime, stereoFrame_t stereoView, qboolean demo
 
 	// let the client system know what our weapon, holdable item and zoom settings are
 	trap_SetUserCmdValue( cg.weaponSelect, cg.holdableSelect, cg.zoomSensitivity, cg.cld );
+
+#ifdef __SWITCH__
+	CG_NX_AimScan();   // Return to Castle NX: the aim assist's target
+#endif
 
 	// actually issue the rendering calls
 	CG_DrawActive( stereoView );

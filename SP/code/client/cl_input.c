@@ -30,6 +30,11 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "client.h"
 
+#ifdef __SWITCH__
+void NX_AimAssistLook( float *yaw, float *pitch );
+void NX_AimAssistPull( float *viewangles, int msec, qboolean sticksMoving );
+#endif
+
 unsigned frame_msec;
 int old_com_frameTime;
 
@@ -320,6 +325,16 @@ void CL_AdjustAngles( void ) {
 		speed = 0.001 * cls.frametime;
 	}
 
+#ifdef __SWITCH__
+	// Return to Castle NX: aim assist, the turning slowed near an enemy (nx_aimassist.c),
+	// also when a stick turns as buttons (in_joystickUseAnalog 0, test scripts)
+	if ( kb[KB_RIGHT].active || kb[KB_LEFT].active || kb[KB_LOOKUP].active || kb[KB_LOOKDOWN].active ) {
+		float scale = 1.0f, none = 0.0f;
+		NX_AimAssistLook( &scale, &none );
+		speed *= scale;
+	}
+#endif
+
 	if ( !kb[KB_STRAFE].active ) {
 		cl.viewangles[YAW] -= speed * cl_yawspeed->value * CL_KeyState( &kb[KB_RIGHT] );
 		cl.viewangles[YAW] += speed * cl_yawspeed->value * CL_KeyState( &kb[KB_LEFT] );
@@ -449,6 +464,11 @@ void CL_JoystickMove( usercmd_t *cmd ) {
 		cmd->buttons |= BUTTON_WALKING;
 	}
 
+#ifdef __SWITCH__
+	// Return to Castle NX: aim assist, the turning slowed near an enemy (nx_aimassist.c)
+	NX_AimAssistLook( &yaw, &pitch );
+#endif
+
 	if ( kb[KB_SPEED].active ) {
 		anglespeed = 0.001 * cls.frametime * cl_anglespeedkey->value;
 	} else {
@@ -471,6 +491,13 @@ void CL_JoystickMove( usercmd_t *cmd ) {
 	}
 
 	cmd->upmove = ClampChar( cmd->upmove + (int)up );
+
+#ifdef __SWITCH__
+	// Return to Castle NX: aim assist, a little turn toward an enemy while a stick moves
+	NX_AimAssistPull( cl.viewangles, cls.frametime, yaw != 0.0f || pitch != 0.0f || right != 0.0f || forward != 0.0f ||
+		kb[KB_FORWARD].active || kb[KB_BACK].active || kb[KB_MOVELEFT].active || kb[KB_MOVERIGHT].active ||
+		kb[KB_RIGHT].active || kb[KB_LEFT].active || kb[KB_LOOKUP].active || kb[KB_LOOKDOWN].active );
+#endif
 }
 
 /*

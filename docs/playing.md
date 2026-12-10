@@ -50,6 +50,9 @@ may not fit there. **UNVERIFIED**: not tried.
   another name opens the Switch's keyboard.
 - **Cutscenes:** A, B or + skips them.
 - The layout is applied once and saved with your settings, so changes made in the game's controls menu stay.
+- **Aim assist:** near an enemy the right stick turns slower, and while either stick moves the view turns a little
+  toward him (never on its own). Options > Controls > Misc > Aim Assist sets how much, from off (left end) to the
+  most; it starts in the middle. Friendly characters are left alone.
 - **Gyro aiming** is in but off until its axes are checked on a console: `nx_gyro 1`
   ([settings](settings.md#controls)).
 

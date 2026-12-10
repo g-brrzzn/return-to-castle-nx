@@ -1032,7 +1032,8 @@ Return to Castle NX: options that mean nothing on the Switch, or that undo
 what the port sets, are taken out of the menus as they load. The menus are
 the game's own files (its pk3s), so this is done here, by what each item
 controls; the items below a removed one in the same list move up.
-  - the mouse: mouse look, free look, invert, smoothing, sensitivity;
+  - the mouse: mouse look, free look, invert, smoothing (its sensitivity
+    slider sets the aim assist instead, NX_UiReuseItems);
   - the PC's video setup: video mode, colour depth, fullscreen, GL extensions,
     texture compression and depth, NVIDIA and ATI options, sync every frame,
     the quality presets (they set r_mode 3, 640x480), driver info;
@@ -1047,6 +1048,28 @@ static const char *nxRemovedCvars[] = {
 	"ui_glCustom",
 	"s_khz",    // 22 or 11 kHz only: the port mixes at 48 kHz, the row showed no value
 };
+
+/*
+Return to Castle NX: rows given a new job instead of being taken out. The
+mouse's sensitivity slider (Controls > Misc, and the same page in game) sets
+the aim assist (nx_aimAssist, nx/code/nx_aimassist.c): 0 off, 1 the most.
+*/
+static void NX_UiReuseItems( menuDef_t *menu ) {
+	int i;
+
+	for ( i = 0; i < menu->itemCount; i++ ) {
+		itemDef_t *item = menu->items[i];
+
+		if ( item->type == ITEM_TYPE_SLIDER && item->cvar && !Q_stricmp( item->cvar, "sensitivity" ) && item->typeData ) {
+			editFieldDef_t *editPtr = (editFieldDef_t *)item->typeData;
+			item->cvar = "nx_aimAssist";
+			item->text = "Aim Assist:";
+			editPtr->minVal = 0.0f;
+			editPtr->maxVal = 1.0f;
+			editPtr->defVal = 0.5f;
+		}
+	}
+}
 
 static const char *nxRemovedTexts[] = {
 	"MULTIPLAYER", "MODS", "Driver Info", "Set Recommended", "Quality:  Recommended",
@@ -1199,6 +1222,7 @@ void Menu_PostParse( menuDef_t *menu ) {
 		menu->window.rect.h = 480;
 	}
 #ifdef __SWITCH__
+	NX_UiReuseItems( menu );
 	NX_UiRemoveItems( menu );
 #endif
 	Menu_UpdatePosition( menu );

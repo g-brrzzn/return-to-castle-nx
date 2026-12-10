@@ -70,6 +70,7 @@ void NX_UiPadFrame( int msec );   // menu cursor from the sticks
 
 // nx_gyro.c
 void NX_GyroFrame( int msec );   // gyro aiming (nx_gyro)
+void NX_AimAssistFrame( void );   // aim assist strength (nx_aimAssist, nx_aimassist.c)
 
 // nx_stats.c
 void NX_StatsFrame( float frameMs, const char *map );

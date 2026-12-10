@@ -470,6 +470,7 @@ void NX_Frame( void )
 	NX_AppletFrame();
 	NX_UiPadFrame( msec );
 	NX_GyroFrame( msec );
+	NX_AimAssistFrame();
 
 	if ( nxNumPadSteps ) {
 		NX_PadFrame( now );

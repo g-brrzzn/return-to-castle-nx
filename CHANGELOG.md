@@ -9,6 +9,11 @@ What changed for players, newest first. The engineering record (every console se
 - The d-pad moves by what is on the screen: on the Controls page up and down walk the list (they used to jump from
   tab to tab), up from the top of the list reaches the open tab, left and right go from Look to Move, Shoot and Misc.
 
+**Aiming**
+- Aim assist: near an enemy the right stick turns slower, and while a stick moves the view turns a little toward
+  him. Options > Controls > Misc > Aim Assist sets how much (off at the left end); it starts in the middle. It takes
+  the place of the mouse sensitivity slider, which did nothing on the Switch.
+
 ## v1.1.0 (27 November 2026)
 
 Shorter loads, save names in your own time, tidier menus.
