@@ -18,6 +18,7 @@ All sessions: handheld, firmware 23.0.1, started by title override (an applicati
 
 | Session | Build | Forest 720p | Escape1 720p | Forest load | Save | What it settled |
 |---|---|---|---|---|---|---|
+| [kit13](#kit13) | 8dc935c2 | 60 fps | 60 fps | 9.1-9.2 s | — | The log's flush off the main thread changes nothing; card requests counted |
 | [kit12](#kit12) | c8b07afb | 60 fps | 60 fps | 9.0-9.3 s | — | Small files read small: loads 0.9-1.4 s shorter |
 | [kit11](#kit11) | d1be1139 | 60 fps | 60 fps | 10.0-10.5 s | 0.17 s | The read ahead does nothing; small files read 64 KB each |
 | [kit10](#kit10) | 5a5a4b9f | 60 fps | 60 fps | 10.5 s | — | Loads 2-2.6 s shorter; no black surfaces on a console |
@@ -32,6 +33,32 @@ All sessions: handheld, firmware 23.0.1, started by title override (an applicati
 | [kit1](#kit1) | deaf1e91 | 30 fps | 30 fps | 26-33 s | — | First run on a console |
 
 ---
+
+## kit13
+
+**2026-12-10 · build 8dc935c2 · ~6 min, all automatic**
+
+- **Changed:** `nx_logAsync` (the log written to the card by a thread of its own instead of the main thread's flush
+  every second) and `RTC_FS_CENSUS` (every card request counted, `[RTC-FS]`), both from recomp-playbook guides 06-07.
+- **Expected:** the main thread no longer waits on a log write each second; whether that shows in frames or loads.
+  States W (warm-up), A (`nx_logAsync 0`), B (1), C (0), D (1), each loading escape1 and forest, 6 s still and a
+  scripted walk.
+- **Measured:**
+  - Loads, escape1 / forest: A 10.79 / 9.18 s, C 10.75 / 9.15, B 10.87 / 9.15, D 11.24 / 9.15. No gain.
+  - Frames: still, 16.67 ms in every state, p99 19.6-20.4 ms either way; walking, 17.5-17.9 ms and p99 19.1-20.6 ms
+    either way; main thread CPU 8.2 (escape1) and 7.6 (forest) ms in every state.
+  - The log's writes on the main thread: in the windows before a load (no saves), 10-12 writes, 79-102 ms with 0
+    against 7 writes, 57-71 ms with 1; ~8-10 ms of card time per log write. With 1, the log's thread wrote 151 times
+    (156 KB) in the session.
+  - The card per forest load (one `[RTC-FS] load` line per state, 8.5-8.7 s): 3,665 reads, 135 MB, 2.5-2.6 s;
+    766 opens 118-140 ms; 120 entry-type queries 92-110 ms; 40 folder opens 10-14 ms. Reads are under a third of the
+    load; the metadata requests about 0.25 s.
+  - Each walk logged one 360-470 ms frame in every state: the `screenshotJPEG` just before it (the test's own
+    screenshot), not the game.
+- **Found:** with ~8 ms of CPU in a 16.7 ms frame, a log write a second fits in the frame's slack: moving it to a
+  thread buys nothing a player sees. `nx_logAsync` stays off. The census stays as a test switch.
+- **Open:** escape1's loads got no `[RTC-FS] load` line of their own (their requests fall into the next periodic
+  line); the rest of each load (~6 s) is CPU and Mesa (kit12: buffer objects ~1.8 s).
 
 ## kit12
 

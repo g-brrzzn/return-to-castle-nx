@@ -42,7 +42,8 @@ stops the game from being played.
   are now cut to the file's size (`nx_pakSmallRead`): kit12 measured escape1 −1.44 s, forest −0.88 s
   (loads 9-10.5 s). Each small file is still one request to the card (~2.2 s a load).
 - **Still open:** ~2 s of each load is Mesa creating and freeing GPU buffer objects for texture uploads (`nvIoctl`);
-  `_free_r` is 7 % of the load samples.
+  `_free_r` is 7 % of the load samples. kit13's card census of a forest load: 3,665 reads (135 MB) in 2.5-2.6 s, and
+  about 0.25 s of opens, entry-type queries and folder opens: the card is under a third of a load.
 - **Evidence:** kit9 and kit10 profiles (`profile_report.py --label LD`), `[RTC-LOAD]` lines.
 
 ## Occasional long frames

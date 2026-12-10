@@ -71,7 +71,7 @@ Command: `nx_vidRestart` restarts the video at the Switch's resolution and scale
 |---|---|---|
 | `nx_abLabel` | `-` | A label printed on every `[perf]` and `[gpu]` line and on profile samples, so one session compares states |
 | `nx_readbackWide` | `0` | Screenshots through a 4x wider target: Ryubing returns only a quarter of each row on a plain read |
-| `nx_logAsync` | `0` | `1`: the log goes to memory and a thread of its own writes it to the card once a second, instead of the main thread flushing it every second. Markers and crashes still write at once. **UNVERIFIED** on a console |
+| `nx_logAsync` | `0` | `1`: the log goes to memory and a thread of its own writes it to the card once a second, instead of the main thread flushing it every second. Markers and crashes still write at once. kit13: no change in frames or loads (each log write is ~8-10 ms of card time, which the frame's slack absorbs) |
 
 ## The settings file (`env.txt`)
 
