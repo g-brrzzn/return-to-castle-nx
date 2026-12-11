@@ -19,7 +19,7 @@ HOME) and graphics through OpenGL on Mesa/Nouveau.
 - **Widescreen done right:** the HUD and the menus keep their proportions on the 16:9 screen, the crosshair stays
   round, and the HUD sits in the corners.
 - **Docked and handheld:** the picture follows the mode, 1280x720 in your hands and 1920x1080 on the TV, switching by
-  itself when you dock or undock (docked play is not yet checked on a console).
+  itself when you dock or undock.
 - **HOME and sleep:** the game pauses its sound when you leave it and picks up where you were.
 
 **Played with the controller, everywhere**
@@ -41,7 +41,7 @@ HOME) and graphics through OpenGL on Mesa/Nouveau.
 - **Saves with a name filled in** (the map, the date and the time); typing your own name opens the Switch's keyboard.
 
 **And also**
-- **Gyro aiming**, off by default (Options › Controls › Misc; not yet checked on a console).
+- **Gyro aiming**, off by default (Options › Controls › Misc).
 - **A log for every run**, with a marker you can drop at the moment something goes wrong
   ([Reporting a problem](#reporting-a-problem)).
 
