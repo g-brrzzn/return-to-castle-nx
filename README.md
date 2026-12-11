@@ -23,8 +23,12 @@ HOME) and graphics through OpenGL on Mesa/Nouveau.
 - **HOME and sleep:** the game pauses its sound when you leave it and picks up where you were.
 
 **Played with the controller, everywhere**
-- **Menus with the d-pad:** move from option to option with the d-pad or the left stick, **A** to choose, **B** to go
-  back; no mouse pointer to steer. The right stick still brings a pointer back if you want one.
+- **Menus with the d-pad:** move from option to option with the d-pad or the left stick, by where they are on the
+  screen, **A** to choose, **B** to go back; no mouse pointer to steer. The right stick still brings a pointer back
+  if you want one.
+- **Aim assist, look speed and vibration:** near an enemy the aim slows and leans toward him; the controller
+  vibrates with your shots, hits and explosions. How much of each, look speed and invert are on Options › Controls ›
+  Misc.
 - **A Controls page in Switch buttons:** it shows ZR, A, the sticks and so on, and you change a control by pressing
   the new button.
 - **Only options that make sense here:** the PC's mouse, video-mode and graphics-card settings, multiplayer and mods
@@ -37,7 +41,7 @@ HOME) and graphics through OpenGL on Mesa/Nouveau.
 - **Saves with a name filled in** (the map, the date and the time); typing your own name opens the Switch's keyboard.
 
 **And also**
-- **Gyro aiming**, off by default (`nx_gyro`, [docs/settings.md](docs/settings.md)).
+- **Gyro aiming**, off by default (Options › Controls › Misc; not yet checked on a console).
 - **A log for every run**, with a marker you can drop at the moment something goes wrong
   ([Reporting a problem](#reporting-a-problem)).
 
