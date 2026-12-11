@@ -3,6 +3,22 @@
 What changed for players, newest first. The engineering record (every console session, what it measured) is
 [docs/progress-log.md](docs/progress-log.md).
 
+## Unreleased
+
+**Menus**
+- The d-pad moves by what is on the screen: on the Controls page up and down walk the list (they used to jump from
+  tab to tab), up from the top of the list reaches the open tab, left and right go from Look to Move, Shoot and Misc.
+
+**Aiming**
+- Aim assist: near an enemy the right stick turns slower, and while a stick moves the view turns a little toward
+  him. Options > Controls > Misc > Aim Assist sets how much (off at the left end); it starts in the middle. It takes
+  the place of the mouse sensitivity slider, which did nothing on the Switch.
+- Options > Controls > Misc also sets Look Speed, Invert Look and Gyro Aiming (off by default).
+
+**Vibration**
+- The controller vibrates with your shots (by weapon), when you are hit and with explosions nearby. Options >
+  Controls > Misc > Vibration sets how much (off at the left end).
+
 ## v1.1.0 (27 November 2026)
 
 Shorter loads, save names in your own time, tidier menus.

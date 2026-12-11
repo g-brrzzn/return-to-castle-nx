@@ -1032,7 +1032,8 @@ Return to Castle NX: options that mean nothing on the Switch, or that undo
 what the port sets, are taken out of the menus as they load. The menus are
 the game's own files (its pk3s), so this is done here, by what each item
 controls; the items below a removed one in the same list move up.
-  - the mouse: mouse look, free look, invert, smoothing, sensitivity;
+  - the mouse: mouse look, free look, invert, smoothing (its sensitivity
+    slider sets the aim assist instead, NX_UiReuseItems);
   - the PC's video setup: video mode, colour depth, fullscreen, GL extensions,
     texture compression and depth, NVIDIA and ATI options, sync every frame,
     the quality presets (they set r_mode 3, 640x480), driver info;
@@ -1119,6 +1120,100 @@ static float NX_UiPrevRowY( menuDef_t *menu, itemDef_t *r ) {
 	return best;
 }
 
+/*
+Return to Castle NX: rows given a new job, and rows added, on the Controls
+page's Misc tab (the main menu's and the one in game). The mouse's
+sensitivity slider sets the aim assist (nx_aimAssist, nx/code/nx_aimassist.c);
+under it come copies of the list's own rows for the stick and the controller:
+  Look Speed    slider  nx_lookSpeed  0.25-2 (nx_look.c)
+  Invert Look   yes/no  nx_lookInvert
+  Gyro Aiming   yes/no  nx_gyro       (nx_gyro.c)
+  Vibration     slider  nx_rumble     0-1 (nx_rumble.c)
+They take the rows' style and the list's row pitch, and move up with the list
+when NX_UiRemoveItems closes the gaps above them.
+*/
+void Item_ValidateTypeData( itemDef_t *item );
+
+// label with the trailing spaces of like's text (the lists pad their labels).
+static const char *NX_UiLabel( const char *label, const char *like ) {
+	int n = like ? strlen( like ) : 0, spaces = 0;
+
+	while ( spaces < n && like[n - 1 - spaces] == ' ' ) {
+		spaces++;
+	}
+	return String_Alloc( va( "%s%.*s", label, spaces, "        " ) );
+}
+
+static itemDef_t *NX_UiAddRow( menuDef_t *menu, itemDef_t *src, itemDef_t *above, float pitch,
+							  const char *text, const char *cvar, float minVal, float maxVal, float defVal ) {
+	itemDef_t *item;
+
+	if ( !src || !above || menu->itemCount >= MAX_MENUITEMS ) {
+		return NULL;
+	}
+	item = UI_Alloc( sizeof( itemDef_t ) );
+	memcpy( item, src, sizeof( itemDef_t ) );
+	item->typeData = NULL;
+	Item_ValidateTypeData( item );
+	if ( item->typeData && src->typeData ) {
+		memcpy( item->typeData, src->typeData, sizeof( editFieldDef_t ) );
+	}
+	if ( item->type == ITEM_TYPE_SLIDER && item->typeData ) {
+		editFieldDef_t *editPtr = (editFieldDef_t *)item->typeData;
+		editPtr->minVal = minVal;
+		editPtr->maxVal = maxVal;
+		editPtr->defVal = defVal;
+	}
+	item->text = NX_UiLabel( text, src->text );
+	item->cvar = cvar;
+	item->action = NULL;
+	item->window.flags &= ~WINDOW_HASFOCUS;
+	item->window.rectClient.y = above->window.rectClient.y + pitch;
+	item->parent = menu;
+	menu->items[menu->itemCount++] = item;
+	return item;
+}
+
+static void NX_UiReuseItems( menuDef_t *menu ) {
+	itemDef_t *slider = NULL, *yesno = NULL, *row;
+	float pitch, prev;
+	int i;
+
+	for ( i = 0; i < menu->itemCount; i++ ) {
+		itemDef_t *item = menu->items[i];
+
+		if ( item->type == ITEM_TYPE_SLIDER && item->cvar && !Q_stricmp( item->cvar, "sensitivity" ) && item->typeData ) {
+			editFieldDef_t *editPtr = (editFieldDef_t *)item->typeData;
+			item->cvar = "nx_aimAssist";
+			item->text = NX_UiLabel( "Aim Assist:", item->text );
+			editPtr->minVal = 0.0f;
+			editPtr->maxVal = 1.0f;
+			editPtr->defVal = 0.5f;
+			slider = item;
+		}
+	}
+	if ( !slider ) {
+		return;
+	}
+	// A yes/no row of the same list to copy (not one that is taken out).
+	for ( i = 0; i < menu->itemCount; i++ ) {
+		itemDef_t *item = menu->items[i];
+		if ( item->type == ITEM_TYPE_YESNO && item->typeData && NX_UiSameList( item, slider ) && !NX_UiRemovedItem( item ) ) {
+			yesno = item;
+			break;
+		}
+	}
+	prev = NX_UiPrevRowY( menu, slider );
+	pitch = prev > 0 ? slider->window.rectClient.y - prev : 15.0f;
+
+	row = NX_UiAddRow( menu, slider, slider, pitch, "Look Speed:", "nx_lookSpeed", 0.25f, 2.0f, 1.0f );
+	if ( yesno ) {
+		row = NX_UiAddRow( menu, yesno, row, pitch, "Invert Look:", "nx_lookInvert", 0, 0, 0 );
+		row = NX_UiAddRow( menu, yesno, row, pitch, "Gyro Aiming:", "nx_gyro", 0, 0, 0 );
+	}
+	NX_UiAddRow( menu, slider, row, pitch, "Vibration:", "nx_rumble", 0.0f, 1.0f, 0.5f );
+}
+
 static void NX_UiRemoveItems( menuDef_t *menu ) {
 	int i, j, k, closed = 0;
 	float pitch, next, limit, lastPitch = 0;
@@ -1199,6 +1294,7 @@ void Menu_PostParse( menuDef_t *menu ) {
 		menu->window.rect.h = 480;
 	}
 #ifdef __SWITCH__
+	NX_UiReuseItems( menu );
 	NX_UiRemoveItems( menu );
 #endif
 	Menu_UpdatePosition( menu );
@@ -3108,6 +3204,138 @@ static void NX_UiCursorToItem( itemDef_t *item ) {
 		DC->cursory = (int)( item->window.rect.y + item->window.rect.h / 2 );
 	}
 }
+
+// What Item_SetFocus accepts, without its side effects.
+static qboolean NX_UiCanFocus( itemDef_t *item ) {
+	if ( item == NULL || item->window.flags & WINDOW_DECORATION || !( item->window.flags & WINDOW_VISIBLE ) ) {
+		return qfalse;
+	}
+	if ( item->cvarFlags & ( CVAR_ENABLE | CVAR_DISABLE ) && !Item_EnableShowViaCvar( item, CVAR_ENABLE ) ) {
+		return qfalse;
+	}
+	if ( item->cvarFlags & ( CVAR_SHOW | CVAR_HIDE ) && !Item_EnableShowViaCvar( item, CVAR_SHOW ) ) {
+		return qfalse;
+	}
+	return qtrue;
+}
+
+// Gap between the spans [a0,a1] and [b0,b1], 0 when they overlap.
+static float NX_UiSpanGap( float a0, float a1, float b0, float b1 ) {
+	if ( b1 < a0 ) {
+		return a0 - b1;
+	}
+	if ( b0 > a1 ) {
+		return b0 - a1;
+	}
+	return 0.0f;
+}
+
+/*
+The d-pad by the items' place on the screen (nx_uiPadSpatial, 1 by default),
+not by their order in the .menu file: on a page with tabs over a list
+(Controls: Look, Move, Shoot, Misc) up and down walk the list and reach the
+tabs only from its top, left and right go from tab to tab. Up and down take
+the nearest item in that direction, preferring one that overlaps in x; back up
+into a row, the item that row was left from (the open tab). Left and right
+only an item on the same row (overlapping in y). A menu that is one row (the
+main menu: PLAY, LOAD GAME, OPTIONS...): up and down walk it like left and
+right. Nothing there: the focus stays. Returns qfalse when the menu has no
+focused item, so the order in the file picks the first one as before.
+*/
+static itemDef_t *nxUiRowLeft;   // the item a down move left from a row of several
+
+// The best item from focus in direction (dx, dy), or NULL. *along: its distance.
+static itemDef_t *NX_UiFind( menuDef_t *menu, itemDef_t *focus, int dx, int dy, float *bestAlong ) {
+	itemDef_t *best = NULL;
+	float bestScore = 0.0f;
+	float fx = focus->window.rect.x + focus->window.rect.w / 2;
+	float fy = focus->window.rect.y + focus->window.rect.h / 2;
+	int i;
+
+	for ( i = 0; i < menu->itemCount; i++ ) {
+		itemDef_t *it = menu->items[i];
+		rectDef_t *r;
+		float cx, cy, along, gap, side, score;
+
+		if ( it == focus || !NX_UiCanFocus( it ) ) {
+			continue;
+		}
+		r = &it->window.rect;
+		cx = r->x + r->w / 2;
+		cy = r->y + r->h / 2;
+		if ( dy ) {
+			along = ( cy - fy ) * dy;
+			gap = NX_UiSpanGap( focus->window.rect.x, focus->window.rect.x + focus->window.rect.w, r->x, r->x + r->w );
+			side = fabs( cx - fx );
+		} else {
+			along = ( cx - fx ) * dx;
+			gap = NX_UiSpanGap( focus->window.rect.y, focus->window.rect.y + focus->window.rect.h, r->y, r->y + r->h );
+			side = fabs( cy - fy );
+			if ( gap > 0.0f ) {
+				continue;   // left and right stay on the row
+			}
+		}
+		if ( along < 1.0f ) {
+			continue;
+		}
+		score = along + 4.0f * gap + 0.1f * side;
+		if ( !best || score < bestScore ) {
+			best = it;
+			bestScore = score;
+			if ( bestAlong ) {
+				*bestAlong = along;
+			}
+		}
+	}
+	return best;
+}
+
+static qboolean NX_UiMoveFocus( menuDef_t *menu, itemDef_t *focus, int dx, int dy ) {
+	itemDef_t *best;
+	float along = 0.0f;
+	int i;
+
+	if ( !focus || !DC->getCVarValue( "nx_uiPadSpatial" ) ) {
+		return qfalse;
+	}
+
+	best = NX_UiFind( menu, focus, dx, dy, &along );
+	if ( !best && dy && !NX_UiFind( menu, focus, 0, -dy, NULL ) ) {
+		best = NX_UiFind( menu, focus, dy, 0, NULL );   // a menu of one row
+	} else if ( best && dy < 0 && nxUiRowLeft && nxUiRowLeft != best && NX_UiCanFocus( nxUiRowLeft ) ) {
+		// Back up into the row the focus came down from: the item it left.
+		float rowAlong = ( focus->window.rect.y + focus->window.rect.h / 2 )
+			- ( nxUiRowLeft->window.rect.y + nxUiRowLeft->window.rect.h / 2 );
+		if ( rowAlong >= 1.0f && fabs( rowAlong - along ) < 2.0f ) {
+			for ( i = 0; i < menu->itemCount; i++ ) {
+				if ( menu->items[i] == nxUiRowLeft ) {
+					best = nxUiRowLeft;
+					break;
+				}
+			}
+		}
+	}
+	if ( best && dy > 0 && ( NX_UiFind( menu, focus, 1, 0, NULL ) || NX_UiFind( menu, focus, -1, 0, NULL ) ) ) {
+		nxUiRowLeft = focus;
+	}
+
+	if ( DC->getCVarValue( "developer" ) ) {
+		Com_Printf( "[RTC-UIPAD] focus %s %+d %+d -> %s\n", focus->window.name ? focus->window.name : "?", dx, dy,
+			best ? ( best->window.name ? best->window.name : "?" ) : "(stays)" );
+	}
+	if ( best ) {
+		for ( i = 0; i < menu->itemCount; i++ ) {
+			if ( menu->items[i] == best ) {
+				menu->cursorItem = i;
+			}
+		}
+		if ( Item_SetFocus( best, best->window.rect.x + best->window.rect.w / 2, best->window.rect.y + best->window.rect.h / 2 ) ) {
+			Menu_HandleMouseMove( menu, best->window.rect.x + 1, best->window.rect.y + 1 );
+			NX_UiCursorToItem( best );
+		}
+	}
+	return qtrue;
+}
 #endif
 
 itemDef_t *Menu_SetPrevCursorItem( menuDef_t *menu ) {
@@ -3399,6 +3627,23 @@ void Menu_HandleKey( menuDef_t *menu, int key, qboolean down ) {
 		return;
 	}
 	// - NERVE - SMF
+
+#ifdef __SWITCH__
+	// Return to Castle NX: the d-pad by the items' place on the screen.
+	if ( nx_uiPadFocus ) {
+		int dx = 0, dy = 0;
+		switch ( key ) {
+		case K_UPARROW:    dy = -1; break;
+		case K_DOWNARROW:  dy = 1;  break;
+		case K_LEFTARROW:  dx = -1; break;
+		case K_RIGHTARROW: dx = 1;  break;
+		default: break;
+		}
+		if ( ( dx || dy ) && NX_UiMoveFocus( menu, item, dx, dy ) ) {
+			return;
+		}
+	}
+#endif
 
 	// default handling
 	switch ( key ) {

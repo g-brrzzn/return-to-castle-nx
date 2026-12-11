@@ -50,20 +50,24 @@ Each is marked with a "Return to Castle NX" comment:
 |---|---|
 | `nx_main.c` | `SDL_GAMECONTROLLERCONFIG` by button label (SDL's own Switch entry is by position: its A is the B button); `userAppInit`/`userAppExit`: nxlink, SD paths, settings, the log, the command line (defaults, then `RTC_ARGS`, then the loader's arguments) |
 | `nx_env.c` | Reads `sdmc:/return-to-castle/env.txt` |
-| `nx_log.c` | The log file and `svcOutputDebugString` |
+| `nx_log.c` | The log file and `svcOutputDebugString`; with `nx_logAsync 1` a thread of its own writes the log to the card |
 | `nx_console.c` | The engine's system console (`CON_*`), in place of `con_tty.c`/`con_passive.c` |
 | `nx_frame.c` | Per frame: `[RTC-LEVEL]`, `[perf]`, the pad script, the command script, auto exit |
 | `nx_applet.c` | Video defaults once (`nx_videoDefaults`: vsync, 60 fps cap, full-size textures); resolution from the operation mode (1280x720 handheld, 1920x1080 docked), a `vid_restart` on docking or undocking and after the game's first-run hardware preset (which sets 640x480) (`nx_autoResolution`), `com_unfocused` when out of focus |
 | `nx_crash.c` | libnx's exception handler: registers and frame chain as ELF offsets |
 | `nx_error.c` | `--wrap=Sys_ErrorDialog`: fatal errors to the log and the system's error applet |
 | `nx_input.c` | The controller layout, applied once (`nx_inputDefaults`) and saved with the player's config |
-| `nx_uipad.c` | `--wrap=Com_QueueEvent`: in menus, A clicks, B/+ go back, the d-pad sends arrows, a stick moves the menu cursor (`nx_uiPad`, `nx_uiCursorSpeed`); in camera cutscenes A, B and + send enter (skip); ZL+ZR+left stick click writes a `[RTC-MARK]` |
+| `nx_uipad.c` | `--wrap=Com_QueueEvent`: in menus, A clicks, B/+ go back, the d-pad sends arrows, a stick moves the menu cursor (`nx_uiPad`, `nx_uiCursorSpeed`); the focus moves by place on screen (`nx_uiPadSpatial`, `NX_UiMoveFocus` in `ui_shared.c`); in camera cutscenes A, B and + send enter (skip); ZL+ZR+left stick click writes a `[RTC-MARK]` |
 | `nx_profiler.c` | A sampling profiler on the console (`RTC_PROFILE`): pauses the main thread every few ms, records where it is, its frame phase and A/B label, into `profile.txt`; `nx/tools/profile_report.py` names it |
 | `nx_cores.c` | Core and thread use (`RTC_CORES_LOG`): a thread on each application core reads its idle time; `--wrap=threadCreate` catches every thread created and who created it |
+| `nx_fscensus.c` | SD card requests (`RTC_FS_CENSUS`): `--wrap` on libnx's file calls counts every card access from any library, with bytes and time, main thread apart |
 | `nx_draw.c` | `glDrawRangeElements` for the renderer's draws (`nx_drawRange`) |
 | `nx_gputime.c` | The GPU timeline (`nx_gpuTimeline`): timestamps the GPU writes into a buffer per frame, at the frame's start and end and at each change of the kind of surface; the `[gpu]` line; the GPU clock's rate against real time, from the frame periods (`NX_GpuClockScale`) |
 | `nx_flares.c` | Flares without waiting for the GPU: occlusion queries whose results the GPU writes into a buffer per frame (`nx_flareAsync`) |
 | `nx_textinput.c` | The Switch's software keyboard for the menus' text fields (hooked in `ui_shared.c`) |
+| `nx_aimassist.c` | Aim assist (`nx_aimAssist`): the cgame picks the enemy near the crosshair (`CG_NX_AimScan`, `cg_view.c`); `CL_AdjustAngles` and `CL_JoystickMove` slow the turning near him and turn toward him while a stick moves |
+| `nx_look.c` | The look speed and invert options (`nx_lookSpeed`, `nx_lookInvert`), applied in `CL_AdjustAngles` and `CL_JoystickMove` |
+| `nx_rumble.c` | Vibration through `SDL_GameControllerRumble` (`nx_rumble`): the cgame asks for pulses on the player's shots (`CG_FireWeapon`), damage (`CG_DamageFeedback`) and explosions nearby (`CG_MissileHitWall`) |
 | `nx_gyro.c` | Gyro aiming from libnx's six-axis sensor (`nx_gyro`, off by default; axes UNVERIFIED) |
 | `nx_stats.c` | `--wrap` of `SV_Frame`, `CL_Frame`, `S_Update`, `GLimp_EndFrame`, `Cbuf_Execute`, `CL_CGameRendering`, `RE_RenderScene`, `RB_ExecuteRenderCommands`, `FS_ReadFile`, `FS_Read`: wall and CPU time per piece of a frame, GPU timer queries (whole frame and 3D scenes), percentiles, hitches, the main thread's phase |
 | `nx_sys.c` | System, memory, battery, temperature and clock (`[RTC-CLOCK]`) lines; the CPU boost only while loading (`nx_cpuBoost`: the start, `--wrap` of `SV_SpawnServer` and `CL_InitCGame`, the client from connecting to its first frame in game, video restarts); `nx_gpuBoost`, and for tests `nx_perfConfig`, `nx_gpuClockMHz` and `nx_cpuClockMHz` (put back on exit); `nx_abLabel` |

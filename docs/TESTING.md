@@ -34,10 +34,15 @@ can be compared with itself.
 | `[RTC-STALL] no frame for N ms ...` / `[RTC-STALL] over ...` | No frame for `RTC_HANG_SECS` while in focus, and what the main thread was doing. A long map load is one; a stall with no `over` after it is a hang |
 | `[RTC-SYS] ...` | Applet type (full or limited memory), cores, heap size, firmware, performance configuration; battery and temperatures |
 | `[RTC-MEM] <why>: heap in use ... hunk free ...` | Memory at start, at each map load, on marks and stalls, every `RTC_SYS_LOG` s |
+| `[RTC-AIM] scan: N characters, N enemies, nearest D deg, N near the crosshair, target E` | `nx_aimAssistLog 1`, every 0.5 s while playing: what the aim assist's scan sees (`nearest -1`: no enemy in front) |
+| `[RTC-AIM] friction\|pull entity E err YAW PITCH cone C scale\|turn X strength S` | `nx_aimAssistLog 1`, at most every 0.5 s each: the turning slowed to `scale`, or the view turned by `turn` of the error toward entity E |
+| `[RTC-RUMBLE] low L high H N ms (nx_rumble S) -> rc` | `nx_rumbleLog 1`: a vibration pulse sent (`rc` 0: SDL took it), or `...: weaker than the one running` when a stronger one is already on |
 | `[RTC-MARK] ...` | A tester's mark (hold ZL + ZR, click the left stick) or a script's `@mark` |
 | `[RTC] swap interval now N` | The swap interval SDL really uses, at start and on every change (`r_swapInterval` is only a request) |
 | `[RTC-CORES] busy core0 ..% core1 ..% core2 ..%` | How busy each core an application may use was over the last second (core 3 is the system's), from the kernel's idle time |
 | `[RTC-THREADS] <name>#n core mask prio cpu by ...` | Each thread: ideal core, allowed cores, priority, its share of one core since the last line, and who created it (`profile_report.py --log` names the `image+0x...` callers) |
+| `[RTC-FS] <why> <span> s \| main: read <calls> <KB> <ms> write ... open ... stat ... \| other: ...` | With `RTC_FS_CENSUS`: the SD card requests since the last line (`play` every N s, `before load`, `load` from the client connecting to its first frames settling), for the main thread and for all the others; kinds with no call are left out. In the emulator the counts hold, the times do not |
+| `[RTC-LOG] nx_logAsync ...` | The log's writer changed (`nx_logAsync`); on the way back to 0, how often the log's thread wrote and how much |
 | `[RTC-SWKBD] ...` | The software keyboard's result |
 | `[RTC-GYRO] ...` | Raw motion sensor values, with `nx_gyroLog 1` |
 | `[RTC-PAD] ...` | The pad script started, finished, or was rejected |
@@ -178,6 +183,9 @@ never a copy). Exit code 0 means the run reached its exit with no `[RTC-CRASH]` 
 | `levels` | Your game files | Every campaign map in order, 40 s each, each one past its pregame screen and played a little, to catch state carried across map changes |
 | `menupad` | Your game files | The menus with the controller, a screenshot per step: the d-pad moving the focus with the pointer hidden, A opening Options, the Controls page in Switch buttons, binding a button (A, then X; the script binds X back to kick at its end), B back, the Load list, the quit question on NO, the right stick bringing the pointer back |
 | `menuclean` | Your game files | The menus as cleaned for the Switch: the main menu without MULTIPLAYER, the Controls, System and Game Options pages without the mouse's and the PC's video options, the quit question opening on NO |
+| `menutabs` | Your game files | The d-pad by place on screen (`nx_uiPadSpatial`): the main menu walked with down, Options, the Controls tabs (down into the list and back up to the open tab, right from tab to tab, A opening Shoot, left on the list staying put). With `developer 1` every move logs `[RTC-UIPAD] focus <from> <dx> <dy> -> <to>` |
+| `aimassist` | Your game files | The aim assist: the Aim Assist slider on Controls > Misc (screenshots, left and right move it); village1's friendly characters never a target; in escape2 `aicast spawn ai_soldier` puts a soldier on the crosshair, and turns and strafes past him at `nx_aimAssist` 1, 0.5 and 0 must log friction and pull lines at 1 and 0.5, none at 0 |
+| `controlopts` | Your game files | Controls > Misc's rows on both Controls pages (Aim Assist, Look Speed, Invert Look turned on with A, Gyro Aiming, Vibration); a right stick turn at `nx_lookSpeed` 1 and 2 (`viewpos`, about twice the angle); `[RTC-RUMBLE]` lines for luger and MP40 shots, a panzerfaust, a grenade's explosion and its damage (god off), none at `nx_rumble 0` |
 | `menuall` | Your game files | A screenshot of every tab of Options (Controls: Look, Move, Shoot, Misc; System: Graphics, Sound; Game Options: Performance, View) and of the pause menu in game, in the order its `env.txt` lists; run it after any menu change and look at every screenshot |
 | `blackcheck` | Your game files | forest, fresh: a screenshot every eighth of a turn standing, then after a few steps. Count the black pixels with `python nx/tools/black_report.py <screenshots folder> [<another run's>...]` |
 | `blackseq` | Your game files | The first eight campaign maps loaded in a row, screenshots in crypt1 and crypt2, then `blackcheck`'s forest screenshots (`-Secs 540`). The emulator's black surfaces after several map loads ([known issues](known-issues.md#black-surfaces-in-the-emulator-after-several-map-loads)) |
@@ -204,17 +212,12 @@ builds the app with the label in its version and makes `release/console-kit1/`: 
 The session is generated: `python nx/test/console/make_env.py` writes `nx/test/console/env.txt` and, with the same
 steps and 2 s states, `nx/test/console-quick/env.txt`, which runs in the emulator first to check that the session
 goes through (`emu_run.ps1 -Test console-quick`). Each state is a label (`nx_abLabel`) standing still in the same
-scene; what changes between states happens under the label `-`. The current one (kit10), about 3 minutes
-automatic and 5 for the tester, handheld:
+scene; what changes between states happens under the label `-`. The current one (kit13), about 6 minutes, all
+automatic, handheld: a warm-up pair of loads, then four states (`nx_logAsync` 0, 1, 0, 1), each loading escape1 and
+forest under `L<state>`, standing still 6 s under `<map>-<state>` (one screenshot) and playing a scripted stretch
+under `<map>-<state>p`; `RTC_FS_CENSUS=10` counts every card request. The game quits by itself at the end.
 
-1. **Loads:** kit8's seven maps in a row (escape1 to crypt2, then forest), each load under the label `LD` with the
-   profiler on (`profile_report.py --label LD` names what the console's loads spend their time on), then 5 s standing
-   under the map's name and one screenshot. `[RTC-LOAD]` gives each load's time.
-2. **Manual:** the menus with the d-pad, A and B only (Options, its tabs, the Controls page, binding a button), quick
-   save (X) and quick load (Y, then A), leaving to the main menu and loading the save from the Load list, HOME and
-   back, 30 s docked.
-
-Earlier sessions (kit9: the 26 campaign maps; kit8: the gyro's axes, the Save page's name, a start from the album)
+Earlier sessions (kit10-12: loads with and without each load change; kit9: the 26 campaign maps; kit8: the gyro's axes, the Save page's name, a start from the album)
 are in the history of `make_env.py`.
 
 Every line of the log is on: `[perf]` and `[gpu]` every second, the profile, cores and threads every 5 s, battery,

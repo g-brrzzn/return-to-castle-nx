@@ -470,6 +470,9 @@ void NX_Frame( void )
 	NX_AppletFrame();
 	NX_UiPadFrame( msec );
 	NX_GyroFrame( msec );
+	NX_AimAssistFrame();
+	NX_LookFrame();
+	NX_RumbleFrame();
 
 	if ( nxNumPadSteps ) {
 		NX_PadFrame( now );
@@ -502,8 +505,21 @@ void NX_Frame( void )
 		Cbuf_AddText( "quit\n" );
 	}
 
+	{
+		static cvar_t *nx_logAsync;
+
+		if ( !nx_logAsync ) {
+			nx_logAsync = Cvar_Get( "nx_logAsync", "0", 0 );
+		}
+		NX_LogSetAsync( nx_logAsync->integer );
+	}
+	NX_FsCensusFrame();
+
+	// With nx_logAsync 1 the log's own thread writes it.
 	if ( now - lastFlush >= 1000 ) {
-		NX_LogFlush();
+		if ( !NX_LogIsAsync() ) {
+			NX_LogFlush();
+		}
 		lastFlush = now;
 	}
 }

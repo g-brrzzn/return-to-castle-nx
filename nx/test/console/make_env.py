@@ -7,17 +7,20 @@ import os
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')
 QUICK = False
 
-# kit12: what nx_pakSmallRead is worth (a small file in a pk3 read at its own
-# size, not 64 KB), measured in one session. Every state loads the same two maps
-# (kit11: escape1 11.7 s, forest 10.2 s); the first state comes back at the end
-# as the null control. The menus and saves were checked in kit11: not repeated.
+# kit13: the log written by a thread of its own (nx_logAsync) against the main
+# thread flushing it every second, and every SD card request counted
+# (RTC_FS_CENSUS) with the console's own times. Every state loads the same two
+# maps, stands still, then plays a scripted stretch; the states alternate
+# 0 / 1 / 0 / 1 so a drift over the session falls on both. No manual part: the
+# session quits by itself.
 MAPS = ["escape1", "forest"]
-ALL_ON = "0:set nx_pakPrefetch 1|0:set nx_loadDrawMs 100|0:set nx_pakSmallRead 1"
+ALL_ON = "0:set nx_pakPrefetch 0|0:set nx_loadDrawMs 100|0:set nx_pakSmallRead 1"
 STATES = [
-    ("W", "warm-up: the first loads read a cold card (not compared)", ALL_ON),
-    ("A", "everything on", ALL_ON),
-    ("S", "64 KB at every header (kit11's reads)", ALL_ON + "|0:set nx_pakSmallRead 0"),
-    ("Z", "everything on again (null control)", ALL_ON),
+    ("W", "warm-up: the first loads read a cold card (not compared)", ALL_ON + "|0:set nx_logAsync 0"),
+    ("A", "log flushed by the main thread (nx_logAsync 0)", ALL_ON + "|0:set nx_logAsync 0"),
+    ("B", "log written by its own thread (nx_logAsync 1)", ALL_ON + "|0:set nx_logAsync 1"),
+    ("C", "nx_logAsync 0 again", ALL_ON + "|0:set nx_logAsync 0"),
+    ("D", "nx_logAsync 1 again", ALL_ON + "|0:set nx_logAsync 1"),
 ]
 
 
@@ -31,18 +34,26 @@ def enter_map(m, lab):
     ])
 
 
-def still(label, secs=4):
+def play(label):
+    # Walk and turn, as the level test does; god mode is on.
+    hold = 1000 if QUICK else 3000
+    return "|".join([f"0:set nx_abLabel {label}", f"0:@mark state {label}", f"0:@hold lup {hold}",
+                     "0:@hold rright 600", f"0:@hold lup {hold}", "0:@hold rleft 1200", f"0:@hold lup {hold}",
+                     "0:set nx_abLabel -"])
+
+
+def still(label, secs=6):
     ms = 2000 if QUICK else secs * 1000
     return "|".join([f"0:set nx_abLabel {label}", f"0:@mark state {label}", f"{ms}:set nx_abLabel -",
                      "0:screenshotJPEG"])
 
 
-HEADER = """# Return to Castle NX -- console test session kit12 (docs/TESTING.md, LEIA-ME.txt).
-# Since kit11: a small file in a pk3 is one read of its own size (nx_pakSmallRead).
-# Automatic: a warm-up pair of loads, then three states of two loads each
-# (escape1, forest): all on, small reads off, all on again. Then the tester:
-# docked play, the gyro turned like a wheel, then tipped. Logs:
-# sdmc:/return-to-castle/logs/
+HEADER = """# Return to Castle NX -- console test session kit13 (docs/TESTING.md, LEIA-ME.txt).
+# Since kit12: nx_logAsync (the log written by its own thread) and RTC_FS_CENSUS
+# (every SD card request counted). Automatic from start to end: a warm-up pair of
+# loads, then four states of two loads each (escape1, forest), each standing
+# still and then playing a scripted stretch: nx_logAsync 0, 1, 0, 1. The game
+# quits by itself. Logs: sdmc:/return-to-castle/logs/
 """
 
 
@@ -51,15 +62,12 @@ def build(error_dialog):
     for lab, what, cvars in STATES:
         steps += [f"0:@mark state {lab}: {what}", cvars]
         for m in MAPS:
-            steps += [enter_map(m, lab), still(f"{m}-{lab}")]
-    steps += ["0:set nx_abLabel -"]
-    steps += ["0:set nx_gyroLog 1", "0:set nx_abLabel manual", "0:@mark automatic part done, manual part starts"]
-    if QUICK:
-        steps += ["3000:set nx_gyroLog 0", "0:quit"]
+            steps += [enter_map(m, lab), still(f"{m}-{lab}"), play(f"{m}-{lab}p")]
+    steps += ["0:set nx_abLabel -", "0:set nx_logAsync 0", "0:@mark session done", "3000:quit"]
     script = "|".join(steps)
     settings = [
         "RTC_ARGS=+set developer 0", "RTC_PERF_LOG=1", "RTC_PROFILE=2", "RTC_CORES_LOG=5", "RTC_SYS_LOG=10",
-        "RTC_HITCH_MS=50", "RTC_HANG_SECS=5", f"RTC_ERROR_DIALOG={error_dialog}", "RTC_MESA_CACHE=1",
+        "RTC_HITCH_MS=50", "RTC_HANG_SECS=5", "RTC_FS_CENSUS=10", "RTC_AUTO_EXIT_SECS=900", f"RTC_ERROR_DIALOG={error_dialog}", "RTC_MESA_CACHE=1",
         "RTC_CMD_SCRIPT=" + script,
     ]
     return script, HEADER + "\n".join(settings) + "\n"

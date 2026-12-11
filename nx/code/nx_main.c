@@ -113,8 +113,9 @@ void userAppInit( void )
 	NX_LogPrintf( "[RTC] Return to Castle NX %s (%s %s)\n", NX_VERSION, __DATE__, __TIME__ );
 	NX_CrashLogImageBase();
 
-	// Mesa's shader disk cache on the SD card (RTC_MESA_CACHE, on by default):
-	// programs compiled in one session load from the card in the next.
+	// Mesa's shader disk cache on the SD card (RTC_MESA_CACHE, on by default).
+	// devkitPro's Mesa 20.1 is built without the disk cache, and Mesa skips
+	// fixed-function programs (all of this renderer's), so nothing is written.
 	if ( nx_settings.mesaCache ) {
 		mkdir( NX_DATA_DIR "/cache", 0777 );
 		setenv( "MESA_GLSL_CACHE_DIR", NX_DATA_DIR "/cache", 1 );
@@ -136,6 +137,7 @@ void userAppInit( void )
 	NX_WatchdogStart();
 	NX_ProfilerStart( nx_settings.profileMs );
 	NX_CoresStart( nx_settings.coresLogSecs );
+	NX_FsCensusStart();
 
 	NX_BuildArgs();
 	NX_LogPrintf( "[RTC] command line:" );

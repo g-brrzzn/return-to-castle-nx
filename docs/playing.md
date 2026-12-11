@@ -16,7 +16,7 @@ sdmc:/
       pak0.pk3  sp_pak1.pk3  sp_pak2.pk3  sp_pak3.pk3  (sp_pak4.pk3)   your game files
       wolfconfig.cfg                 your settings (written by the game)
       save/                          your saves (written by the game)
-    cache/                           shader cache (written by the game; safe to delete)
+    cache/                           Mesa's shader cache folder (stays empty; safe to delete)
     logs/                            the log of the last two runs
     env.txt                          optional: settings for tests (docs/settings.md)
 ```
@@ -50,7 +50,11 @@ may not fit there. **UNVERIFIED**: not tried.
   another name opens the Switch's keyboard.
 - **Cutscenes:** A, B or + skips them.
 - The layout is applied once and saved with your settings, so changes made in the game's controls menu stay.
-- **Gyro aiming** is in but off until its axes are checked on a console: `nx_gyro 1`
+- **Aim assist:** near an enemy the right stick turns slower, and while either stick moves the view turns a little
+  toward him (never on its own). Options > Controls > Misc > Aim Assist sets how much, from off (left end) to the
+  most; it starts in the middle. Friendly characters are left alone.
+- **Options > Controls > Misc** also has Look Speed (the right stick's turning), Invert Look, Gyro Aiming (off; its
+  axes are not yet checked on a console) and Vibration (shots, damage, explosions nearby; off at the left end)
   ([settings](settings.md#controls)).
 
 ## Saves and settings
