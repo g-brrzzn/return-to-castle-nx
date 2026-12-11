@@ -11,14 +11,14 @@ A release is only the app: never the game's data.
   breaks play. Open items are in [known-issues.md](known-issues.md).
 - In the emulator, with this commit: `h0`, `smoke`, `savemenu`, `aspect`, `menupad`, `menuclean` and `levels` pass
   ([TESTING.md](TESTING.md#tests)); look at the screenshots of `menupad` and `menuclean`.
-- Anything not yet checked on a console is said in the release notes. While something that matters to players is
-  unchecked (docked play, HOME, sleep), the release is a **pre-release**.
+- Anything not yet checked on a console goes in [known-issues.md](known-issues.md), not in the release notes. While
+  something that matters to players is unchecked (docked play, HOME, sleep), the release is a **pre-release**.
 
 ## 2. Write it down
 
 1. Set `APP_VERSION` in `nx/Makefile` (it goes into the app's NACP and the log's first line).
 2. Add a `## vX.Y.Z (day month year)` section at the top of [CHANGELOG.md](../CHANGELOG.md), for players: what you can
-   play, what changed, installing in one line, what is not yet checked. It becomes the release notes.
+   play, what changed, installing in one line. It becomes the release notes.
 3. Commit both.
 
 ## 3. Build and package

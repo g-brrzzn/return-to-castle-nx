@@ -11,6 +11,8 @@ stops the game from being played.
 - **Fixed:** quick save and quick load from the pause menu (kit11, by script).
 - **Still open:** docking and undocking while running (kit11's and kit12's docked steps left no trace in the log), starting from
   the album (applet mode: limited memory; the game uses 480-610 MB of heap in play).
+- **Still open (v1.2.0):** how strong the aim assist and the vibration feel, and the motors themselves (the emulator
+  logs the `SDL_GameControllerRumble` calls, not the vibration); gyro aiming's axes (`nx_gyro`, off by default).
 - **Evidence:** kit9's log (8 s and 1.2 s frames, then minutes of play); no session has run docked.
 
 ## Black surfaces in the emulator after several map loads

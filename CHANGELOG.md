@@ -24,14 +24,6 @@ Aim assist, vibration, look options, and menus that follow the d-pad.
 **Installing or updating:** extract the zip to the root of your SD card (it replaces the app; your saves and
 settings stay). First time: copy your game's `.pk3` files too, see the [README](README.md#how-to-install).
 
-**Not yet checked on a console**
-- Everything new in this version has only run in an emulator: how strong the aim assist and the vibration feel,
-  and the vibration itself (the emulator shows the calls, not the motors). Settings to turn either off are on
-  Options > Controls > Misc.
-- Docked play (the game switches to 1920x1080 when docked).
-- Starting from the album (the system gives homebrew less memory there).
-- Gyro aiming (off by default; its axes are not yet checked).
-
 If something goes wrong, [send us the log](README.md#reporting-a-problem).
 
 ## v1.1.0 (27 November 2026)
