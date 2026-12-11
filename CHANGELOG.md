@@ -32,6 +32,8 @@ settings stay). First time: copy your game's `.pk3` files too, see the [README](
 - Starting from the album (the system gives homebrew less memory there).
 - Gyro aiming (off by default; its axes are not yet checked).
 
+If something goes wrong, [send us the log](README.md#reporting-a-problem).
+
 ## v1.1.0 (27 November 2026)
 
 Shorter loads, save names in your own time, tidier menus.

@@ -89,7 +89,8 @@ Set-Content -Path (Join-Path $out "SHA256SUMS.txt") -Value $sums -Encoding ascii
 $notes = $m.Value -replace "(?m)^## .*\r?\n", ""
 # Release notes do not resolve relative links: point them at the tag's files.
 $notes = [regex]::Replace($notes, '\]\((?!https?:)([^)]+)\)', "](https://github.com/g-brrzzn/return-to-castle-nx/blob/v$Version/`$1)")
-Set-Content -Path (Join-Path $out "notes.md") -Value $notes.Trim() -Encoding utf8
+# UTF-8 without a BOM (Windows PowerShell's -Encoding utf8 writes one, and it shows in the release text).
+[IO.File]::WriteAllText((Join-Path $out "notes.md"), $notes.Trim(), (New-Object Text.UTF8Encoding $false))
 
 Write-Host "Release v$Version ready in $out (commit $commit)"
 Get-ChildItem $out | ForEach-Object { "{0,10:N0}  {1}" -f $_.Length, $_.Name }
