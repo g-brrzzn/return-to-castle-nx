@@ -4683,6 +4683,73 @@ Caused by an EV_FIRE_WEAPON event
 
 ================
 */
+#ifdef __SWITCH__
+/*
+Return to Castle NX: vibration (nx/code/nx_rumble.c) for the player's own
+shots, by weapon: the low motor is the kick, the high one the buzz.
+*/
+void NX_Rumble( float low, float high, int ms );
+
+static void CG_NX_RumbleFire( int weapon, qboolean mg42 ) {
+	if ( mg42 ) {
+		NX_Rumble( 0.40f, 0.40f, 50 );
+		return;
+	}
+	switch ( weapon ) {
+	case WP_NONE:
+	case WP_KNIFE:
+	case WP_GAUNTLET:
+		return;
+	case WP_LUGER: case WP_COLT: case WP_SILENCER: case WP_AKIMBO:
+		NX_Rumble( 0.25f, 0.35f, 60 );
+		return;
+	case WP_MP40: case WP_THOMPSON: case WP_STEN:
+		NX_Rumble( 0.20f, 0.30f, 45 );
+		return;
+	case WP_FG42:
+		NX_Rumble( 0.30f, 0.35f, 50 );
+		return;
+	case WP_MAUSER: case WP_GARAND: case WP_SNIPERRIFLE: case WP_SNOOPERSCOPE: case WP_FG42SCOPE: case WP_SNIPER:
+		NX_Rumble( 0.60f, 0.50f, 110 );
+		return;
+	case WP_VENOM:
+		NX_Rumble( 0.35f, 0.45f, 50 );
+		return;
+	case WP_PANZERFAUST:
+		NX_Rumble( 1.00f, 0.70f, 300 );
+		return;
+	case WP_FLAMETHROWER:
+		NX_Rumble( 0.15f, 0.30f, 80 );
+		return;
+	case WP_TESLA:
+		NX_Rumble( 0.20f, 0.50f, 80 );
+		return;
+	case WP_GRENADE_LAUNCHER: case WP_GRENADE_PINEAPPLE: case WP_DYNAMITE:
+		NX_Rumble( 0.15f, 0.10f, 50 );
+		return;
+	default:
+		NX_Rumble( 0.25f, 0.30f, 60 );
+		return;
+	}
+}
+
+// An explosion: stronger the nearer, nothing past 1024 units.
+static void CG_NX_RumbleExplosion( int weapon, const vec3_t origin ) {
+	float f;
+
+	switch ( weapon ) {
+	case WP_GRENADE_LAUNCHER: case WP_GRENADE_PINEAPPLE: case WP_PANZERFAUST: case WP_DYNAMITE: case WP_MORTAR:
+		f = 1.0f - Distance( origin, cg.refdef.vieworg ) / 1024.0f;
+		if ( f > 0.0f ) {
+			NX_Rumble( f, f * 0.4f, 150 + (int)( 200 * f ) );
+		}
+		break;
+	default:
+		break;
+	}
+}
+#endif
+
 void CG_FireWeapon( centity_t *cent ) {
 	entityState_t *ent;
 	int c;
@@ -4691,6 +4758,12 @@ void CG_FireWeapon( centity_t *cent ) {
 	sfxHandle_t     *fireEchosound;
 
 	ent = &cent->currentState;
+
+#ifdef __SWITCH__
+	if ( cent->currentState.clientNum == cg.snap->ps.clientNum ) {
+		CG_NX_RumbleFire( ent->weapon, cg.snap->ps.persistant[PERS_HWEAPON_USE] ? qtrue : qfalse );
+	}
+#endif
 
 	// Rafael - mg42
 	if ( ( cent->currentState.clientNum == cg.snap->ps.clientNum && cg.snap->ps.persistant[PERS_HWEAPON_USE] ) ||
@@ -5045,6 +5118,10 @@ void CG_MissileHitWall( int weapon, int clientNum, vec3_t origin, vec3_t dir, in
 	vec3_t sprOrg;
 	vec3_t sprVel = { 0 };
 	int i,j;
+
+#ifdef __SWITCH__
+	CG_NX_RumbleExplosion( weapon, origin );   // Return to Castle NX: vibration
+#endif
 
 //----(SA)	added
 	float shakeAmt;

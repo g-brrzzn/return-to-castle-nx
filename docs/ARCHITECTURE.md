@@ -66,6 +66,8 @@ Each is marked with a "Return to Castle NX" comment:
 | `nx_flares.c` | Flares without waiting for the GPU: occlusion queries whose results the GPU writes into a buffer per frame (`nx_flareAsync`) |
 | `nx_textinput.c` | The Switch's software keyboard for the menus' text fields (hooked in `ui_shared.c`) |
 | `nx_aimassist.c` | Aim assist (`nx_aimAssist`): the cgame picks the enemy near the crosshair (`CG_NX_AimScan`, `cg_view.c`); `CL_AdjustAngles` and `CL_JoystickMove` slow the turning near him and turn toward him while a stick moves |
+| `nx_look.c` | The look speed and invert options (`nx_lookSpeed`, `nx_lookInvert`), applied in `CL_AdjustAngles` and `CL_JoystickMove` |
+| `nx_rumble.c` | Vibration through `SDL_GameControllerRumble` (`nx_rumble`): the cgame asks for pulses on the player's shots (`CG_FireWeapon`), damage (`CG_DamageFeedback`) and explosions nearby (`CG_MissileHitWall`) |
 | `nx_gyro.c` | Gyro aiming from libnx's six-axis sensor (`nx_gyro`, off by default; axes UNVERIFIED) |
 | `nx_stats.c` | `--wrap` of `SV_Frame`, `CL_Frame`, `S_Update`, `GLimp_EndFrame`, `Cbuf_Execute`, `CL_CGameRendering`, `RE_RenderScene`, `RB_ExecuteRenderCommands`, `FS_ReadFile`, `FS_Read`: wall and CPU time per piece of a frame, GPU timer queries (whole frame and 3D scenes), percentiles, hitches, the main thread's phase |
 | `nx_sys.c` | System, memory, battery, temperature and clock (`[RTC-CLOCK]`) lines; the CPU boost only while loading (`nx_cpuBoost`: the start, `--wrap` of `SV_SpawnServer` and `CL_InitCGame`, the client from connecting to its first frame in game, video restarts); `nx_gpuBoost`, and for tests `nx_perfConfig`, `nx_gpuClockMHz` and `nx_cpuClockMHz` (put back on exit); `nx_abLabel` |

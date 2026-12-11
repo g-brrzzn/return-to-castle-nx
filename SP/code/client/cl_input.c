@@ -33,6 +33,8 @@ If you have questions concerning this license or the applicable additional terms
 #ifdef __SWITCH__
 void NX_AimAssistLook( float *yaw, float *pitch );
 void NX_AimAssistPull( float *viewangles, int msec, qboolean sticksMoving );
+float NX_LookSpeed( void );
+float NX_LookPitchSign( void );
 #endif
 
 unsigned frame_msec;
@@ -318,6 +320,7 @@ Moves the local angle positions
 */
 void CL_AdjustAngles( void ) {
 	float speed;
+	float pitchSign = 1.0f;
 
 	if ( kb[KB_SPEED].active ) {
 		speed = 0.001 * cls.frametime * cl_anglespeedkey->value;
@@ -326,7 +329,10 @@ void CL_AdjustAngles( void ) {
 	}
 
 #ifdef __SWITCH__
-	// Return to Castle NX: aim assist, the turning slowed near an enemy (nx_aimassist.c),
+	// Return to Castle NX: the look speed and invert options (nx_look.c)
+	speed *= NX_LookSpeed();
+	pitchSign = NX_LookPitchSign();
+	// aim assist, the turning slowed near an enemy (nx_aimassist.c),
 	// also when a stick turns as buttons (in_joystickUseAnalog 0, test scripts)
 	if ( kb[KB_RIGHT].active || kb[KB_LEFT].active || kb[KB_LOOKUP].active || kb[KB_LOOKDOWN].active ) {
 		float scale = 1.0f, none = 0.0f;
@@ -340,8 +346,8 @@ void CL_AdjustAngles( void ) {
 		cl.viewangles[YAW] += speed * cl_yawspeed->value * CL_KeyState( &kb[KB_LEFT] );
 	}
 
-	cl.viewangles[PITCH] -= speed * cl_pitchspeed->value * CL_KeyState( &kb[KB_LOOKUP] );
-	cl.viewangles[PITCH] += speed * cl_pitchspeed->value * CL_KeyState( &kb[KB_LOOKDOWN] );
+	cl.viewangles[PITCH] -= pitchSign * speed * cl_pitchspeed->value * CL_KeyState( &kb[KB_LOOKUP] );
+	cl.viewangles[PITCH] += pitchSign * speed * cl_pitchspeed->value * CL_KeyState( &kb[KB_LOOKDOWN] );
 }
 
 /*
@@ -465,7 +471,10 @@ void CL_JoystickMove( usercmd_t *cmd ) {
 	}
 
 #ifdef __SWITCH__
-	// Return to Castle NX: aim assist, the turning slowed near an enemy (nx_aimassist.c)
+	// Return to Castle NX: the look speed and invert options (nx_look.c), then
+	// the aim assist, the turning slowed near an enemy (nx_aimassist.c)
+	yaw *= NX_LookSpeed();
+	pitch *= NX_LookSpeed() * NX_LookPitchSign();
 	NX_AimAssistLook( &yaw, &pitch );
 #endif
 

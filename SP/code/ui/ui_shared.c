@@ -1049,28 +1049,6 @@ static const char *nxRemovedCvars[] = {
 	"s_khz",    // 22 or 11 kHz only: the port mixes at 48 kHz, the row showed no value
 };
 
-/*
-Return to Castle NX: rows given a new job instead of being taken out. The
-mouse's sensitivity slider (Controls > Misc, and the same page in game) sets
-the aim assist (nx_aimAssist, nx/code/nx_aimassist.c): 0 off, 1 the most.
-*/
-static void NX_UiReuseItems( menuDef_t *menu ) {
-	int i;
-
-	for ( i = 0; i < menu->itemCount; i++ ) {
-		itemDef_t *item = menu->items[i];
-
-		if ( item->type == ITEM_TYPE_SLIDER && item->cvar && !Q_stricmp( item->cvar, "sensitivity" ) && item->typeData ) {
-			editFieldDef_t *editPtr = (editFieldDef_t *)item->typeData;
-			item->cvar = "nx_aimAssist";
-			item->text = "Aim Assist:";
-			editPtr->minVal = 0.0f;
-			editPtr->maxVal = 1.0f;
-			editPtr->defVal = 0.5f;
-		}
-	}
-}
-
 static const char *nxRemovedTexts[] = {
 	"MULTIPLAYER", "MODS", "Driver Info", "Set Recommended", "Quality:  Recommended",
 };
@@ -1140,6 +1118,100 @@ static float NX_UiPrevRowY( menuDef_t *menu, itemDef_t *r ) {
 		}
 	}
 	return best;
+}
+
+/*
+Return to Castle NX: rows given a new job, and rows added, on the Controls
+page's Misc tab (the main menu's and the one in game). The mouse's
+sensitivity slider sets the aim assist (nx_aimAssist, nx/code/nx_aimassist.c);
+under it come copies of the list's own rows for the stick and the controller:
+  Look Speed    slider  nx_lookSpeed  0.25-2 (nx_look.c)
+  Invert Look   yes/no  nx_lookInvert
+  Gyro Aiming   yes/no  nx_gyro       (nx_gyro.c)
+  Vibration     slider  nx_rumble     0-1 (nx_rumble.c)
+They take the rows' style and the list's row pitch, and move up with the list
+when NX_UiRemoveItems closes the gaps above them.
+*/
+void Item_ValidateTypeData( itemDef_t *item );
+
+// label with the trailing spaces of like's text (the lists pad their labels).
+static const char *NX_UiLabel( const char *label, const char *like ) {
+	int n = like ? strlen( like ) : 0, spaces = 0;
+
+	while ( spaces < n && like[n - 1 - spaces] == ' ' ) {
+		spaces++;
+	}
+	return String_Alloc( va( "%s%.*s", label, spaces, "        " ) );
+}
+
+static itemDef_t *NX_UiAddRow( menuDef_t *menu, itemDef_t *src, itemDef_t *above, float pitch,
+							  const char *text, const char *cvar, float minVal, float maxVal, float defVal ) {
+	itemDef_t *item;
+
+	if ( !src || !above || menu->itemCount >= MAX_MENUITEMS ) {
+		return NULL;
+	}
+	item = UI_Alloc( sizeof( itemDef_t ) );
+	memcpy( item, src, sizeof( itemDef_t ) );
+	item->typeData = NULL;
+	Item_ValidateTypeData( item );
+	if ( item->typeData && src->typeData ) {
+		memcpy( item->typeData, src->typeData, sizeof( editFieldDef_t ) );
+	}
+	if ( item->type == ITEM_TYPE_SLIDER && item->typeData ) {
+		editFieldDef_t *editPtr = (editFieldDef_t *)item->typeData;
+		editPtr->minVal = minVal;
+		editPtr->maxVal = maxVal;
+		editPtr->defVal = defVal;
+	}
+	item->text = NX_UiLabel( text, src->text );
+	item->cvar = cvar;
+	item->action = NULL;
+	item->window.flags &= ~WINDOW_HASFOCUS;
+	item->window.rectClient.y = above->window.rectClient.y + pitch;
+	item->parent = menu;
+	menu->items[menu->itemCount++] = item;
+	return item;
+}
+
+static void NX_UiReuseItems( menuDef_t *menu ) {
+	itemDef_t *slider = NULL, *yesno = NULL, *row;
+	float pitch, prev;
+	int i;
+
+	for ( i = 0; i < menu->itemCount; i++ ) {
+		itemDef_t *item = menu->items[i];
+
+		if ( item->type == ITEM_TYPE_SLIDER && item->cvar && !Q_stricmp( item->cvar, "sensitivity" ) && item->typeData ) {
+			editFieldDef_t *editPtr = (editFieldDef_t *)item->typeData;
+			item->cvar = "nx_aimAssist";
+			item->text = NX_UiLabel( "Aim Assist:", item->text );
+			editPtr->minVal = 0.0f;
+			editPtr->maxVal = 1.0f;
+			editPtr->defVal = 0.5f;
+			slider = item;
+		}
+	}
+	if ( !slider ) {
+		return;
+	}
+	// A yes/no row of the same list to copy (not one that is taken out).
+	for ( i = 0; i < menu->itemCount; i++ ) {
+		itemDef_t *item = menu->items[i];
+		if ( item->type == ITEM_TYPE_YESNO && item->typeData && NX_UiSameList( item, slider ) && !NX_UiRemovedItem( item ) ) {
+			yesno = item;
+			break;
+		}
+	}
+	prev = NX_UiPrevRowY( menu, slider );
+	pitch = prev > 0 ? slider->window.rectClient.y - prev : 15.0f;
+
+	row = NX_UiAddRow( menu, slider, slider, pitch, "Look Speed:", "nx_lookSpeed", 0.25f, 2.0f, 1.0f );
+	if ( yesno ) {
+		row = NX_UiAddRow( menu, yesno, row, pitch, "Invert Look:", "nx_lookInvert", 0, 0, 0 );
+		row = NX_UiAddRow( menu, yesno, row, pitch, "Gyro Aiming:", "nx_gyro", 0, 0, 0 );
+	}
+	NX_UiAddRow( menu, slider, row, pitch, "Vibration:", "nx_rumble", 0.0f, 1.0f, 0.5f );
 }
 
 static void NX_UiRemoveItems( menuDef_t *menu ) {

@@ -28,7 +28,11 @@ RTC_ARGS=+set nx_gyro 1
 | `nx_inputDefaults` | `0` → current | yes | Version of the controller layout applied once; each version sets only what it adds, so your own bindings stay |
 | `nx_aimAssist` | `0.5` | yes | Aim assist, `0` off to `1` the most (Options > Controls > Misc > Aim Assist): near a living enemy in sight the turning slows (to 70% at `0.5`, 40% at `1`, on him), and while a stick moves the view turns toward him (`nx_aimassist.c`) |
 | `nx_aimAssistLog` | `0` | no | `1`: `[RTC-AIM]` lines, what the aim assist sees and does |
-| `nx_gyro` | `0` | yes | Gyro aiming (**UNVERIFIED**: axes not checked on a console) |
+| `nx_lookSpeed` | `1` | yes | Look speed, `0.25` to `2` (Options > Controls > Misc > Look Speed): multiplies the right stick's turning and the turn buttons' (`nx_look.c`) |
+| `nx_lookInvert` | `0` | yes | `1`: up and down swapped for the right stick and the look buttons (Misc > Invert Look) |
+| `nx_rumble` | `0.5` | yes | Vibration, `0` off to `1` (Misc > Vibration): pulses for the player's shots, damage taken and explosions nearby; `0.5` plays them as written, `1` twice as strong (`nx_rumble.c`; **UNVERIFIED**: strengths not felt on a console) |
+| `nx_rumbleLog` | `0` | no | `1`: a `[RTC-RUMBLE]` line per pulse asked |
+| `nx_gyro` | `0` | yes | Gyro aiming, Misc > Gyro Aiming (**UNVERIFIED**: axes not checked on a console) |
 | `nx_gyroSensitivity` | `1` | yes | Gyro sensitivity |
 | `nx_gyroYawAxis`, `nx_gyroPitchAxis` | `2`, `0` | yes | Which sensor axis turns and which pitches (0 x, 1 y, 2 z) |
 | `nx_gyroYawSign`, `nx_gyroPitchSign` | `1` | yes | `-1` to invert |

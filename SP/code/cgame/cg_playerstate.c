@@ -126,6 +126,16 @@ void CG_DamageFeedback( int yawByte, int pitchByte, int damage ) {
 	int slot;
 	viewDamage_t *vd;
 
+#ifdef __SWITCH__
+	{
+		// Return to Castle NX: vibration by the damage taken (nx/code/nx_rumble.c)
+		extern void NX_Rumble( float low, float high, int ms );
+		float f = 0.4f + damage / 60.0f;
+		int ms = 200 + damage * 3;
+		NX_Rumble( f > 1.0f ? 1.0f : f, ( f > 1.0f ? 1.0f : f ) * 0.6f, ms > 450 ? 450 : ms );
+	}
+#endif
+
 	// show the attacking player's head and name in corner
 	cg.attackerTime = cg.time;
 

@@ -13,6 +13,11 @@ What changed for players, newest first. The engineering record (every console se
 - Aim assist: near an enemy the right stick turns slower, and while a stick moves the view turns a little toward
   him. Options > Controls > Misc > Aim Assist sets how much (off at the left end); it starts in the middle. It takes
   the place of the mouse sensitivity slider, which did nothing on the Switch.
+- Options > Controls > Misc also sets Look Speed, Invert Look and Gyro Aiming (off by default).
+
+**Vibration**
+- The controller vibrates with your shots (by weapon), when you are hit and with explosions nearby. Options >
+  Controls > Misc > Vibration sets how much (off at the left end).
 
 ## v1.1.0 (27 November 2026)
 
