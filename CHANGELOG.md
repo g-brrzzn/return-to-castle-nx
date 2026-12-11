@@ -46,11 +46,6 @@ Shorter loads, save names in your own time, tidier menus.
 **Installing or updating:** extract the zip to the root of your SD card (it replaces the app; your saves and
 settings stay). First time: copy your game's `.pk3` files too, see the [README](README.md#how-to-install).
 
-**Not yet checked on a console**
-- Docked play (the game switches to 1920x1080 when docked).
-- Starting from the album (the system gives homebrew less memory there).
-- Gyro aiming (in the game, off by default).
-
 If something goes wrong, [send us the log](README.md#reporting-a-problem).
 
 ## v1.0.0 (25 November 2026)
@@ -80,11 +75,6 @@ The whole campaign, played on a Switch at 60 fps, with menus made for the contro
 **Installing or updating:** extract the zip to the root of your SD card (it replaces the app; your saves and
 settings stay). First time: copy your game's `.pk3` files too, see the [README](README.md#how-to-install).
 
-**Not yet checked on a console**
-- Docked play (the game switches to 1920x1080 when docked).
-- Starting from the album (the system gives homebrew less memory there).
-- Gyro aiming (in the game, off by default).
-
 If something goes wrong, [send us the log](README.md#reporting-a-problem).
 
 ## v0.1.0 (25 November 2026)
@@ -104,12 +94,6 @@ checked on a console yet (below).
 
 **Installing:** extract the zip to the root of your SD card, copy your game's `.pk3` files, and start the game by
 title override. Step by step: [README](README.md#how-to-install).
-
-**Not yet checked on a console**
-- Docked play (the game switches to 1920x1080 when docked).
-- Pressing HOME and coming back, and sleep and wake, while the game runs.
-- Starting from the album (the system gives homebrew less memory there).
-- Gyro aiming (in the game, off by default).
 
 If something goes wrong, [send us the log](README.md#reporting-a-problem).
 
