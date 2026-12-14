@@ -12,7 +12,7 @@ stops the game from being played.
 - **Still open:** docking and undocking while running (kit11's and kit12's docked steps left no trace in the log), starting from
   the album (applet mode: limited memory; the game uses 480-610 MB of heap in play).
 - **Still open (v1.2.0):** how strong the aim assist and the vibration feel, and the motors themselves (the emulator
-  logs the `SDL_GameControllerRumble` calls, not the vibration); gyro aiming's axes (`nx_gyro`, off by default).
+  logs the `SDL_GameControllerRumble` calls, not the vibration); how the gyro's default sensitivity feels (`nx_gyro`, off by default).
 - **Evidence:** kit9's log (8 s and 1.2 s frames, then minutes of play); no session has run docked.
 
 ## Black surfaces in the emulator after several map loads
@@ -57,9 +57,12 @@ stops the game from being played.
 
 ## Gyro aiming
 
-- **Fixed:** written (`nx_gyro`), off by default.
-- **Still open:** which sensor axis is yaw and which is pitch has not been checked on a console (`nx_gyroLog 1`
-  logs raw values for that).
+- **Fixed:** written (`nx_gyro`), off by default. The turn comes from the wrist motion (sensor Y) and the
+  steering-wheel motion (Z) together, the pitch from the tilt (X); every sample since the last frame is averaged, not
+  one per frame; the zero-drift mode is loose, so slow turns are not cancelled. Sensitivity is on the Misc page.
+- **Still open:** the default sensitivity (`nx_gyroSensitivity` 1) is a starting point, not measured here; it was
+  carried over from the same motion on another Switch port. Reversed directions are fixed with `nx_gyroSign` and
+  `nx_gyroPitchSign` set to `-1`.
 
 ## Save names used UTC
 
