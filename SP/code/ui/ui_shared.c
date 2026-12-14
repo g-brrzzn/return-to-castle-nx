@@ -1128,6 +1128,7 @@ under it come copies of the list's own rows for the stick and the controller:
   Look Speed    slider  nx_lookSpeed  0.25-2 (nx_look.c)
   Invert Look   yes/no  nx_lookInvert
   Gyro Aiming   yes/no  nx_gyro       (nx_gyro.c)
+  Gyro Sensitivity slider nx_gyroSensitivity 0.25-3
   Vibration     slider  nx_rumble     0-1 (nx_rumble.c)
 They take the rows' style and the list's row pitch, and move up with the list
 when NX_UiRemoveItems closes the gaps above them.
@@ -1211,6 +1212,7 @@ static void NX_UiReuseItems( menuDef_t *menu ) {
 		row = NX_UiAddRow( menu, yesno, row, pitch, "Invert Look:", "nx_lookInvert", 0, 0, 0 );
 		row = NX_UiAddRow( menu, yesno, row, pitch, "Gyro Aiming:", "nx_gyro", 0, 0, 0 );
 	}
+	row = NX_UiAddRow( menu, slider, row, pitch, "Gyro Sensitivity:", "nx_gyroSensitivity", 0.25f, 3.0f, 1.0f );
 	NX_UiAddRow( menu, slider, row, pitch, "Vibration:", "nx_rumble", 0.0f, 1.0f, 0.5f );
 }
 

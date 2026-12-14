@@ -32,11 +32,13 @@ RTC_ARGS=+set nx_gyro 1
 | `nx_lookInvert` | `0` | yes | `1`: up and down swapped for the right stick and the look buttons (Misc > Invert Look) |
 | `nx_rumble` | `0.5` | yes | Vibration, `0` off to `1` (Misc > Vibration): pulses for the player's shots, damage taken and explosions nearby; `0.5` plays them as written, `1` twice as strong (`nx_rumble.c`; **UNVERIFIED**: strengths not felt on a console) |
 | `nx_rumbleLog` | `0` | no | `1`: a `[RTC-RUMBLE]` line per pulse asked |
-| `nx_gyro` | `0` | yes | Gyro aiming, Misc > Gyro Aiming (**UNVERIFIED**: axes not checked on a console) |
-| `nx_gyroSensitivity` | `1` | yes | Gyro sensitivity |
-| `nx_gyroYawAxis`, `nx_gyroPitchAxis` | `2`, `0` | yes | Which sensor axis turns and which pitches (0 x, 1 y, 2 z) |
-| `nx_gyroYawSign`, `nx_gyroPitchSign` | `1` | yes | `-1` to invert |
-| `nx_gyroLog` | `0` | no | Raw sensor values to the log (`[RTC-GYRO]`), to work out the axes |
+| `nx_gyro` | `0` | yes | Gyro aiming, Misc > Gyro Aiming |
+| `nx_gyroSensitivity` | `1` | yes | Gyro sensitivity, 0.25-3, Misc > Gyro Sensitivity (1 is about 360 degrees of view per turn of the controller) |
+| `nx_gyroRoll` | `1.25` | yes | How much the steering-wheel motion (turning the screen in its own plane, sensor Z) adds to the wrist motion (one wrist in, the other out, sensor Y); `0` uses the wrist motion only |
+| `nx_gyroPitch` | `1` | yes | Up and down against turning (sensor X, tilting the screen forward or back) |
+| `nx_gyroSign`, `nx_gyroPitchSign` | `1` | yes | `-1` to reverse the turn or the pitch |
+| `nx_gyroDrift` | `0` | yes | The console's zero-drift mode: `0` loose, `1` standard (the system's), `2` tight. Loose lets slow, deliberate turns through; in standard they are taken for stillness and cancelled |
+| `nx_gyroLog` | `0` | no | The averaged sensor axes, and how many new samples each frame had, in the log (`[RTC-GYRO]`) |
 
 ## Video
 

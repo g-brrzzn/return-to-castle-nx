@@ -3,6 +3,14 @@
 What changed for players, newest first. The engineering record (every console session, what it measured) is
 [docs/progress-log.md](docs/progress-log.md).
 
+## Unreleased
+
+**Aiming**
+- Gyro aiming turns when you bring one wrist towards your eye and the other away (or turn the screen like a steering
+  wheel), and looks up and down as you tilt the screen forward or back. It uses every motion sample of the frame, so
+  it follows the hand more closely, and slow turns are no longer cancelled by the console.
+- Options > Controls > Misc > Gyro Sensitivity sets how far the view turns.
+
 ## v1.2.0 (10 December 2026)
 
 Aim assist, vibration, look options, and menus that follow the d-pad.
