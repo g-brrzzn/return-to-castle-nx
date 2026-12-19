@@ -9,11 +9,13 @@ stops the game from being played.
 
 - **Fixed:** HOME and back, sleep and wake: the game came back from both and played on (kit9).
 - **Fixed:** quick save and quick load from the pause menu (kit11, by script).
-- **Still open:** docking and undocking while running (kit11's and kit12's docked steps left no trace in the log), starting from
+- **Fixed:** docking and undocking while running: the video follows the mode both ways (1920x1080 and back to
+  1280x720) and play goes on (kit14).
+- **Still open:** starting from
   the album (applet mode: limited memory; the game uses 480-610 MB of heap in play).
 - **Still open (v1.2.0):** how strong the aim assist and the vibration feel, and the motors themselves (the emulator
   logs the `SDL_GameControllerRumble` calls, not the vibration); gyro aiming's axes (`nx_gyro`, off by default).
-- **Evidence:** kit9's log (8 s and 1.2 s frames, then minutes of play); no session has run docked.
+- **Evidence:** kit9's log (8 s and 1.2 s frames, then minutes of play); kit14's `[RTC-APPLET]` lines.
 
 ## Black surfaces in the emulator after several map loads
 
@@ -22,17 +24,19 @@ stops the game from being played.
   `nx/test/blackseq`; when it happens, the same surfaces each time.
 - **Not the cause** (each ruled out by a run): the port's changes since kit1 (the kit1 commit shows it too),
   `nx_drawRange`, lightmaps (`r_vertexLight 1`), GL fog (its values logged, sane), the emulator's graphics backend
-  (OpenGL and Vulkan) and its memory mode (`SoftwarePageTable`). The game uploads no world texture with black data,
+  (OpenGL and Vulkan) and its memory mode (`SoftwarePageTable`), the texture staging cache (`nx_texStage` 0 and 1
+  alike in four `blackseq` runs). The game uploads no world texture with black data,
   and every draw's indices are inside the vertex range it gives.
 - **Settled: the emulator's only.** A Switch does not show it: kit8's screenshots of the same views after the same
   seven loads are 0.4-3.6 % black (the emulator: 10-85 %), none of the 54 console screenshots of kit8-kit10 has a
   missing surface, and the tester saw none.
 
-## Docked play is unmeasured
+## Docked play is partly measured
 
-- **Fixed:** the resolution follows the mode (1920x1080 docked) and the CPU boost fix applies there too.
-- **Still open:** frame rate, GPU time and clocks docked. Expected to be fine (the docked GPU clock is 2.5 times
-  handheld's), but **UNVERIFIED**.
+- **Fixed:** the resolution follows the mode (1920x1080 docked) and the CPU boost fix applies there too. kit14,
+  escape1 at its start, standing: 60 fps, p99 20 ms, the GPU 8.7 ms of the 16.7 ms frame at 768 MHz.
+- **Still open:** walking, forest and dam docked (kit14's docked state ran in handheld: the console left the dock
+  before it).
 
 ## Loads and the first frames after one
 
@@ -43,8 +47,10 @@ stops the game from being played.
   saves 0.2-0.35 s. Most of the read wait was a 64 KB read at every small file's header (~3.4 s a load); those reads
   are now cut to the file's size (`nx_pakSmallRead`): kit12 measured escape1 −1.44 s, forest −0.88 s
   (loads 9-10.5 s). Each small file is still one request to the card (~2.2 s a load).
-- **Still open:** ~2 s of each load is Mesa creating and freeing GPU buffer objects for texture uploads (`nvIoctl`);
-  `_free_r` is 7 % of the load samples. kit13's card census of a forest load: 3,665 reads (135 MB) in 2.5-2.6 s, and
+- **Kit14:** Mesa's staging buffers for texture uploads are kept (`nx_texStage`): escape1 10.5-10.8 → 7.8-8.1 s,
+  forest 8.8-9.1 → 6.8-7.0 s.
+- **Still open:** the card's reads (~2.9 s of each load in the kit14 profile), Mesa's requests for the textures' own
+  buffers (~0.7 s), inflate and JPEG decoding (~0.5 s each). kit13's card census of a forest load: 3,665 reads (135 MB) in 2.5-2.6 s, and
   about 0.25 s of opens, entry-type queries and folder opens: the card is under a third of a load.
 - **Evidence:** kit9 and kit10 profiles (`profile_report.py --label LD`), `[RTC-LOAD]` lines.
 

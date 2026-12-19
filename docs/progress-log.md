@@ -18,6 +18,7 @@ All sessions: handheld, firmware 23.0.1, started by title override (an applicati
 
 | Session | Build | Forest 720p | Escape1 720p | Forest load | Save | What it settled |
 |---|---|---|---|---|---|---|
+| [kit14](#kit14) | 7a5c8b16 | 60 fps | 60 fps | 6.8-7.0 s | — | Texture staging buffers kept: loads 2.0-2.7 s shorter; escape1 docked 60 fps at 1080p |
 | [kit13](#kit13) | 8dc935c2 | 60 fps | 60 fps | 9.1-9.2 s | — | The log's flush off the main thread changes nothing; card requests counted |
 | [kit12](#kit12) | c8b07afb | 60 fps | 60 fps | 9.0-9.3 s | — | Small files read small: loads 0.9-1.4 s shorter |
 | [kit11](#kit11) | d1be1139 | 60 fps | 60 fps | 10.0-10.5 s | 0.17 s | The read ahead does nothing; small files read 64 KB each |
@@ -33,6 +34,41 @@ All sessions: handheld, firmware 23.0.1, started by title override (an applicati
 | [kit1](#kit1) | deaf1e91 | 30 fps | 30 fps | 26-33 s | — | First run on a console |
 
 ---
+
+## kit14
+
+**2026-12-19 · build 7a5c8b16 · ~11 min, one manual step**
+
+- **Changed:** `nx_texStage` (Mesa's staging buffer objects for texture uploads kept in a cache instead of made and
+  freed per texture level), `nx_crc.c` (the pk3 CRCs on the CPU's CRC32 instructions) and `@waitmode`, for the first
+  docked state.
+- **Expected:** up to ~1.1 s less per load from the buffers (kit13 profile: `nvIoctl` and `_free_r`), ~0.15 s from
+  the CRC; the first docked frames. States K (docked, `nx_texStage` 1), then handheld A (1), S (0), Z (1), T (0),
+  each loading escape1 and forest, 6 s still and a scripted walk.
+- **Measured:**
+  - Loads, escape1 / forest, handheld: A 8.13 / 7.03 s, Z 7.78 / 6.85 with `nx_texStage` 1; S 10.76 / 9.11,
+    T 10.47 / 8.81 with 0. −2.7 s and −2.0 s; kit13's were 10.75-10.79 / 9.15-9.18. The card's reads were the same
+    in all four (escape1 3.3-3.6 s, forest 2.9-3.1 s).
+  - Profile of the two loads under each label (2 ms samples): the waits in Mesa's GPU requests 2,262 (S) → 702 (A)
+    samples, `_free_r` 731 → 102, `_malloc_r` 180 → 56. 85-93 % of each map's uploads reused a buffer; the cache's
+    peak 18-22 MB, freed when each load settles.
+  - CRC: 28 samples left of kit13's 161 (`__wrap_crc32`); self-check matched zlib's.
+  - The longest frame right after each load (the client's first frames in game): forest 0.69 s with 1 against
+    0.85-0.87 s with 0; escape1 0.76 s (Z) against 0.98 s (S, T).
+  - Docked, escape1 at its start, standing (42 s): 60 fps at 1920x1080, p99 20 ms, the GPU 8.7 ms at 768 MHz, the
+    main thread's CPU 8.6 ms. Handheld at the same spot: the GPU 4.8 ms at 307 MHz, the CPU 7.1 ms.
+  - Frames in handheld still and walking, both maps: 16.67 ms in every state, p99 19.1-20.7 ms still; walking
+    as kit13 except escape1-Sp (below).
+  - escape1-Sp (`nx_texStage` 0) logged three frames of 2.3, 1.7 and 0.6 s while walking, with 2.6 ms of server
+    and 6.6 ms of client in each and every core idle in that second: the process was not running. Not in T, the
+    other state with 0, nor in any other walk.
+- **Found:** the staging buffers were twice the expected gain (the profile's ~1.5 s a load, plus the frame after
+  the load). On by default. The CRC change is too small to see in a load's time.
+- **Open:** the console was not in the dock when the app started, and `@waitmode docked`'s line is not drawn over
+  the main menu, so it gave up. escape1 was then loaded from the menu, and the console was docked by hand: K's
+  `spdevmap escape1` reloaded the same map, which `@waitlevel` did not count (it waited 240 s; fixed since,
+  `[RTC-LEVEL]` follows `sv_serverid`), and the console left the dock before K's still and walking states, which ran
+  in handheld. Docked walking, forest and dam are unmeasured.
 
 ## kit13
 

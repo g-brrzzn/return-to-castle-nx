@@ -26,7 +26,7 @@ can be compared with itself.
 | Line | Meaning |
 |---|---|
 | `[RTC] ...` | Version, image base, the full command line |
-| `[RTC-LEVEL] <map> (load frame N ms)` | A map finished loading; the frame it loaded in took N ms |
+| `[RTC-LEVEL] <map> (load frame N ms)` | A map finished loading (a new `sv_serverid`: the same map loaded again or a saved game counts too); the frame it loaded in took N ms |
 | `[perf] <t>s fps <f> frame_ms <ms> max_ms <ms> batches <n> verts <n> tris <n> map <map> ab <label> \| p50 p95 p99 \| sv avg/max cl avg/max snd swap avg/max \| gpu avg/max (n) \| cpu frame cl \| cg front back (wall/cpu) \| gpu3d \| flares` | Since the last line: frame rate, frame time percentiles, work per rendered frame (batches are the renderer's shader flushes), and where the time went, in ms: `sv` server and game logic, `cl` the client (cgame, renderer, sound, swap), `snd` sound mixing, `swap` the buffer swap (with vsync, mostly waiting for the screen), `gpu` the GPU's own time from GL timer queries (n results), `cpu` the main thread's CPU time per frame and in the client (from the kernel; the rest of the frame is waiting: GPU, vsync, locks); then the client in pieces, wall and CPU ms per frame: `cg` cgame (which includes `front`), `front` the renderer's front end (culling, sorting, building the surface list), `back` its back end (the GL calls and the swap); `gpu3d` the GPU's time in 3D scenes per frame (the rest of `gpu` is 2D: HUD, menus); `flares` probed, results used, late, unmatched (`nx_flares.c`). `ab` is `nx_abLabel` |
 | `[gpu] map <map> ab <label> \| gpu span gap latency \| pre clear sky opaque alpha fog blend post 2d` | Right after each `[perf]` line, the GPU's own clock per frame (`nx_gputime.c`), in ms: `span` from the frame's first GPU timestamp to its last, `gap` the GPU with nothing of ours to do since the previous frame, `latency` from the CPU sending the frame's first command to the GPU reaching it, `clock` the GPU clock's units to real time (every time on the line is already scaled by it; `?` for the first 2 s), then the time per kind of surface (by shader sort: sky and portals, opaque, alpha-tested, fog, blended; `post` the sun, shadows and flares after each scene's list, `2d` the HUD and menus). `nx_gpuTimeline 0` turns it off |
 | `[RTC-CLOCK] <why>: cpu .. gpu .. memory .. MHz` | The clocks the system really runs (clkrst): at start, after each `nx_perfConfig` / `nx_gpuBoost` / `nx_gpuClockMHz` change and every `RTC_SYS_LOG` s |
@@ -218,7 +218,8 @@ started in the dock, state `K` (1920x1080, also the warm-up of the card) loads e
 walks; then `@waitmode handheld` asks on screen for the console to leave the dock (the one manual step), and four
 handheld states follow (`nx_texStage` 1, 0, 1, 0), each loading escape1 and forest under `L<state>`, standing still
 6 s under `<map>-<state>` (one screenshot) and playing a scripted stretch under `<map>-<state>p`; `RTC_FS_CENSUS=10`
-counts every card request. The game quits by itself at the end.
+counts every card request. The game quits by itself at the end. The console has to be in the dock before the app
+starts: `@waitmode docked` waits in the main menu, where its `TEST:` line is not drawn.
 
 Earlier sessions (kit13: `nx_logAsync`; kit10-12: loads with and without each load change; kit9: the 26 campaign maps; kit8: the gyro's axes, the Save page's name, a start from the album)
 are in the history of `make_env.py`.

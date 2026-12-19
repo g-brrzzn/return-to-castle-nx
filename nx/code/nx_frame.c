@@ -434,6 +434,7 @@ void NX_Frame( void )
 	static qboolean started, exiting;
 	static int startTime, lastFlush, lastPerf, perfFrames, perfMaxMsec, lastFrame;
 	static char lastMap[MAX_QPATH];
+	static int lastServerId;   // sv_serverid changes with every load, the same map's too
 	static u64 lastTick;
 	int now = Sys_Milliseconds();
 	u64 tick = armGetSystemTick();
@@ -475,9 +476,11 @@ void NX_Frame( void )
 	// A map finished loading.
 	if ( Cvar_VariableIntegerValue( "sv_running" ) ) {
 		const char *map = Cvar_VariableString( "mapname" );
+		int serverId = Cvar_VariableIntegerValue( "sv_serverid" );
 
-		if ( map[0] && Q_stricmp( map, lastMap ) ) {
+		if ( map[0] && ( Q_stricmp( map, lastMap ) || serverId != lastServerId ) ) {
 			Q_strncpyz( lastMap, map, sizeof( lastMap ) );
+			lastServerId = serverId;
 			// The map was loaded inside this frame, so its length is the load time.
 			nxLevelCount++;
 			NX_LogPrintf( "[RTC-LEVEL] %s (load frame %.0f ms)\n", lastMap, frameMs );
