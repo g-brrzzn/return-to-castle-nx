@@ -31,12 +31,15 @@ stops the game from being played.
   seven loads are 0.4-3.6 % black (the emulator: 10-85 %), none of the 54 console screenshots of kit8-kit10 has a
   missing surface, and the tester saw none.
 
-## Docked play is partly measured
+## dam's start runs at 30-35 fps docked
 
-- **Fixed:** the resolution follows the mode (1920x1080 docked) and the CPU boost fix applies there too. kit14,
-  escape1 at its start, standing: 60 fps, p99 20 ms, the GPU 8.7 ms of the 16.7 ms frame at 768 MHz.
-- **Still open:** walking, forest and dam docked (kit14's docked state ran in handheld: the console left the dock
-  before it).
+- **Fixed:** the resolution follows the mode (1920x1080 docked) and the CPU boost fix applies there too. kit15:
+  escape1 and forest 60 fps docked, still and walking (the GPU 7.8-9.5 ms of the 16.7 ms frame at 768 MHz); dam
+  walking 60 fps.
+- **Still open:** dam at its start, still: 34 fps docked, frames of 33 ms. The main thread's CPU is 16.1 ms there
+  (handheld 14.9 ms, 58.5 fps), so docked it misses the 16.7 ms frame and waits for the next refresh. About 1.5 ms
+  less CPU there would hold 60 fps ([performance.md](performance.md)).
+- **Evidence:** kit15, states `dam-D` and `dam-A` (`profile_report.py --label dam-D`).
 
 ## Loads and the first frames after one
 
@@ -49,6 +52,7 @@ stops the game from being played.
   (loads 9-10.5 s). Each small file is still one request to the card (~2.2 s a load).
 - **Kit14:** Mesa's staging buffers for texture uploads are kept (`nx_texStage`): escape1 10.5-10.8 → 7.8-8.1 s,
   forest 8.8-9.1 → 6.8-7.0 s.
+- **Kit15:** the PGO build: escape1 7.6 s, forest 6.65 s, dam 7.85 s handheld (0.2-0.5 s shorter than kit14).
 - **Still open:** the card's reads (~2.9 s of each load in the kit14 profile), Mesa's requests for the textures' own
   buffers (~0.7 s), inflate and JPEG decoding (~0.5 s each). kit13's card census of a forest load: 3,665 reads (135 MB) in 2.5-2.6 s, and
   about 0.25 s of opens, entry-type queries and folder opens: the card is under a third of a load.

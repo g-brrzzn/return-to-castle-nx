@@ -220,6 +220,9 @@ screen for the console to go into the dock; state `D` (1920x1080) loads escape1,
 walks in each; in dam's play `@waitmode handheld` asks for it to come out; two identical handheld states (`A`, `B`)
 follow, the same loads, stills and walks as kit14's handheld states. `RTC_FS_CENSUS=10` counts every card request.
 The game quits by itself at the end. `@waitmode` runs in play, where its `TEST:` line is drawn (not over the menus).
+In kit15 state B was lost: dam reloads itself 10-15 s after the scripted walk, and a map command given in that
+window is dropped (`@waitlevel` counts the reload, no pregame screen follows); the next session leaves dam's walk
+out or gives the reload time first.
 
 Earlier sessions (kit14: `nx_texStage` and the first docked state; kit13: `nx_logAsync`; kit10-12: loads with and without each load change; kit9: the 26 campaign maps; kit8: the gyro's axes, the Save page's name, a start from the album)
 are in the history of `make_env.py`.

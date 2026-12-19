@@ -18,6 +18,7 @@ All sessions: handheld, firmware 23.0.1, started by title override (an applicati
 
 | Session | Build | Forest 720p | Escape1 720p | Forest load | Save | What it settled |
 |---|---|---|---|---|---|---|
+| [kit15](#kit15) | da86075b | 60 fps | 60 fps | 6.6 s | — | PGO build: 2-5 % less CPU a frame, loads 0.2-0.5 s shorter; dam docked 30-35 fps standing |
 | [kit14](#kit14) | 7a5c8b16 | 60 fps | 60 fps | 6.8-7.0 s | — | Texture staging buffers kept: loads 2.0-2.7 s shorter; escape1 docked 60 fps at 1080p |
 | [kit13](#kit13) | 8dc935c2 | 60 fps | 60 fps | 9.1-9.2 s | — | The log's flush off the main thread changes nothing; card requests counted |
 | [kit12](#kit12) | c8b07afb | 60 fps | 60 fps | 9.0-9.3 s | — | Small files read small: loads 0.9-1.4 s shorter |
@@ -34,6 +35,41 @@ All sessions: handheld, firmware 23.0.1, started by title override (an applicati
 | [kit1](#kit1) | deaf1e91 | 30 fps | 30 fps | 26-33 s | — | First run on a console |
 
 ---
+
+## kit15
+
+**2026-12-19 · build da86075b (PGO) · ~7 min of the planned 9, two manual steps**
+
+- **Changed:** the build only: profile-guided optimisation (`make -C nx PGO=use`, trained on `pgotrain` in the
+  emulator). The session's settings are kit14's A and Z (`nx_texStage` 1).
+- **Expected:** the emulator's −9 to −11 % of the main thread's CPU a frame, if the console followed; the first
+  docked walks and the first docked forest and dam. States W (warm-up), D (docked, 1920x1080), then handheld A and
+  B, each loading escape1, forest and dam, 6 s still and a scripted walk.
+- **Measured:**
+  - The main thread's CPU a frame, handheld, against kit14's four handheld states (normal build, same spots):
+    escape1 still 7.95 ms against 8.04-8.13, forest still 7.21 against 7.52-7.65, forest walking 6.17 against
+    6.47-6.59; escape1 walking 8.88 against 8.13-9.37 (as noisy as before). The client's part: forest 6.05 against
+    6.32-6.41 ms, escape1 6.67 against 6.74-6.80. All 60 fps, p99 19.6-20.5 ms.
+  - Loads, handheld (A): escape1 7.62 s, forest 6.65 s, dam 7.85 s; kit14's A and Z (same settings) escape1
+    7.78-8.13 s, forest 6.85-7.03 s. The card's reads the same (2.8-3.3 s).
+  - Docked (D, 1920x1080), still / walking: escape1 60 / 60 fps (CPU 8.4 / 8.3 ms, GPU 7.8 / 8.4 ms), forest
+    60 / 60 fps (CPU 7.7 / 6.5 ms, GPU 9.5 / 9.2 ms), dam 34.4 / 59.9 fps. Loads docked: escape1 7.46 s, forest
+    6.75 s, dam 8.13 s.
+  - dam at its start, still: docked 34.4 fps, frames of 33 ms (p50 33.2 ms), the main thread's CPU 16.1 ms, the
+    GPU 9.0 ms; the main thread waited 41 % of the time for a free framebuffer (`st_manager_validate_framebuffers`).
+    Handheld at the same spot (A): 58.5 fps, p50 16.7 ms, p95 17.9 ms, CPU 14.9 ms, GPU 6.4 ms; kit9's dam 57.6 fps,
+    CPU 14.7 ms. Docked, cgame and the front end cost 0.2-0.3 ms more a frame than handheld in all three maps.
+  - dam's CPU at that spot (handheld, 2 ms samples): dynamic lights projected on the CPU
+    (`ProjectDlightTexture_scalar`) 4.3 %; the client's camera splines (`idSplineList::totalDistance` under
+    `getCameraInfo`, cgame's call) 1.7 %, with `getPosition`, `sin` and `cos` about 3.5 %.
+  - Mesa configures three framebuffers (`switch_create_window_surface` loops over three slots).
+- **Found:** the PGO build helps on a console, by a third to a half of the emulator's figure: the
+  emulator overstates the gain. Nothing broke in seven states (loads, still, walking, both modes, two mode changes).
+  Docked dam misses the 16.7 ms frame by its CPU alone and falls to 30 fps; handheld it passes by under 2 ms.
+- **Open:** state B is missing. Both dam walks ended in a reload of dam about 10-15 s later (`qagame` reset, a
+  141-144 ms load frame). In B the reload came after `spdevmap escape1`, which was lost: `@waitlevel` counted dam's
+  reload but no pregame screen followed, and the session waited until the app was closed. The session's noise is
+  taken from kit14's four handheld states instead.
 
 ## kit14
 

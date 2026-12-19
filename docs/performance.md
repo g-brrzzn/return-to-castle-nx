@@ -40,7 +40,7 @@ Clocks in play: CPU 1020 MHz, GPU 307.2 MHz, memory 1331.2 MHz, the system's usu
 | **No "safe" video mode after a close from HOME** (`sys_main.c`). Every start did a second video restart from 640x480 | the start's longest frame | none |
 | **Flares without waiting for the GPU** (`nx_flares.c`): an occlusion query read two frames later instead of a depth read per flare | the back end's waits 22-30 % → 7.5 % (emulator) | `nx_flareAsync 0` |
 | **No `glFinish` in frames without a 3D view** (menus, loading screens) | the CPU stops spinning there | `r_finish 1` |
-| **Profile-guided optimisation** (`make -C nx PGO=use`, [BUILDING.md](BUILDING.md#profile-guided-optimisation-pgo)): trained in the emulator on `pgotrain` (six maps walked and fought through); code 9.19 → 9.92 MB. Emulator `bench`, two runs each way: the main thread's CPU per frame forest 3.2-3.3 → 2.9-3.0 ms, escape1 2.8 → 2.4-2.6 ms (−9 to −11 %) | **UNVERIFIED** on a console (kit15) | the normal build (`make -C nx`); the release build is not PGO yet |
+| **Profile-guided optimisation** (`make -C nx PGO=use`, [BUILDING.md](BUILDING.md#profile-guided-optimisation-pgo)): trained in the emulator on `pgotrain` (six maps walked and fought through); code 9.19 → 9.92 MB. Emulator `bench`, two runs each way: the main thread's CPU per frame forest 3.2-3.3 → 2.9-3.0 ms, escape1 2.8 → 2.4-2.6 ms (−9 to −11 %) | Console (kit15, against kit14's four handheld states): the main thread's CPU a frame forest 7.52-7.65 → 7.21 ms still, 6.47-6.59 → 6.17 ms walking, escape1 8.04-8.13 → 7.95 ms still (−2 to −5 %); loads escape1 7.78-8.13 → 7.62 s, forest 6.85-7.03 → 6.65 s | the normal build (`make -C nx`); the release build is not PGO yet |
 | **Vertex ranges to Mesa** (`glDrawRangeElements`) | Mesa skips scanning the indices of every draw | `nx_drawRange 0` |
 
 ## What the GPU's frame is made of
@@ -93,9 +93,12 @@ Where a load's time goes now (kit14 profile of escape1 and forest, label `LA`, 2
 
 In play the main thread's CPU work is about 65 % game code, 25 % Mesa and libdrm, 7 % the C library (kit13, both
 maps, still and walking); half of each frame waits for vsync. The release build is `-O2` without profile-guided
-optimisation; the PGO build (above) is the step for CPU headroom, for dam (57.6 fps on average, kit9) and docked
-play, and kit15 measures it against kit14's states. Docked (kit14, escape1 at its start, standing, 42 s): 60 fps at 1920x1080, p99 20 ms, the GPU 8.7 ms
-of the 16.7 ms frame at 768 MHz, the main thread's CPU 8.6 ms; walking, forest and dam docked are unmeasured.
+optimisation; the PGO build (above) took 2-5 % off on a console (kit15). Docked (kit15, 1920x1080): escape1 and forest 60 fps still
+and walking, the GPU 7.8-9.5 ms of the 16.7 ms frame at 768 MHz. dam at its start, still, is the one scene that
+misses: 34 fps docked (the main thread's CPU 16.1 ms, the GPU 9.0 ms), 58.5 fps handheld (CPU 14.9 ms). Its CPU
+there: dynamic lights projected on the CPU (`ProjectDlightTexture_scalar`, 4.3 %), the client's camera splines
+under cgame's `getCameraInfo` (~3.5 % with `sin`/`cos`; `idSplineList::totalDistance` walks the whole spline on
+every call), the world's surfaces (`R_AddWorldSurfaces`, `RB_SurfaceFace`, ~8 %).
 
 - The first frames in play after the pregame screen: a 300-350 ms frame in the server (the save at the map's start)
   and a 350-380 ms frame in the client (kit13).
