@@ -138,6 +138,7 @@ void userAppInit( void )
 	NX_ProfilerStart( nx_settings.profileMs );
 	NX_CoresStart( nx_settings.coresLogSecs );
 	NX_FsCensusStart();
+	NX_PgoStart();
 
 	NX_BuildArgs();
 	NX_LogPrintf( "[RTC] command line:" );
@@ -158,6 +159,7 @@ void userAppExit( void )
 
 	NX_WatchdogStop();
 	NX_SysExit();
+	NX_PgoSnapshot( "exit" );
 	NX_LogPrintf( "[RTC-EXIT] exit\n" );
 	NX_LogClose();
 

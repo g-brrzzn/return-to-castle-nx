@@ -7,25 +7,27 @@ import os
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')
 QUICK = False
 
-# kit14: the first docked measurement, and Mesa's texture staging buffers kept
-# for the next upload (nx_texStage) against one new buffer a mip level. The
-# session starts docked: state K (1920x1080) loads both maps, stands still and
-# walks, then the script asks on screen for the console to come out of the dock
-# (@waitmode) and runs the handheld states, alternating nx_texStage 1 / 0 / 1 / 0
-# so a drift over the session falls on both. K is also the warm-up of the card.
+# kit15: the build with profile-guided optimisation (make -C nx PGO=use,
+# trained in the emulator), compared with kit14's handheld states (same maps,
+# same walk, same settings), and docked play: walking, forest and dam.
+# A warm-up load of escape1 first; in play, the script asks on screen for the
+# console to go into the dock (@waitmode: its line shows in play, not over the
+# menus), then state D (1920x1080) loads escape1, forest and dam, stands still
+# and walks in each; in dam's play it asks for the console to come out, and two
+# identical handheld states (A, B) follow, so the session's own noise shows.
 # If the console never docks or undocks, @waitmode gives up and the session
 # goes on; [RTC-APPLET] and the [RTC-CMD] @waitmode lines say which mode ran.
-MAPS = ["escape1", "forest"]
-ALL_ON = "0:set nx_pakPrefetch 0|0:set nx_loadDrawMs 100|0:set nx_pakSmallRead 1|0:set nx_logAsync 0"
+MAPS = ["escape1", "forest", "dam"]
+ALL_ON = ("0:set nx_pakPrefetch 0|0:set nx_loadDrawMs 100|0:set nx_pakSmallRead 1|0:set nx_logAsync 0"
+          "|0:set nx_texStage 1")
 STATES = [
-    ("K", "docked, 1920x1080 (also the warm-up: the first loads read a cold card)", ALL_ON + "|0:set nx_texStage 1"),
-    ("A", "handheld, staging buffers kept (nx_texStage 1)", ALL_ON + "|0:set nx_texStage 1"),
-    ("S", "handheld, a new staging buffer each level (nx_texStage 0)", ALL_ON + "|0:set nx_texStage 0"),
-    ("Z", "nx_texStage 1 again", ALL_ON + "|0:set nx_texStage 1"),
-    ("T", "nx_texStage 0 again", ALL_ON + "|0:set nx_texStage 0"),
+    ("D", "docked, 1920x1080", ALL_ON),
+    ("A", "handheld", ALL_ON),
+    ("B", "handheld again (the session's noise)", ALL_ON),
 ]
-# Before each state, the mode it needs: (mode, seconds to wait).
-MODES = {"K": ("docked", 90), "A": ("handheld", 120)}
+# Before each state, the mode it needs: (mode, seconds to wait). The wait runs
+# in play, at the end of the state before (the warm-up for D).
+MODES = {"D": ("docked", 120), "A": ("handheld", 120)}
 
 
 def enter_map(m, lab):
@@ -52,18 +54,20 @@ def still(label, secs=6):
                      "0:screenshotJPEG"])
 
 
-HEADER = """# Return to Castle NX -- console test session kit14 (docs/TESTING.md, LEIA-ME.txt).
-# Since kit13: nx_texStage (Mesa's texture staging buffers kept) and the first
-# docked state. Start the game with the console in the dock; when the screen
-# says so (about 1.5 minutes in), take it out of the dock. The rest is automatic:
-# four handheld states of two loads each (escape1, forest), each standing still
-# and then playing a scripted stretch: nx_texStage 1, 0, 1, 0. The game quits by
-# itself. Logs: sdmc:/return-to-castle/logs/
+HEADER = """# Return to Castle NX -- console test session kit15 (docs/TESTING.md, LEIA-ME.txt).
+# Since kit14: the build with profile-guided optimisation. Start the game out of
+# the dock. In play, when the screen says so, put the console in the dock; in
+# dam, when it says so again, take it out. The rest is automatic: escape1,
+# forest and dam docked, then twice in handheld, each standing still and then
+# playing a scripted stretch. The game quits by itself.
+# Logs: sdmc:/return-to-castle/logs/
 """
 
 
 def build(error_dialog):
     steps = ["15000:@mark main menu" if not QUICK else "8000:@mark main menu"]
+    # The warm-up: the first loads read a cold card; not compared.
+    steps += ["0:@mark state W: warm-up (not compared)", ALL_ON, enter_map("escape1", "W")]
     for lab, what, cvars in STATES:
         if lab in MODES:
             mode, secs = MODES[lab]
@@ -71,7 +75,7 @@ def build(error_dialog):
         steps += [f"0:@mark state {lab}: {what}", cvars]
         for m in MAPS:
             steps += [enter_map(m, lab), still(f"{m}-{lab}"), play(f"{m}-{lab}p")]
-    steps += ["0:set nx_abLabel -", "0:set nx_texStage 1", "0:@mark session done", "3000:quit"]
+    steps += ["0:set nx_abLabel -", "0:@mark session done", "3000:quit"]
     script = "|".join(steps)
     settings = [
         "RTC_ARGS=+set developer 0", "RTC_PERF_LOG=1", "RTC_PROFILE=2", "RTC_CORES_LOG=5", "RTC_SYS_LOG=10",

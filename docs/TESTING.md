@@ -181,7 +181,7 @@ never a copy). Exit code 0 means the run reached its exit with no `[RTC-CRASH]` 
 | `aspect` | Your game files | Screenshots for the 16:9 layout (main menu, pregame, HUD, pause menu), the quick save, the quick load question (cancelled with B, then loaded with A) and the Save page's automatic name. Compare `cg_fixedAspect` values with `-Env "RTC_ARGS=... +set cg_fixedAspect N"` |
 | `console-quick` | Your game files | The console session with each state held 2 s instead of 8 (generated with it by `nx/test/console/make_env.py`): checks the session goes through to its end before a tester runs it; `-Env "RTC_AUTO_EXIT_SECS=300"` |
 | `console` | Your game files | The console session (below); in the emulator with `-Env "RTC_AUTO_EXIT_SECS=900;RTC_ERROR_DIALOG=0"` |
-| `levels` | Your game files | Every campaign map in order, 40 s each, each one past its pregame screen and played a little, to catch state carried across map changes |
+| `levels` | Your game files | Every campaign map in order, 40 s each, each one past its pregame screen and played a little, to catch state carried across map changes. village1 counts twice in `levels reached`: the map reloads its game module once after its start |
 | `menupad` | Your game files | The menus with the controller, a screenshot per step: the d-pad moving the focus with the pointer hidden, A opening Options, the Controls page in Switch buttons, binding a button (A, then X; the script binds X back to kick at its end), B back, the Load list, the quit question on NO, the right stick bringing the pointer back |
 | `menuclean` | Your game files | The menus as cleaned for the Switch: the main menu without MULTIPLAYER, the Controls, System and Game Options pages without the mouse's and the PC's video options, the quit question opening on NO |
 | `menutabs` | Your game files | The d-pad by place on screen (`nx_uiPadSpatial`): the main menu walked with down, Options, the Controls tabs (down into the list and back up to the open tab, right from tab to tab, A opening Shoot, left on the list staying put). With `developer 1` every move logs `[RTC-UIPAD] focus <from> <dx> <dy> -> <to>` |
@@ -189,6 +189,7 @@ never a copy). Exit code 0 means the run reached its exit with no `[RTC-CRASH]` 
 | `controlopts` | Your game files | Controls > Misc's rows on both Controls pages (Aim Assist, Look Speed, Invert Look turned on with A, Gyro Aiming, Vibration); a right stick turn at `nx_lookSpeed` 1 and 2 (`viewpos`, about twice the angle); `[RTC-RUMBLE]` lines for luger and MP40 shots, a panzerfaust, a grenade's explosion and its damage (god off), none at `nx_rumble 0` |
 | `menuall` | Your game files | A screenshot of every tab of Options (Controls: Look, Move, Shoot, Misc; System: Graphics, Sound; Game Options: Performance, View) and of the pause menu in game, in the order its `env.txt` lists; run it after any menu change and look at every screenshot |
 | `blackcheck` | Your game files | forest, fresh: a screenshot every eighth of a turn standing, then after a few steps. Count the black pixels with `python nx/tools/black_report.py <screenshots folder> [<another run's>...]` |
+| `pgotrain` | Your game files | The PGO training route: escape1, village1, forest, dam, castle and factory, each loaded, walked and fought through with god on and the enemies fighting back (~45 s each). Run it with `-Nro release/return-to-castle-nx-pgogen.nro -Secs 1000` ([BUILDING.md](BUILDING.md#profile-guided-optimisation-pgo)) |
 | `blackseq` | Your game files | The first eight campaign maps loaded in a row, screenshots in crypt1 and crypt2, then `blackcheck`'s forest screenshots (`-Secs 540`). The emulator's black surfaces after several map loads ([known issues](known-issues.md#black-surfaces-in-the-emulator-after-several-map-loads)) |
 
 Options for a comparison: `-Nro <path>` runs another build (an older commit built in a `git worktree`),
@@ -213,15 +214,14 @@ builds the app with the label in its version and makes `release/console-kit1/`: 
 The session is generated: `python nx/test/console/make_env.py` writes `nx/test/console/env.txt` and, with the same
 steps and 2 s states, `nx/test/console-quick/env.txt`, which runs in the emulator first to check that the session
 goes through (`emu_run.ps1 -Test console-quick`). Each state is a label (`nx_abLabel`) standing still in the same
-scene; what changes between states happens under the label `-`. The current one (kit14), about 7 minutes:
-started in the dock, state `K` (1920x1080, also the warm-up of the card) loads escape1 and forest, stands still and
-walks; then `@waitmode handheld` asks on screen for the console to leave the dock (the one manual step), and four
-handheld states follow (`nx_texStage` 1, 0, 1, 0), each loading escape1 and forest under `L<state>`, standing still
-6 s under `<map>-<state>` (one screenshot) and playing a scripted stretch under `<map>-<state>p`; `RTC_FS_CENSUS=10`
-counts every card request. The game quits by itself at the end. The console has to be in the dock before the app
-starts: `@waitmode docked` waits in the main menu, where its `TEST:` line is not drawn.
+scene; what changes between states happens under the label `-`. The current one (kit15), about 9 minutes,
+built with PGO (`stage_console.ps1 -Pgo`): a warm-up load of escape1 (`W`); in play, `@waitmode docked` asks on
+screen for the console to go into the dock; state `D` (1920x1080) loads escape1, forest and dam, stands still and
+walks in each; in dam's play `@waitmode handheld` asks for it to come out; two identical handheld states (`A`, `B`)
+follow, the same loads, stills and walks as kit14's handheld states. `RTC_FS_CENSUS=10` counts every card request.
+The game quits by itself at the end. `@waitmode` runs in play, where its `TEST:` line is drawn (not over the menus).
 
-Earlier sessions (kit13: `nx_logAsync`; kit10-12: loads with and without each load change; kit9: the 26 campaign maps; kit8: the gyro's axes, the Save page's name, a start from the album)
+Earlier sessions (kit14: `nx_texStage` and the first docked state; kit13: `nx_logAsync`; kit10-12: loads with and without each load change; kit9: the 26 campaign maps; kit8: the gyro's axes, the Save page's name, a start from the album)
 are in the history of `make_env.py`.
 
 Every line of the log is on: `[perf]` and `[gpu]` every second, the profile, cores and threads every 5 s, battery,

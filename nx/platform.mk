@@ -41,6 +41,19 @@ BASE_CFLAGS := $(NX_ARCH_FLAGS) -D__SWITCH__ -DNX_STATIC_MODULES \
 OPTIMIZE    := -O2 -ffast-math
 OPTIMIZEVM  := -O2
 
+# Profile-guided optimisation (nx/Makefile PGO=gen / PGO=use, docs/BUILDING.md).
+# gen: every object counts its paths into the gcov_info section; nx_pgo.c
+# streams the counts to the card. use: each object reads the .gcda next to it,
+# copied there from the merged profile by nx/Makefile.
+ifeq ($(NX_PGO),gen)
+  BASE_CFLAGS += -DPGO_GENERATE -fprofile-generate -fprofile-update=single \
+    -fno-profile-values -fprofile-info-section=gcov_info
+  NX_PGO_LDFLAGS := -fprofile-generate
+endif
+ifeq ($(NX_PGO),use)
+  BASE_CFLAGS += -fprofile-use -fprofile-correction -fprofile-partial-training -fno-profile-values
+endif
+
 # Game modules are linked into the executable, not loaded with dlopen.
 SHLIBEXT     := nx
 SHLIBCFLAGS  := -fPIE
@@ -52,7 +65,7 @@ SDL_CFLAGS  := -I$(PORTLIBS)/include/SDL2 -D_REENTRANT
 SDL_LIBS    := -lSDL2 -lEGL -lglapi -ldrm_nouveau
 CLIENT_CFLAGS += $(SDL_CFLAGS)
 
-CLIENT_LDFLAGS := -specs=$(LIBNX)/switch.specs $(NX_ARCH_FLAGS) \
+CLIENT_LDFLAGS := -specs=$(LIBNX)/switch.specs $(NX_ARCH_FLAGS) $(NX_PGO_LDFLAGS) \
   -Wl,-Map,$(B)/$(CLIENTBIN).map -Wl,--gc-sections \
   -Wl,--wrap=Sys_ErrorDialog -Wl,--wrap=Com_QueueEvent \
   -Wl,--wrap=SV_Frame -Wl,--wrap=CL_Frame -Wl,--wrap=S_Update -Wl,--wrap=GLimp_EndFrame -Wl,--wrap=Cbuf_Execute \

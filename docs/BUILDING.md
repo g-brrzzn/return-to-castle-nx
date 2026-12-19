@@ -31,6 +31,7 @@ From the repository root:
 | `make -C nx modules` | Only the three game modules (`qagame`, `cgame`, `ui`). Needs no SDL. |
 | `make -C nx` | The whole app: `release/return-to-castle-nx.nro`. |
 | `make -C nx clean` | Removes `SP/build-nx/` and the build's own files in `release/` (versions and console kits there stay). |
+| `make -C nx PGO=gen` / `PGO=use` | The counting build and the build with the merged profile ([below](#profile-guided-optimisation-pgo)). |
 
 Add `-j8` (or your core count) to build in parallel.
 
@@ -54,6 +55,30 @@ powershell -File nx/test/stage_console.ps1 -Label kit8
 
 builds with the label in the version and makes `release/console-kit8/` (the card's files, the steps for the tester,
 the ELF kept for crash offsets, a manifest). [TESTING.md](TESTING.md#console-sessions).
+
+## Profile-guided optimisation (PGO)
+
+A build compiled with the counts of a played route: the compiler lays hot paths out together and inlines by what ran.
+Technique from [recomp-playbook](https://github.com/g-brrzzn/recomp-playbook) guide 04.
+
+1. `make -C nx -j8 PGO=gen`: the counting build, `release/return-to-castle-nx-pgogen.nro`, in
+   `SP/build-nx-pgogen/`. Every object counts its paths; `nx/code/nx_pgo.c` writes all the counts to
+   `sdmc:/return-to-castle/pgo/rtcw_<run>.stream` every 60 s and at exit. Much slower than the normal build: never
+   measure with it.
+2. Train: play it, or run the route in the emulator (empty `sdmc:/return-to-castle/pgo/` first):
+   `powershell -File nx/test/emu_run.ps1 -Test pgotrain -Nro release/return-to-castle-nx-pgogen.nro -Secs 1000 ...`.
+3. Merge the streams into `.gcda` files (an empty profile folder: merging twice adds the counts):
+   `python nx/tools/pgo_merge.py <folder with the .stream files> --profile-dir _work/pgo/profile
+   --gcov-tool <devkitA64>/bin/aarch64-none-elf-gcov-tool --rename '<repo>\SP\build-nx-pgogen/release-switch-aarch64/=<repo>/_work/pgo/profile/'`
+   (the names in a stream are the counting build's object paths as the compiler saw them, here with backslashes up
+   to `SP`). The script also sets each file's summary, which the stream path leaves at zero. A name the rename does
+   not match is merged into the counting build's own folder instead.
+4. `make -C nx -j8 PGO=use`: copies the profile next to the objects in `SP/build-nx-pgo/` and builds
+   `release/return-to-castle-nx.nro` with it. After a new profile, `make -C nx PGO=use clean` first. A function that
+   changed since the training loses its counts (`coverage mismatch` warnings): train again after large changes.
+
+The counts stay out of the repository (`_work/` is ignored). A console kit with the PGO build:
+`stage_console.ps1 -Label kitN -Pgo`.
 
 ## Keeping up with iortcw
 
