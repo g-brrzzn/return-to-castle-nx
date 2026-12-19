@@ -62,6 +62,8 @@ Each is marked with a "Return to Castle NX" comment:
 | `nx_cores.c` | Core and thread use (`RTC_CORES_LOG`): a thread on each application core reads its idle time; `--wrap=threadCreate` catches every thread created and who created it |
 | `nx_fscensus.c` | SD card requests (`RTC_FS_CENSUS`): `--wrap` on libnx's file calls counts every card access from any library, with bytes and time, main thread apart |
 | `nx_draw.c` | `glDrawRangeElements` for the renderer's draws (`nx_drawRange`) |
+| `nx_texstage.c` | `--wrap` of Mesa's `nvc0_miptree_transfer_map`/`_unmap`, `nouveau_bo_new`, `nouveau_bo_ref`, `nouveau_fence_unref_bo` and `GLimp_Shutdown`: a texture upload's staging buffer object, once its copy's fence has passed, goes to a cache for the next upload of the same size (`nx_texStage`); Mesa and libdrm_nouveau are not rebuilt |
+| `nx_crc.c` | `--wrap=crc32`: zlib's CRC of every file read from a pk3 on the CPU's CRC32 instructions (same polynomial, self-checked against zlib's at the first call) |
 | `nx_gputime.c` | The GPU timeline (`nx_gpuTimeline`): timestamps the GPU writes into a buffer per frame, at the frame's start and end and at each change of the kind of surface; the `[gpu]` line; the GPU clock's rate against real time, from the frame periods (`NX_GpuClockScale`) |
 | `nx_flares.c` | Flares without waiting for the GPU: occlusion queries whose results the GPU writes into a buffer per frame (`nx_flareAsync`) |
 | `nx_textinput.c` | The Switch's software keyboard for the menus' text fields (hooked in `ui_shared.c`) |

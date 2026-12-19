@@ -138,6 +138,7 @@ a script follows the real loading times instead of guessing them:
 | `@cursor dx dy` | Moves the menu cursor (640x480 units; `-2000 -2000` reaches the corner) |
 | `@key k`, `@hold k ms` | Presses, or holds, a key (pad names as in pad scripts) |
 | `@mark text`, `@mem` | A `[RTC-MARK]` or `[RTC-MEM]` line |
+| `@waitmode docked\|handheld [s]` | Waits until the console is in that mode (60 s at most); meanwhile a yellow `TEST:` line every 5 s says what to do (shown in play, not in menus); logs `[RTC-CMD] @waitmode: ...` or that it gave up |
 
 The pregame screen in three steps: `@cursor -2000 -2000`, `@cursor 600 450`, `@key mouse1`.
 
@@ -212,12 +213,14 @@ builds the app with the label in its version and makes `release/console-kit1/`: 
 The session is generated: `python nx/test/console/make_env.py` writes `nx/test/console/env.txt` and, with the same
 steps and 2 s states, `nx/test/console-quick/env.txt`, which runs in the emulator first to check that the session
 goes through (`emu_run.ps1 -Test console-quick`). Each state is a label (`nx_abLabel`) standing still in the same
-scene; what changes between states happens under the label `-`. The current one (kit13), about 6 minutes, all
-automatic, handheld: a warm-up pair of loads, then four states (`nx_logAsync` 0, 1, 0, 1), each loading escape1 and
-forest under `L<state>`, standing still 6 s under `<map>-<state>` (one screenshot) and playing a scripted stretch
-under `<map>-<state>p`; `RTC_FS_CENSUS=10` counts every card request. The game quits by itself at the end.
+scene; what changes between states happens under the label `-`. The current one (kit14), about 7 minutes:
+started in the dock, state `K` (1920x1080, also the warm-up of the card) loads escape1 and forest, stands still and
+walks; then `@waitmode handheld` asks on screen for the console to leave the dock (the one manual step), and four
+handheld states follow (`nx_texStage` 1, 0, 1, 0), each loading escape1 and forest under `L<state>`, standing still
+6 s under `<map>-<state>` (one screenshot) and playing a scripted stretch under `<map>-<state>p`; `RTC_FS_CENSUS=10`
+counts every card request. The game quits by itself at the end.
 
-Earlier sessions (kit10-12: loads with and without each load change; kit9: the 26 campaign maps; kit8: the gyro's axes, the Save page's name, a start from the album)
+Earlier sessions (kit13: `nx_logAsync`; kit10-12: loads with and without each load change; kit9: the 26 campaign maps; kit8: the gyro's axes, the Save page's name, a start from the album)
 are in the history of `make_env.py`.
 
 Every line of the log is on: `[perf]` and `[gpu]` every second, the profile, cores and threads every 5 s, battery,

@@ -54,7 +54,7 @@ NX_ENGINE_OBJS = $(B)/client/nx_main.o $(B)/client/nx_modules.o \
 	$(B)/client/nx_sys.o $(B)/client/nx_watchdog.o \
 	$(B)/client/nx_profiler.o $(B)/client/nx_flares.o \
 	$(B)/client/nx_cores.o $(B)/client/nx_draw.o $(B)/client/nx_gputime.o \
-	$(B)/client/nx_fscensus.o
+	$(B)/client/nx_fscensus.o $(B)/client/nx_texstage.o $(B)/client/nx_crc.o
 Q3OBJ += $(NX_ENGINE_OBJS)
 
 $(B)/$(CLIENTBIN)$(FULLBINEXT): $(NX_MODULE_OBJS) $(NX_ENGINE_OBJS)

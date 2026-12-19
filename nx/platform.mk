@@ -63,6 +63,9 @@ CLIENT_LDFLAGS := -specs=$(LIBNX)/switch.specs $(NX_ARCH_FLAGS) \
   -Wl,--wrap=fsFileRead -Wl,--wrap=fsFileWrite -Wl,--wrap=fsFileFlush -Wl,--wrap=fsFsOpenFile \
   -Wl,--wrap=fsFsCreateFile -Wl,--wrap=fsFsDeleteFile -Wl,--wrap=fsFsRenameFile \
   -Wl,--wrap=fsFsGetEntryType -Wl,--wrap=fsFsOpenDirectory \
+  -Wl,--wrap=nouveau_bo_new -Wl,--wrap=nouveau_bo_ref -Wl,--wrap=nouveau_fence_unref_bo \
+  -Wl,--wrap=nvc0_miptree_transfer_map -Wl,--wrap=nvc0_miptree_transfer_unmap -Wl,--wrap=GLimp_Shutdown \
+  -Wl,--wrap=crc32 \
   -L$(PORTLIBS)/lib -L$(LIBNX)/lib
 
 # NX_MODULE_OBJS is defined in nx/rules.mk; lazy expansion lets the client

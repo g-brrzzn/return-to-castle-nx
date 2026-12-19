@@ -56,6 +56,9 @@ int NX_LogIsAsync( void );
 // nx_fscensus.c: SD card requests (RTC_FS_CENSUS)
 void NX_FsCensusStart( void );
 void NX_FsCensusReport( const char *why );
+// nx_texstage.c: Mesa's texture staging buffers kept for the next upload (nx_texStage).
+extern int nx_texStage;
+void NX_TexStageTrim( const char *why );
 void NX_FsCensusFrame( void );
 
 // nx_applet.c

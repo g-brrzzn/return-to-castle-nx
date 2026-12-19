@@ -35,6 +35,8 @@ Clocks in play: CPU 1020 MHz, GPU 307.2 MHz, memory 1331.2 MHz, the system's usu
 | **The boost until the first frames settle** (`nx_sys.c`): 15 frames in a row under 40 ms, at most 4 s after the first frame in game. kit8 had 0.3-0.8 s frames after the boost went off, before the pregame screen | **UNVERIFIED** (kit9) | `nx_cpuBoost 0` |
 | **The loading screen redrawn at most every 100 ms** (`nx_sys.c`, wrap of `SCR_UpdateScreen`): cgame redrew it after each thing it loaded, each redraw a swap waiting for the screen. Emulator: 14 of 46 redraws in an escape1 load; `[RTC-LOAD] loading screen` line | **UNVERIFIED** (up to ~0.5 s a load if each skipped redraw waited a refresh) | `nx_loadDrawMs 0` |
 | **pk3 read ahead on core 2** (`ioapi.c`): once a file streams, the next 256 KB block is read by a thread on core 2 while the main thread inflates. Emulator, escape1: 85 blocks asked, 66 used (~16 of 106 MB); `[RTC-LOAD] pk3 read ahead` line | **UNVERIFIED** (at most ~0.9 s a load at the card's ~19 MB/s) | `nx_pakPrefetch 0` |
+| **Texture staging buffers kept** (`nx_texstage.c`): Mesa's nvc0 makes a new buffer object for each texture level it uploads and frees it after the copy; on the Switch each is several requests to the GPU's services plus a large malloc and free (kit13 profile of two loads: `nvIoctl` 18.4 % of the samples, 850 of 932 `_free_r` samples under those buffers). A finished buffer now waits in a cache for the next upload of its size. Emulator, escape1: 3,802 of 4,727 uploads reused a buffer; `[RTC-LOAD] texture staging` line | **UNVERIFIED** (up to ~1.1 s a load) | `nx_texStage 0` |
+| **pk3 CRCs on the CPU's CRC32 instructions** (`nx_crc.c`): zlib's byte-table CRC was 161 samples of the same profile (~0.16 s a load) | **UNVERIFIED** (~0.15 s a load) | none (same result; falls back to zlib's if the self-check differs) |
 | **No "safe" video mode after a close from HOME** (`sys_main.c`). Every start did a second video restart from 640x480 | the start's longest frame | none |
 | **Flares without waiting for the GPU** (`nx_flares.c`): an occlusion query read two frames later instead of a depth read per flare | the back end's waits 22-30 % → 7.5 % (emulator) | `nx_flareAsync 0` |
 | **No `glFinish` in frames without a 3D view** (menus, loading screens) | the CPU stops spinning there | `r_finish 1` |
@@ -76,7 +78,23 @@ Lower resolutions cut the GPU time less than the pixels (90 %, 80 %, 75 %: −15
 
 ## Next
 
-- The first frames after a load (1.2-1.5 s) and the 6-7 s each load spends reading the card.
-- Docked: unmeasured.
+Where a load's time goes now (kit13 profile of escape1 and forest, label `LA`, 2 ms samples, about 10 s a load):
+
+| Part | A load | Next step |
+|---|---|---|
+| Reading the pk3s from the card (`fsFileRead`, one request per file) | ~3 s | the largest wait left; fewer, larger requests would need the files repacked |
+| Mesa's buffer objects for texture uploads (`nvIoctl`) and their heap frees (`_free_r`) | ~1.1 s + ~0.4 s | `nx_texStage` (UNVERIFIED); the textures' own buffers stay |
+| JPEG decoding (libjpeg 9, scaled IDCT for chroma) | ~0.56 s | libjpeg-turbo's NEON decoder (a devkitPro package) |
+| Inflate | ~0.5 s | a faster codec only with repacked files |
+| CRC of each file | ~0.16 s | `nx_crc.c` (UNVERIFIED) |
+| Lighting and mipmaps of textures on the CPU | ~0.15 s | |
+
+In play the main thread's CPU work is about 65 % game code, 25 % Mesa and libdrm, 7 % the C library (kit13, both
+maps, still and walking); half of each frame waits for vsync. The build is `-O2` without profile-guided
+optimisation: PGO (recomp-playbook guide 04) is the step for CPU headroom, for dam (57.6 fps on average, kit9) and
+docked play. Docked is still unmeasured (kit14 has the first docked state).
+
+- The first frames in play after the pregame screen: a 300-350 ms frame in the server (the save at the map's start)
+  and a 350-380 ms frame in the client (kit13).
 - CPU headroom for heavier fights: the main thread does everything on one core while two sit idle; Quake III's
   old SMP split (the renderer's back end on a thread of its own) is the obvious next step if a scene needs it.

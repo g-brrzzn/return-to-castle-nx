@@ -1,27 +1,31 @@
-RETURN TO CASTLE NX - SESSAO DE TESTE NO CONSOLE (kit13)
+RETURN TO CASTLE NX - SESSAO DE TESTE NO CONSOLE (kit14)
 ========================================================
 
 O que este kit mede:
-- O LOG DO JOGO gravado por uma thread propria em vez do jogo parar a cada
-  segundo para grava-lo no cartao. O jogo alterna os dois jeitos sozinho
-  (0, 1, 0, 1) para comparar carregamentos e quadros.
-- TODO ACESSO AO CARTAO SD contado, com o tempo real de cada um (leituras,
-  aberturas de arquivo, consultas), em cada carregamento e no jogo.
-Tudo automatico, ~6 min. O jogo fecha sozinho no fim.
+- O JOGO NO DOCK (TV, 1920x1080): primeira medicao de quadros no modo dock.
+- CARREGAMENTOS com os buffers de textura reaproveitados (nx_texStage) contra
+  o jeito antigo. O jogo alterna os dois sozinho (1, 0, 1, 0).
+Quase tudo automatico, ~7 min. O jogo fecha sozinho no fim.
 Basta trocar o .nro e o env.txt pelos deste kit (os paks continuam).
 
 ANTES DE COMECAR
 ----------------
 1. Copie o conteudo da pasta "sd" deste kit para a RAIZ do cartao SD.
-2. Console no modo PORTATIL, fora do dock, bateria acima de 30%.
+2. Bateria acima de 30%. Console NO DOCK, ligado na TV.
 
-A SESSAO (~6 min, nao toque em nada)
-------------------------------------
-3. Abra o jogo PELO TITLE OVERRIDE (segure R ao abrir um jogo instalado).
-4. Ele carrega escape1 e forest 10 vezes ao todo; em cada mapa fica parado
-   uns segundos e depois anda e vira sozinho.
-5. No fim ele fecha sozinho e volta ao menu. Se ficar parado mais de 2 min
+A SESSAO (~7 min)
+-----------------
+3. Com o console NO DOCK, abra o jogo PELO TITLE OVERRIDE (segure R ao abrir
+   um jogo instalado).
+4. Ele carrega escape1 e forest na TV, fica parado e anda sozinho (~1,5 min).
+5. Quando aparecer no canto da tela, em amarelo,
+   "TEST: take the console out of the dock now (handheld)",
+   TIRE O CONSOLE DO DOCK e segure-o normalmente. So isso.
+6. Dai em diante e automatico: ele carrega escape1 e forest mais 8 vezes.
+7. No fim ele fecha sozinho e volta ao menu. Se ficar parado mais de 2 min
    numa tela, feche (HOME, depois X no jogo) e mande os logs assim mesmo.
+
+Se esquecer o dock no comeco, tudo bem: o jogo espera 1,5 min e segue.
 
 O QUE ME MANDAR
 ---------------
