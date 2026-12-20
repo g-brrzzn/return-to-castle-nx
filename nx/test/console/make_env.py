@@ -14,26 +14,24 @@ QUICK = False
 # stood still in, the cuts on (1) and off (0) in the order 1, 0, 0, 1 so a
 # drift over the minutes falls on both alike. No walking: dam reloads itself
 # 10-15 s after kit15's walk, and a map command in that window is lost.
-# A warm-up load of escape1 first; in play, the script asks on screen for the
-# console to go into the dock (@waitmode: its line shows in play, not over the
-# menus), then state D (1920x1080): dam, then escape1 (dynamic lights at its
-# start too); in escape1's play it asks for the console to come out, and state
-# A (handheld) does the same. The normal build (no PGO: its profile is for
-# the code before the cuts).
-# If the console never docks or undocks, @waitmode gives up and the session
-# goes on; [RTC-APPLET] and the [RTC-CMD] @waitmode lines say which mode ran.
+# Handheld only: the main thread's CPU a frame is measured whatever the
+# refresh waits, at the same CPU clock as docked (1020 MHz), so the milliseconds
+# a cut saves handheld are the ones it saves docked (kit15: docked costs
+# 0.2-0.3 ms more a frame in cgame and the front end, the same in both arms).
+# A warm-up load of escape1 first; then state A: dam, then escape1 (dynamic
+# lights at its start too). The normal build (no PGO: its profile is for the
+# code before the cuts).
 MAPS = ["dam", "escape1"]
 CUTS = {1: "0:set nx_dlightNeon 1|0:set nx_splineCache 1", 0: "0:set nx_dlightNeon 0|0:set nx_splineCache 0"}
 ORDER = [(1, "a"), (0, "a"), (0, "b"), (1, "b")]
 ALL_ON = ("0:set nx_pakPrefetch 0|0:set nx_loadDrawMs 100|0:set nx_pakSmallRead 1|0:set nx_logAsync 0"
           "|0:set nx_texStage 1")
 STATES = [
-    ("D", "docked, 1920x1080", ALL_ON),
     ("A", "handheld", ALL_ON),
 ]
 # Before each state, the mode it needs: (mode, seconds to wait). The wait runs
 # in play, at the end of the state before (the warm-up for D).
-MODES = {"D": ("docked", 120), "A": ("handheld", 120)}
+MODES = {}
 
 
 def enter_map(m, lab):
@@ -62,10 +60,9 @@ def still(label, secs=6):
 
 HEADER = """# Return to Castle NX -- console test session kit16 (docs/TESTING.md, LEIA-ME.txt).
 # Since kit15: two CPU cuts for dam (dynamic lights in NEON, splines' distances
-# summed once), each switched on and off while standing still. Start the game
-# out of the dock. In play, when the screen says so, put the console in the
-# dock; in escape1, when it says so again, take it out. The rest is automatic:
-# dam and escape1 docked, then in handheld. The game quits by itself.
+# summed once), each switched on and off while standing still, handheld. Start
+# the game out of the dock and leave it there; nothing to press. dam, then
+# escape1. The game quits by itself.
 # Logs: sdmc:/return-to-castle/logs/
 """
 
