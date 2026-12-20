@@ -39,8 +39,9 @@ stops the game from being played.
   walking 60 fps.
 - **Still open:** dam at its start, still: 34 fps docked, frames of 33 ms. The main thread's CPU is 16.1 ms there
   (handheld 14.9 ms, 58.5 fps), so docked it misses the 16.7 ms frame and waits for the next refresh. About 1.5 ms
-  less CPU there would hold 60 fps ([performance.md](performance.md)).
-- **Evidence:** kit15, states `dam-D` and `dam-A` (`profile_report.py --label dam-D`).
+  less CPU there would hold 60 fps ([performance.md](performance.md)). kit17: the dynamic-light and spline cuts
+  take 1.0 ms off there handheld (about 15.1 ms docked, if docked adds the same 0.2-0.3 ms), not yet measured docked.
+- **Evidence:** kit15, states `dam-D` and `dam-A` (`profile_report.py --label dam-D`); kit17, `dam-A1a` to `dam-A1b`.
 
 ## Loads and the first frames after one
 
@@ -74,7 +75,9 @@ stops the game from being played.
   rate (`nx_gyroDeadzone`, `nx_gyroTighten`), so the view stays still with the controller at rest or held still
   (the loose mode of the first version let the view creep). A controller connected while playing takes over at
   once. Sensitivity is on the Misc page.
-- **Still open:** the axes, the dead zone and the ramp are **UNVERIFIED** (chosen by feel, not measured: kit17);
+- **Still open:** kit17: with the console on a table and held still the view did not move, but a "turn slowly"
+  step read exactly zero too, so whether slow turns get through the standard zero-drift mode is open (or there was no
+  turn: the log cannot tell). The axes, the dead zone and the ramp are **UNVERIFIED** (chosen by feel, not measured);
   the default sensitivity (`nx_gyroSensitivity` 1) is a starting point, not measured here; it was
   carried over from the same motion on another Switch port. Reversed directions are fixed with `nx_gyroSign` and
   `nx_gyroPitchSign` set to `-1`.

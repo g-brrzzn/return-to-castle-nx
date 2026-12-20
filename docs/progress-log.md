@@ -18,6 +18,7 @@ All sessions: handheld, firmware 23.0.1, started by title override (an applicati
 
 | Session | Build | Forest 720p | Escape1 720p | Forest load | Save | What it settled |
 |---|---|---|---|---|---|---|
+| [kit17](#kit17) | 3253d4f5 | — | 60 fps | — | — | dam's CPU cuts: 1 ms less a frame; gyro still at rest; slow turns read as zero |
 | [kit15](#kit15) | da86075b | 60 fps | 60 fps | 6.6 s | — | PGO build: 2-5 % less CPU a frame, loads 0.2-0.5 s shorter; dam docked 30-35 fps standing |
 | [kit14](#kit14) | 7a5c8b16 | 60 fps | 60 fps | 6.8-7.0 s | — | Texture staging buffers kept: loads 2.0-2.7 s shorter; escape1 docked 60 fps at 1080p |
 | [kit13](#kit13) | 8dc935c2 | 60 fps | 60 fps | 9.1-9.2 s | — | The log's flush off the main thread changes nothing; card requests counted |
@@ -35,6 +36,39 @@ All sessions: handheld, firmware 23.0.1, started by title override (an applicati
 | [kit1](#kit1) | deaf1e91 | 30 fps | 30 fps | 26-33 s | — | First run on a console |
 
 ---
+
+## kit17
+
+**2026-12-20 · build 3253d4f5 · ~5 min, the gyro steps by hand, ~90 s of free play**
+
+- **Changed:** dam's two CPU cuts (`nx_dlightNeon`, `nx_splineCache`, both on by default); the gyro rework with
+  the console's zero-drift correction in its standard mode, a dead zone and a ramp (`nx_gyroDeadzone` 0.75,
+  `nx_gyroTighten` 3 degrees per second), the controller-change fix; the aim assist stronger above 0.5. kit16 (the
+  cuts only) did not run on a console; its session is the first part of this one.
+- **Expected:** the emulator's 0.4-2.6 ms less a frame in dam with the cuts on; a still view with the console at
+  rest and held still, and a slow turn still turning.
+- **Measured:**
+  - dam at its start, handheld, still, 8 s each in the order on, off, off, on: the main thread's CPU 14.64,
+    14.71, 15.57, 13.63 ms (on 14.14, off 15.14 on average); the client's part 13.02, 13.21, 13.86, 12.12 ms. All
+    60 fps.
+  - dam's profile (2 ms samples): with the cuts off, `ProjectDlightTexture_scalar` 4.5-5.5 % and the splines
+    (`totalDistance`, `getPosition`) 2.8-3.0 %; on, `NX_DlightNeon` 1.7-2.0 %, the engine's loop 0-0.5 % (the
+    calls it declines) and the splines out of the list.
+  - escape1, the same order: 7.98, 7.19, 8.02, 7.79 ms: no difference beyond the noise (few dynamic lights).
+  - Loads, handheld: escape1 8.53, 8.18, 7.66 s, dam 8.11 s (kit15 7.62 and 7.85 s; this build is not PGO).
+  - The gyro (`nx_gyroLog 1`, handheld, the saved config's loose mode replaced by standard when the gyro part
+    began): on the table 15 s, held still 15 s and "turn slowly" 15 s, every 0.5 s line read exactly 0 on all three
+    axes, and the view did not move. In free play, 130 of 173 lines had every axis under 0.003 turns a second (about
+    1 degree a second): 115 of them moved the view not at all, 12.5 degrees in all over those 65 s, nearly all next
+    to a real motion; the 43 lines of motion moved it 349 degrees.
+  - Aim assist: free play stayed in escape1's cell, with no enemy in sight (`[RTC-AIM] scan`: 2 characters, 0
+    enemies, 294 times); friction and pull never ran. No controller changed (no Pro Controller connected).
+- **Found:** the cuts work on a console: 1.0 ms of dam's 15 ms frame, the profile's 7-8 % down to 2 %. Docked, dam
+  measured 16.1 ms in kit15: about 15.1 ms with the cuts, under the 16.7 ms frame by less than 2 ms, not measured
+  docked. The standard zero-drift mode holds the view still, but the console also reports a slow turn as zero:
+  either the turn was below what it lets through, or there was none (the log cannot tell).
+- **Open:** whether slow turns reach the game in standard mode (a session comparing loose and standard with the
+  same three steps); the aim assist with enemies in sight; the controller change; dam docked with the cuts.
 
 ## kit15
 
