@@ -70,8 +70,12 @@ stops the game from being played.
 
 - **Fixed:** written (`nx_gyro`), off by default. The turn comes from the wrist motion (sensor Y) and the
   steering-wheel motion (Z) together, the pitch from the tilt (X); every sample since the last frame is averaged, not
-  one per frame; the zero-drift mode is loose, so slow turns are not cancelled. Sensitivity is on the Misc page.
-- **Still open:** the default sensitivity (`nx_gyroSensitivity` 1) is a starting point, not measured here; it was
+  one per frame; the console's zero-drift correction in its standard mode, and a dead zone and ramp on the turn
+  rate (`nx_gyroDeadzone`, `nx_gyroTighten`), so the view stays still with the controller at rest or held still
+  (the loose mode of the first version let the view creep). A controller connected while playing takes over at
+  once. Sensitivity is on the Misc page.
+- **Still open:** the axes, the dead zone and the ramp are **UNVERIFIED** (chosen by feel, not measured: kit17);
+  the default sensitivity (`nx_gyroSensitivity` 1) is a starting point, not measured here; it was
   carried over from the same motion on another Switch port. Reversed directions are fixed with `nx_gyroSign` and
   `nx_gyroPitchSign` set to `-1`.
 

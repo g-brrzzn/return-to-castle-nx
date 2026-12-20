@@ -1211,8 +1211,8 @@ static void NX_UiReuseItems( menuDef_t *menu ) {
 	if ( yesno ) {
 		row = NX_UiAddRow( menu, yesno, row, pitch, "Invert Look:", "nx_lookInvert", 0, 0, 0 );
 		row = NX_UiAddRow( menu, yesno, row, pitch, "Gyro Aiming:", "nx_gyro", 0, 0, 0 );
+		row = NX_UiAddRow( menu, slider, row, pitch, "Gyro Sensitivity:", "nx_gyroSensitivity", 0.25f, 3.0f, 1.0f );
 	}
-	row = NX_UiAddRow( menu, slider, row, pitch, "Gyro Sensitivity:", "nx_gyroSensitivity", 0.25f, 3.0f, 1.0f );
 	NX_UiAddRow( menu, slider, row, pitch, "Vibration:", "nx_rumble", 0.0f, 1.0f, 0.5f );
 }
 

@@ -13,7 +13,8 @@ GPLv3 with the additional terms in SP/COPYING.txt.
 // right Joy-Con of a pair, as player 1. The turn is added to the view angles
 // while playing (not in menus or camera cutscenes).
 //
-// Axes (sensor angular velocity, in turns per second), settled by measurement:
+// Axes (sensor angular velocity, in turns per second). UNVERIFIED: chosen by
+// feel on a console, not measured:
 //   X  tilt the screen forward or back (nodding)            -> look up/down
 //   Y  bring one wrist in while the other goes out          -> turn left/right
 //   Z  rotate the screen in its own plane (steering wheel)  -> added to the turn
@@ -22,6 +23,19 @@ GPLv3 with the additional terms in SP/COPYING.txt.
 // All the samples the sensor produced since the last frame are averaged,
 // instead of reading one per frame; one sample per frame smears the motion.
 //
+// Still hands, still view. The console's zero-drift correction runs in its
+// standard mode (the loose mode let slow turns through, but also the sensor's
+// own drift: the view crept with the controller at rest). Then the turn rate
+// goes through a dead zone and a ramp ("tightening"): below nx_gyroDeadzone
+// degrees per second nothing moves (drift and the hand's tremor), between it
+// and nx_gyroTighten the motion is scaled down in proportion, above it the
+// motion is whole. A slow deliberate turn is still felt; a shaking hand is not.
+//
+// Each controller counts its samples from its own start: on a change of
+// controller (or a count that went back) its sensor is started again (it may
+// have connected while playing) and the count is taken from it, before any of
+// its samples is used.
+//
 // Cvars (all archived):
 //   nx_gyro             0 off (default), 1 on
 //   nx_gyroSensitivity  overall sensitivity, on the Misc page (1)
@@ -29,9 +43,15 @@ GPLv3 with the additional terms in SP/COPYING.txt.
 //                       axis; 0 uses the wrist gesture only (1.25)
 //   nx_gyroPitch        weight of up/down against turning (1)
 //   nx_gyroSign         -1 reverses the turn, nx_gyroPitchSign the pitch (1)
-//   nx_gyroDrift        zero-drift mode: 0 loose (default), 1 standard, 2 tight
-//   nx_gyroLog          1: a [RTC-GYRO] line with the averaged axes every 0.5 s
+//   nx_gyroDrift        the console's zero-drift mode: 0 loose, 1 standard
+//                       (default), 2 tight; applied as soon as it changes
+//   nx_gyroDeadzone     turn rate ignored, degrees per second (0.75)
+//   nx_gyroTighten      turn rate from which motion is whole (3); 0 no ramp
+//   nx_gyroLog          1: a [RTC-GYRO] line every 0.5 s: the last frame's
+//                       averaged axes, and how far the gyro turned the view
+//                       (yaw, pitch, degrees) since the line before
 
+#include <math.h>
 #include <switch.h>
 
 #include "../../SP/code/client/client.h"
@@ -41,9 +61,21 @@ GPLv3 with the additional terms in SP/COPYING.txt.
 static HidSixAxisSensorHandle nxFullKey, nxHandheld, nxJoyDual[2];
 static qboolean nxGyroStarted;
 static u64 nxGyroSeen;
+static HidSixAxisSensorHandle *nxGyroLast;   // the sensor read last frame
+static float movedYaw, movedPitch;            // the view's turn since the last log line
 
 static cvar_t *nx_gyro, *nx_gyroSensitivity, *nx_gyroRoll, *nx_gyroPitch;
 static cvar_t *nx_gyroSign, *nx_gyroPitchSign, *nx_gyroDrift, *nx_gyroLog;
+static cvar_t *nx_gyroDeadzone, *nx_gyroTighten;
+
+static int NX_GyroDriftMode( void )
+{
+	int want = nx_gyroDrift->integer;
+
+	if ( want < 0 ) want = 0;
+	if ( want > 2 ) want = 2;
+	return want;
+}
 
 static void NX_GyroStart( void )
 {
@@ -57,11 +89,9 @@ static void NX_GyroStart( void )
 	hidGetSixAxisSensorHandles( nxJoyDual, 2, HidNpadIdType_No1, HidNpadStyleTag_NpadJoyDual );
 
 	// The console subtracts its own estimate of the gyro's zero point and
-	// refreshes it whenever it thinks the controller is at rest. In the default
-	// mode a slow, deliberate turn is absorbed into that estimate and cancelled.
-	want = nx_gyroDrift->integer;
-	if ( want < 0 ) want = 0;
-	if ( want > 2 ) want = 2;
+	// refreshes it whenever it thinks the controller is at rest.
+	want = NX_GyroDriftMode();
+	nx_gyroDrift->modified = qfalse;
 
 	for ( i = 0; i < 4; i++ ) {
 		hidStartSixAxisSensor( *all[i] );
@@ -99,7 +129,7 @@ void NX_GyroFrame( int msec )
 	HidSixAxisSensorState st[17];
 	HidSixAxisSensorHandle *h;
 	const char *source = "";
-	float ax = 0, ay = 0, az = 0, turn, pitch, scale;
+	float ax = 0, ay = 0, az = 0, turn, pitch, scale, rate, keep, dead, full;
 	u64 newest;
 	size_t n, i;
 	int fresh = 0;
@@ -111,7 +141,9 @@ void NX_GyroFrame( int msec )
 		nx_gyroPitch = Cvar_Get( "nx_gyroPitch", "1", CVAR_ARCHIVE );
 		nx_gyroSign = Cvar_Get( "nx_gyroSign", "1", CVAR_ARCHIVE );
 		nx_gyroPitchSign = Cvar_Get( "nx_gyroPitchSign", "1", CVAR_ARCHIVE );
-		nx_gyroDrift = Cvar_Get( "nx_gyroDrift", "0", CVAR_ARCHIVE );
+		nx_gyroDrift = Cvar_Get( "nx_gyroDrift", "1", CVAR_ARCHIVE );
+		nx_gyroDeadzone = Cvar_Get( "nx_gyroDeadzone", "0.75", CVAR_ARCHIVE );
+		nx_gyroTighten = Cvar_Get( "nx_gyroTighten", "3", CVAR_ARCHIVE );
 		nx_gyroLog = Cvar_Get( "nx_gyroLog", "0", 0 );
 	}
 
@@ -126,8 +158,31 @@ void NX_GyroFrame( int msec )
 	if ( !h ) {
 		return;
 	}
+	if ( nx_gyroDrift->modified && nxGyroLast ) {
+		nx_gyroDrift->modified = qfalse;
+		hidSetGyroscopeZeroDriftMode( *nxGyroLast, (HidGyroscopeZeroDriftMode)NX_GyroDriftMode() );
+		NX_LogPrintf( "[RTC-GYRO] zero-drift mode %d\n", NX_GyroDriftMode() );
+	}
 	n = hidGetSixAxisSensorStates( *h, st, 17 );
 	if ( !n ) {
+		return;
+	}
+
+	// A new controller, or one whose count went back: start its sensor again
+	// and take its count, using none of its samples yet.
+	if ( h != nxGyroLast || st[0].sampling_number < nxGyroSeen ) {
+		if ( h != nxGyroLast ) {
+			hidStartSixAxisSensor( *h );
+			hidSetGyroscopeZeroDriftMode( *h, (HidGyroscopeZeroDriftMode)NX_GyroDriftMode() );
+		}
+		nxGyroLast = h;
+		nxGyroSeen = 0;
+		for ( i = 0; i < n; i++ ) {
+			if ( st[i].sampling_number > nxGyroSeen ) {
+				nxGyroSeen = st[i].sampling_number;
+			}
+		}
+		NX_LogPrintf( "[RTC-GYRO] reading %s, sample %llu\n", source, (unsigned long long)nxGyroSeen );
 		return;
 	}
 
@@ -155,7 +210,9 @@ void NX_GyroFrame( int msec )
 
 	if ( nx_gyroLog->integer && Sys_Milliseconds() - logTime >= 500 ) {
 		logTime = Sys_Milliseconds();
-		NX_LogPrintf( "[RTC-GYRO] %s fresh %d av %.3f %.3f %.3f\n", source, fresh, ax, ay, az );
+		NX_LogPrintf( "[RTC-GYRO] %s fresh %d av %.3f %.3f %.3f moved %.2f %.2f\n", source, fresh, ax, ay, az,
+			movedYaw, movedPitch );
+		movedYaw = movedPitch = 0;
 	}
 
 	if ( !nx_gyro->integer || clc.state != CA_ACTIVE || cl.cameraMode || Key_GetCatcher() ) {
@@ -165,11 +222,25 @@ void NX_GyroFrame( int msec )
 		msec = 100;   // a hitch (loading, saving) must not become a spin
 	}
 
-	// Mean rate times the frame time is the rotation, in turns; 360 makes degrees.
-	scale = 360.0f * nx_gyroSensitivity->value * msec / 1000.0f;
-	turn = ( ay + az * nx_gyroRoll->value ) * nx_gyroSign->value * scale;
-	pitch = ax * nx_gyroPitch->value * nx_gyroPitchSign->value * scale;
+	// The turn and pitch rates in degrees per second, then the dead zone and
+	// the ramp on their combined size, so a diagonal is treated as one motion.
+	turn = ( ay + az * nx_gyroRoll->value ) * nx_gyroSign->value * 360.0f;
+	pitch = ax * nx_gyroPitch->value * nx_gyroPitchSign->value * 360.0f;
+	rate = sqrtf( turn * turn + pitch * pitch );
+	dead = nx_gyroDeadzone->value > 0 ? nx_gyroDeadzone->value : 0;
+	full = nx_gyroTighten->value > dead ? nx_gyroTighten->value : dead;
+	if ( rate <= dead ) {
+		return;
+	}
+	keep = full > dead && rate < full ? ( rate - dead ) / ( full - dead ) : 1.0f;
+
+	// Rate times the frame time is the rotation.
+	scale = keep * nx_gyroSensitivity->value * msec / 1000.0f;
+	turn *= scale;
+	pitch *= scale;
 
 	cl.viewangles[YAW] += turn;
 	cl.viewangles[PITCH] -= pitch;
+	movedYaw += turn;
+	movedPitch -= pitch;
 }

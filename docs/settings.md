@@ -26,7 +26,7 @@ RTC_ARGS=+set nx_gyro 1
 | `nx_uiCursorSpeed` | `250` | yes | Menu cursor speed at full tilt, in the menu's 640x480 units per second |
 | `nx_stickCurve` | `2` | yes | Response curve of the look stick: 1 linear, 2 squared (fine aim near the centre) |
 | `nx_inputDefaults` | `0` → current | yes | Version of the controller layout applied once; each version sets only what it adds, so your own bindings stay |
-| `nx_aimAssist` | `0.5` | yes | Aim assist, `0` off to `1` the most (Options > Controls > Misc > Aim Assist): near a living enemy in sight the turning slows (to 70% at `0.5`, 40% at `1`, on him), and while a stick moves the view turns toward him (`nx_aimassist.c`) |
+| `nx_aimAssist` | `0.5` | yes | Aim assist, `0` off to `1` the most (Options > Controls > Misc > Aim Assist): near a living enemy in sight the turning slows (to 70% at `0.5`, 25% at `1`, on him), and while a stick moves the view turns toward him; above `0.5` it grows faster, and a new enemy coming near the crosshair while a stick moves gets a short quick pull (`nx_aimassist.c`) |
 | `nx_aimAssistLog` | `0` | no | `1`: `[RTC-AIM]` lines, what the aim assist sees and does |
 | `nx_lookSpeed` | `1` | yes | Look speed, `0.25` to `2` (Options > Controls > Misc > Look Speed): multiplies the right stick's turning and the turn buttons' (`nx_look.c`) |
 | `nx_lookInvert` | `0` | yes | `1`: up and down swapped for the right stick and the look buttons (Misc > Invert Look) |
@@ -37,7 +37,9 @@ RTC_ARGS=+set nx_gyro 1
 | `nx_gyroRoll` | `1.25` | yes | How much the steering-wheel motion (turning the screen in its own plane, sensor Z) adds to the wrist motion (one wrist in, the other out, sensor Y); `0` uses the wrist motion only |
 | `nx_gyroPitch` | `1` | yes | Up and down against turning (sensor X, tilting the screen forward or back) |
 | `nx_gyroSign`, `nx_gyroPitchSign` | `1` | yes | `-1` to reverse the turn or the pitch |
-| `nx_gyroDrift` | `0` | yes | The console's zero-drift mode: `0` loose, `1` standard (the system's), `2` tight. Loose lets slow, deliberate turns through; in standard they are taken for stillness and cancelled |
+| `nx_gyroDrift` | `1` | yes | The console's zero-drift mode: `0` loose, `1` standard (the system's), `2` tight. Loose lets slower turns through but also the sensor's own drift (the view creeps with the controller at rest). Applied as soon as it changes |
+| `nx_gyroDeadzone` | `0.75` | yes | Turn rate the gyro ignores, in degrees per second: the drift left after the console's correction and a still hand's tremor |
+| `nx_gyroTighten` | `3` | yes | Turn rate, in degrees per second, from which the gyro's motion is whole; between `nx_gyroDeadzone` and this it is scaled down in proportion (a shaking hand barely moves the view, a slow deliberate turn still does). `0`: no ramp |
 | `nx_gyroLog` | `0` | no | The averaged sensor axes, and how many new samples each frame had, in the log (`[RTC-GYRO]`) |
 
 ## Video

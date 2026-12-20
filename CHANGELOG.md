@@ -8,8 +8,16 @@ What changed for players, newest first. The engineering record (every console se
 **Aiming**
 - Gyro aiming turns when you bring one wrist towards your eye and the other away (or turn the screen like a steering
   wheel), and looks up and down as you tilt the screen forward or back. It uses every motion sample of the frame, so
-  it follows the hand more closely, and slow turns are no longer cancelled by the console.
+  it follows the hand more closely. The steering-wheel motion turns 25 % faster than before.
+- With the controller at rest or held still, the view stays still: the console's drift correction stays on, and
+  the slowest motions (a hand's tremor) are ignored or scaled down; a slow, deliberate turn still turns.
+- A controller connected while playing (a Pro Controller after handheld, say) takes over the gyro at once.
 - Options > Controls > Misc > Gyro Sensitivity sets how far the view turns.
+- The settings `nx_gyroYawAxis`, `nx_gyroPitchAxis` and `nx_gyroYawSign` are gone; `nx_gyroSign`,
+  `nx_gyroPitchSign`, `nx_gyroRoll` and `nx_gyroPitch` replace them ([docs/settings.md](docs/settings.md)).
+- Aim assist is stronger in the upper half of its slider: the turning slows more on an enemy, the view turns toward
+  him faster and from a little further, and when a new enemy comes near the crosshair while you aim, the view
+  takes a short quick pull onto him. At the middle (the default) and below it works as before.
 
 ## v1.2.0 (10 December 2026)
 

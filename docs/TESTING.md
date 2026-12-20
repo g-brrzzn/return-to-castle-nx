@@ -138,6 +138,7 @@ a script follows the real loading times instead of guessing them:
 | `@cursor dx dy` | Moves the menu cursor (640x480 units; `-2000 -2000` reaches the corner) |
 | `@key k`, `@hold k ms` | Presses, or holds, a key (pad names as in pad scripts) |
 | `@mark text`, `@mem` | A `[RTC-MARK]` or `[RTC-MEM]` line |
+| `@say text` | The text on screen as a yellow `TEST:` line (in play, not over the menus) and a `[RTC-MARK] said:` line; for steps done by hand |
 | `@waitmode docked\|handheld [s]` | Waits until the console is in that mode (60 s at most); meanwhile a yellow `TEST:` line every 5 s says what to do (shown in play, not in menus); logs `[RTC-CMD] @waitmode: ...` or that it gave up |
 
 The pregame screen in three steps: `@cursor -2000 -2000`, `@cursor 600 450`, `@key mouse1`.
@@ -215,14 +216,17 @@ builds the app with the label in its version and makes `release/console-kit1/`: 
 The session is generated: `python nx/test/console/make_env.py` writes `nx/test/console/env.txt` and, with the same
 steps and 2 s states, `nx/test/console-quick/env.txt`, which runs in the emulator first to check that the session
 goes through (`emu_run.ps1 -Test console-quick`). Each state is a label (`nx_abLabel`) standing still in the same
-scene; what changes between states happens under the label `-`. The current one (kit16), about 3 minutes, the
+scene; what changes between states happens under the label `-`. The current one (kit17): kit16's session (it did not run on a console), the
 normal build, handheld only (the main thread's CPU a frame is measured whatever the refresh waits, at the same CPU
 clock as docked): a warm-up load of escape1 (`W`); state `A` loads dam, then escape1, and stands still in each while
 `nx_dlightNeon` and `nx_splineCache` switch together, on and off in the order 1, 0, 0, 1 (labels `dam-A1a`,
 `dam-A0a`, `dam-A0b`, `dam-A1b`; 8 s each), with no reload between. No walking: in kit15 dam reloaded itself 10-15 s after the scripted walk, and a
 map command given in that window was dropped (`@waitlevel` counted the reload, no pregame screen followed); standing
-57 s in dam in the emulator, it did not reload. `RTC_FS_CENSUS=10` counts every card request. The game quits by
-itself at the end. `@waitmode` (kit14-15) runs in play, where its `TEST:` line is drawn (not over the menus).
+57 s in dam in the emulator, it did not reload. `RTC_FS_CENSUS=10` counts every card request. Where kit16 quit,
+kit17 loads escape1 again for the gyro and the aim assist by hand: `@say`
+lines on screen ask for the console on a table, held still, and turned slowly (labels `gyro-rest`, `gyro-still`,
+`gyro-slow`, ~15 s each, `nx_gyroLog 1`: how far the gyro turned the view every 0.5 s), then free play with the aim
+assist at 1 (`free`, `nx_aimAssistLog 1`), left from HOME. `@waitmode` (kit14-15) runs in play, where its `TEST:` line is drawn (not over the menus).
 
 Earlier sessions (kit15: the PGO build and docked walks, forest and dam; kit14: `nx_texStage` and the first docked state; kit13: `nx_logAsync`; kit10-12: loads with and without each load change; kit9: the 26 campaign maps; kit8: the gyro's axes, the Save page's name, a start from the album)
 are in the history of `make_env.py`.

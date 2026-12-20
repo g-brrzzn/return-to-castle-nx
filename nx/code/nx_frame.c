@@ -204,6 +204,8 @@ static void NX_PadFrame( int now )
 //   @key k           press and release key k (pad names as in pad scripts)
 //   @hold k ms       hold key k for ms
 //   @mark text       a [RTC-MARK] line
+//   @say text        the text on screen as a yellow "TEST:" line (in play;
+//                    not over the menus) and a [RTC-MARK] line
 //   @mem             a [RTC-MEM] line
 //   @waitmode docked|handheld [s]
 //                    until the console is in that mode (60); while it waits, a
@@ -363,6 +365,12 @@ static qboolean NX_CmdAction( const char *step, int now )
 				: "take the console out of the dock now (handheld)" );
 		}
 		return qfalse;
+	}
+
+	if ( !Q_stricmp( name, "say" ) ) {
+		Com_Printf( "^3TEST: %s\n", step + 5 );
+		NX_LogPrintf( "[RTC-MARK] said: %s\n", step + 5 );
+		return qtrue;
 	}
 
 	if ( !Q_stricmp( name, "mem" ) ) {
