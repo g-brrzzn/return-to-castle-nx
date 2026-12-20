@@ -178,6 +178,10 @@ without compiled vertex arrays.
 */
 #ifdef __SWITCH__
 int NX_DrawRange( int numIndexes, unsigned int indexType, const void *indexes, int numVertexes );   // Return to Castle NX
+// Return to Castle NX: the dynamic lights' vertex loop in NEON (nx_dlight.c).
+int NX_DlightVerts( int numVertexes, const float ( *xyz )[4], const float origin[3], float radius, float scale,
+	const float floatColor[3], int dlightBacks, float *texCoords, unsigned char *colors, unsigned char *clipBits );
+void NX_DlightCheck( const float *texCoords, const unsigned char *colors, const unsigned char *clipBits );
 #endif
 
 void R_DrawElements( int numIndexes, const glIndex_t *indexes ) {
@@ -550,6 +554,15 @@ static void ProjectDlightTexture_scalar( void ) {
 			floatColor[2] = dl->color[2] * 255.0f;
 		}
 
+#ifdef __SWITCH__
+		// Return to Castle NX: the loop below, four vertices at a time, unless
+		// nx_dlight.c declines (r_dlightBacks 0, nx_dlightNeon 0 or 2).
+		if ( NX_DlightVerts( tess.numVertexes, (const float ( * )[4])tess.xyz, origin, radius, scale, floatColor,
+				r_dlightBacks->integer, texCoordsArray[0], colorArray[0], clipBits ) ) {
+			backEnd.pc.c_dlightVertexes += tess.numVertexes;
+		} else
+#endif
+		{
 		for ( i = 0 ; i < tess.numVertexes ; i++, texCoords += 2, colors += 4 ) {
 			int		clip = 0;
 			vec3_t	dist;
@@ -602,6 +615,10 @@ static void ProjectDlightTexture_scalar( void ) {
 			colors[1] = ri.ftol(floatColor[1] * modulate);
 			colors[2] = ri.ftol(floatColor[2] * modulate);
 			colors[3] = 255;
+		}
+#ifdef __SWITCH__
+		NX_DlightCheck( texCoordsArray[0], colorArray[0], clipBits );   // Return to Castle NX: nx_dlightNeon 2
+#endif
 		}
 
 		// build a list of triangles that need light

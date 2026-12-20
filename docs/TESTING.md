@@ -26,7 +26,7 @@ can be compared with itself.
 | Line | Meaning |
 |---|---|
 | `[RTC] ...` | Version, image base, the full command line |
-| `[RTC-LEVEL] <map> (load frame N ms)` | A map finished loading; the frame it loaded in took N ms |
+| `[RTC-LEVEL] <map> (load frame N ms)` | A map finished loading (a new `sv_serverid`: the same map loaded again or a saved game counts too); the frame it loaded in took N ms |
 | `[perf] <t>s fps <f> frame_ms <ms> max_ms <ms> batches <n> verts <n> tris <n> map <map> ab <label> \| p50 p95 p99 \| sv avg/max cl avg/max snd swap avg/max \| gpu avg/max (n) \| cpu frame cl \| cg front back (wall/cpu) \| gpu3d \| flares` | Since the last line: frame rate, frame time percentiles, work per rendered frame (batches are the renderer's shader flushes), and where the time went, in ms: `sv` server and game logic, `cl` the client (cgame, renderer, sound, swap), `snd` sound mixing, `swap` the buffer swap (with vsync, mostly waiting for the screen), `gpu` the GPU's own time from GL timer queries (n results), `cpu` the main thread's CPU time per frame and in the client (from the kernel; the rest of the frame is waiting: GPU, vsync, locks); then the client in pieces, wall and CPU ms per frame: `cg` cgame (which includes `front`), `front` the renderer's front end (culling, sorting, building the surface list), `back` its back end (the GL calls and the swap); `gpu3d` the GPU's time in 3D scenes per frame (the rest of `gpu` is 2D: HUD, menus); `flares` probed, results used, late, unmatched (`nx_flares.c`). `ab` is `nx_abLabel` |
 | `[gpu] map <map> ab <label> \| gpu span gap latency \| pre clear sky opaque alpha fog blend post 2d` | Right after each `[perf]` line, the GPU's own clock per frame (`nx_gputime.c`), in ms: `span` from the frame's first GPU timestamp to its last, `gap` the GPU with nothing of ours to do since the previous frame, `latency` from the CPU sending the frame's first command to the GPU reaching it, `clock` the GPU clock's units to real time (every time on the line is already scaled by it; `?` for the first 2 s), then the time per kind of surface (by shader sort: sky and portals, opaque, alpha-tested, fog, blended; `post` the sun, shadows and flares after each scene's list, `2d` the HUD and menus). `nx_gpuTimeline 0` turns it off |
 | `[RTC-CLOCK] <why>: cpu .. gpu .. memory .. MHz` | The clocks the system really runs (clkrst): at start, after each `nx_perfConfig` / `nx_gpuBoost` / `nx_gpuClockMHz` change and every `RTC_SYS_LOG` s |
@@ -138,6 +138,7 @@ a script follows the real loading times instead of guessing them:
 | `@cursor dx dy` | Moves the menu cursor (640x480 units; `-2000 -2000` reaches the corner) |
 | `@key k`, `@hold k ms` | Presses, or holds, a key (pad names as in pad scripts) |
 | `@mark text`, `@mem` | A `[RTC-MARK]` or `[RTC-MEM]` line |
+| `@waitmode docked\|handheld [s]` | Waits until the console is in that mode (60 s at most); meanwhile a yellow `TEST:` line every 5 s says what to do (shown in play, not in menus); logs `[RTC-CMD] @waitmode: ...` or that it gave up |
 
 The pregame screen in three steps: `@cursor -2000 -2000`, `@cursor 600 450`, `@key mouse1`.
 
@@ -180,7 +181,7 @@ never a copy). Exit code 0 means the run reached its exit with no `[RTC-CRASH]` 
 | `aspect` | Your game files | Screenshots for the 16:9 layout (main menu, pregame, HUD, pause menu), the quick save, the quick load question (cancelled with B, then loaded with A) and the Save page's automatic name. Compare `cg_fixedAspect` values with `-Env "RTC_ARGS=... +set cg_fixedAspect N"` |
 | `console-quick` | Your game files | The console session with each state held 2 s instead of 8 (generated with it by `nx/test/console/make_env.py`): checks the session goes through to its end before a tester runs it; `-Env "RTC_AUTO_EXIT_SECS=300"` |
 | `console` | Your game files | The console session (below); in the emulator with `-Env "RTC_AUTO_EXIT_SECS=900;RTC_ERROR_DIALOG=0"` |
-| `levels` | Your game files | Every campaign map in order, 40 s each, each one past its pregame screen and played a little, to catch state carried across map changes |
+| `levels` | Your game files | Every campaign map in order, 40 s each, each one past its pregame screen and played a little, to catch state carried across map changes. village1 counts twice in `levels reached`: the map reloads its game module once after its start |
 | `menupad` | Your game files | The menus with the controller, a screenshot per step: the d-pad moving the focus with the pointer hidden, A opening Options, the Controls page in Switch buttons, binding a button (A, then X; the script binds X back to kick at its end), B back, the Load list, the quit question on NO, the right stick bringing the pointer back |
 | `menuclean` | Your game files | The menus as cleaned for the Switch: the main menu without MULTIPLAYER, the Controls, System and Game Options pages without the mouse's and the PC's video options, the quit question opening on NO |
 | `menutabs` | Your game files | The d-pad by place on screen (`nx_uiPadSpatial`): the main menu walked with down, Options, the Controls tabs (down into the list and back up to the open tab, right from tab to tab, A opening Shoot, left on the list staying put). With `developer 1` every move logs `[RTC-UIPAD] focus <from> <dx> <dy> -> <to>` |
@@ -188,6 +189,8 @@ never a copy). Exit code 0 means the run reached its exit with no `[RTC-CRASH]` 
 | `controlopts` | Your game files | Controls > Misc's rows on both Controls pages (Aim Assist, Look Speed, Invert Look turned on with A, Gyro Aiming, Vibration); a right stick turn at `nx_lookSpeed` 1 and 2 (`viewpos`, about twice the angle); `[RTC-RUMBLE]` lines for luger and MP40 shots, a panzerfaust, a grenade's explosion and its damage (god off), none at `nx_rumble 0` |
 | `menuall` | Your game files | A screenshot of every tab of Options (Controls: Look, Move, Shoot, Misc; System: Graphics, Sound; Game Options: Performance, View) and of the pause menu in game, in the order its `env.txt` lists; run it after any menu change and look at every screenshot |
 | `blackcheck` | Your game files | forest, fresh: a screenshot every eighth of a turn standing, then after a few steps. Count the black pixels with `python nx/tools/black_report.py <screenshots folder> [<another run's>...]` |
+| `damcpu` | Your game files | dam and escape1 at their start, standing still: `nx_dlightNeon` and `nx_splineCache` first in check mode (`[RTC-DLIGHT]`, `[RTC-SPLINE]`: differences counted), then off and on twice, 8 s each, no frame cap, dynamic lights on (a fresh home's first-run preset turns them off). Labels `d*`/`e*` |
+| `pgotrain` | Your game files | The PGO training route: escape1, village1, forest, dam, castle and factory, each loaded, walked and fought through with god on and the enemies fighting back (~45 s each). Run it with `-Nro release/return-to-castle-nx-pgogen.nro -Secs 1000` ([BUILDING.md](BUILDING.md#profile-guided-optimisation-pgo)) |
 | `blackseq` | Your game files | The first eight campaign maps loaded in a row, screenshots in crypt1 and crypt2, then `blackcheck`'s forest screenshots (`-Secs 540`). The emulator's black surfaces after several map loads ([known issues](known-issues.md#black-surfaces-in-the-emulator-after-several-map-loads)) |
 
 Options for a comparison: `-Nro <path>` runs another build (an older commit built in a `git worktree`),
@@ -212,12 +215,16 @@ builds the app with the label in its version and makes `release/console-kit1/`: 
 The session is generated: `python nx/test/console/make_env.py` writes `nx/test/console/env.txt` and, with the same
 steps and 2 s states, `nx/test/console-quick/env.txt`, which runs in the emulator first to check that the session
 goes through (`emu_run.ps1 -Test console-quick`). Each state is a label (`nx_abLabel`) standing still in the same
-scene; what changes between states happens under the label `-`. The current one (kit13), about 6 minutes, all
-automatic, handheld: a warm-up pair of loads, then four states (`nx_logAsync` 0, 1, 0, 1), each loading escape1 and
-forest under `L<state>`, standing still 6 s under `<map>-<state>` (one screenshot) and playing a scripted stretch
-under `<map>-<state>p`; `RTC_FS_CENSUS=10` counts every card request. The game quits by itself at the end.
+scene; what changes between states happens under the label `-`. The current one (kit16), about 3 minutes, the
+normal build, handheld only (the main thread's CPU a frame is measured whatever the refresh waits, at the same CPU
+clock as docked): a warm-up load of escape1 (`W`); state `A` loads dam, then escape1, and stands still in each while
+`nx_dlightNeon` and `nx_splineCache` switch together, on and off in the order 1, 0, 0, 1 (labels `dam-A1a`,
+`dam-A0a`, `dam-A0b`, `dam-A1b`; 8 s each), with no reload between. No walking: in kit15 dam reloaded itself 10-15 s after the scripted walk, and a
+map command given in that window was dropped (`@waitlevel` counted the reload, no pregame screen followed); standing
+57 s in dam in the emulator, it did not reload. `RTC_FS_CENSUS=10` counts every card request. The game quits by
+itself at the end. `@waitmode` (kit14-15) runs in play, where its `TEST:` line is drawn (not over the menus).
 
-Earlier sessions (kit10-12: loads with and without each load change; kit9: the 26 campaign maps; kit8: the gyro's axes, the Save page's name, a start from the album)
+Earlier sessions (kit15: the PGO build and docked walks, forest and dam; kit14: `nx_texStage` and the first docked state; kit13: `nx_logAsync`; kit10-12: loads with and without each load change; kit9: the 26 campaign maps; kit8: the gyro's axes, the Save page's name, a start from the album)
 are in the history of `make_env.py`.
 
 Every line of the log is on: `[perf]` and `[gpu]` every second, the profile, cores and threads every 5 s, battery,

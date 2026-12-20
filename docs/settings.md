@@ -47,6 +47,8 @@ RTC_ARGS=+set nx_gyro 1
 | `nx_autoResolution` | `1` | yes | The resolution follows the mode: 1280x720 handheld, 1920x1080 docked, with a video restart on docking and undocking |
 | `nx_resolutionScale` | `1` | yes | Render below the screen's size (0.25-1, sizes rounded to multiples of 4); the system scales it up. Applied at the next video restart (`nx_vidRestart`) |
 | `nx_videoDefaults` | `0` → current | yes | Version of the port's video defaults applied once (below) |
+| `nx_dlightNeon` | `1` | yes | The dynamic lights' vertex loop in NEON (`nx_dlight.c`). `0`: the engine's loop; `2`: both, the engine's result used and the differences counted (`[RTC-DLIGHT]`). Only with `r_dlightBacks 1` |
+| `nx_splineCache` | `1` | yes | A spline's distances summed once when it is built, not on every call (dam's searchlights). `0`: summed on every call; `2`: both, the old result used and the differences counted (`[RTC-SPLINE]`) |
 | `nx_drawRange` | `1` | yes | Give Mesa each draw's vertex range (`glDrawRangeElements`) so it does not scan the indices |
 | `nx_flareAsync` | `1` | yes | Lens flares: 1 occlusion queries read two frames later (no wait), 0 the engine's depth read (waits for the GPU every flare), 2 the query read at once, 3 no depth test |
 
@@ -67,6 +69,7 @@ Command: `nx_vidRestart` restarts the video at the Switch's resolution and scale
 | `nx_loadDrawMs` | `100` | yes | While a map loads, redraw the loading screen at most once per this many ms (each redraw waits for the screen's refresh); `0` redraws after everything loaded, as iortcw does |
 | `nx_pakPrefetch` | `0` | yes | `1`: while a file inside a pk3 streams (two 256 KB blocks read in a row), a thread on core 2 reads the next block while the game inflates this one. Off: kit11 measured it at −0.1 s a load |
 | `nx_pakSmallRead` | `1` | yes | The read at a file's header in a pk3 is cut to the header and data's size (rounded up to 4 KB) instead of 64 KB; `0` reads 64 KB |
+| `nx_texStage` | `1` | yes | Mesa's staging buffer for each texture level upload is kept once its copy has finished (up to 512 buffers, 32 MB) and given to the next upload of the same size, instead of a new buffer object each level; the cache is freed when a load settles and before every video restart (`nx_texstage.c`). `0`: a new buffer each level |
 | `nx_gpuBoost` | `0` | yes | Handheld configuration `0x92220008` (GPU 460.8 MHz instead of 307.2). Not needed: 720p already runs at 60 fps. Costs battery |
 | `nx_perfConfig` | `0` | no | Tests: any handheld performance configuration, in hex (`0x00020003` usual, `0x00020001` memory 1600, `0x00020004` GPU 384, `0x92220008` GPU 460.8, `0x92220007` both). Wins over `nx_gpuBoost` |
 | `nx_gpuClockMHz` | `0` | no | Tests: the GPU clock set straight (307.2, 384 or 460.8); 0 puts back the clock found before; put back on exit too |

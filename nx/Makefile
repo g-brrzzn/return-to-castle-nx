@@ -4,6 +4,9 @@
 #   make -C nx            build release/return-to-castle-nx.nro
 #   make -C nx modules    build only the three game modules (no SDL needed)
 #   make -C nx clean
+#   make -C nx PGO=gen    the counting build: release/return-to-castle-nx-pgogen.nro
+#   make -C nx PGO=use    built with the merged profile (_work/pgo/profile);
+#                         after a new profile: make -C nx PGO=use clean first
 #
 # Needs devkitPro with devkitA64, libnx and the switch-sdl2 / switch-mesa
 # portlibs (see docs/BUILDING.md).
@@ -23,6 +26,22 @@ OUT_DIR     := $(NX_ROOT)/../release
 TARGET      := return-to-castle-nx
 
 BUILD_DIR   := build-nx
+
+# Profile-guided optimisation: each kind in a build folder of its own.
+PGO         ?=
+PGO_PROFILE ?= $(NX_ROOT)/../_work/pgo/profile
+ifeq ($(PGO),gen)
+  BUILD_DIR := build-nx-pgogen
+  TARGET    := return-to-castle-nx-pgogen
+else ifeq ($(PGO),use)
+  BUILD_DIR := build-nx-pgo
+  ifeq ($(wildcard $(PGO_PROFILE)/client),)
+    $(error PGO=use: no merged profile in $(PGO_PROFILE) (docs/BUILDING.md))
+  endif
+else ifneq ($(PGO),)
+  $(error PGO must be gen, use or empty)
+endif
+
 ELF         := $(SP_DIR)/$(BUILD_DIR)/release-switch-aarch64/iowolfsp.elf
 TOOLS       := $(DEVKITPRO)/tools/bin
 ICON        := $(NX_ROOT)/assets/icon.jpg
@@ -37,7 +56,7 @@ SP_FLAGS := PLATFORM=switch ARCH=aarch64 FILE_ARCH=aarch64 \
 	USE_RENDERER_DLOPEN=0 USE_OPENAL=0 USE_OPENAL_DLOPEN=0 \
 	USE_CURL=0 USE_CURL_DLOPEN=0 USE_MUMBLE=0 USE_VOIP=0 \
 	USE_FREETYPE=0 USE_INTERNAL_LIBS=1 USE_LOCAL_HEADERS=0 \
-	USE_GIT=
+	USE_GIT= NX_PGO=$(PGO)
 
 ifneq ($(wildcard $(ICON)),)
   NRO_ICON := --icon=$(ICON)
@@ -51,6 +70,12 @@ modules:
 	$(MAKE) -C $(SP_DIR) $(SP_FLAGS) nx-modules
 
 elf:
+ifeq ($(PGO),use)
+	@mkdir -p $(SP_DIR)/$(BUILD_DIR)/release-switch-aarch64
+	cp -r $(PGO_PROFILE)/. $(SP_DIR)/$(BUILD_DIR)/release-switch-aarch64/
+	@# nx_pgo.c is a different file in the counting build: no profile for it
+	rm -f $(SP_DIR)/$(BUILD_DIR)/release-switch-aarch64/client/nx_pgo.gcda
+endif
 	$(MAKE) -C $(SP_DIR) $(SP_FLAGS) release
 
 $(OUT_DIR)/$(TARGET).nro: elf

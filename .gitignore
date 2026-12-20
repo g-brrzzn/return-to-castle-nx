@@ -41,6 +41,8 @@ profile
 # Return to Castle NX
 ####################
 build-nx/
+build-nx-pgo/
+build-nx-pgogen/
 release/
 *.nro
 *.nacp

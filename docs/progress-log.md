@@ -18,6 +18,8 @@ All sessions: handheld, firmware 23.0.1, started by title override (an applicati
 
 | Session | Build | Forest 720p | Escape1 720p | Forest load | Save | What it settled |
 |---|---|---|---|---|---|---|
+| [kit15](#kit15) | da86075b | 60 fps | 60 fps | 6.6 s | — | PGO build: 2-5 % less CPU a frame, loads 0.2-0.5 s shorter; dam docked 30-35 fps standing |
+| [kit14](#kit14) | 7a5c8b16 | 60 fps | 60 fps | 6.8-7.0 s | — | Texture staging buffers kept: loads 2.0-2.7 s shorter; escape1 docked 60 fps at 1080p |
 | [kit13](#kit13) | 8dc935c2 | 60 fps | 60 fps | 9.1-9.2 s | — | The log's flush off the main thread changes nothing; card requests counted |
 | [kit12](#kit12) | c8b07afb | 60 fps | 60 fps | 9.0-9.3 s | — | Small files read small: loads 0.9-1.4 s shorter |
 | [kit11](#kit11) | d1be1139 | 60 fps | 60 fps | 10.0-10.5 s | 0.17 s | The read ahead does nothing; small files read 64 KB each |
@@ -33,6 +35,76 @@ All sessions: handheld, firmware 23.0.1, started by title override (an applicati
 | [kit1](#kit1) | deaf1e91 | 30 fps | 30 fps | 26-33 s | — | First run on a console |
 
 ---
+
+## kit15
+
+**2026-12-19 · build da86075b (PGO) · ~7 min of the planned 9, two manual steps**
+
+- **Changed:** the build only: profile-guided optimisation (`make -C nx PGO=use`, trained on `pgotrain` in the
+  emulator). The session's settings are kit14's A and Z (`nx_texStage` 1).
+- **Expected:** the emulator's −9 to −11 % of the main thread's CPU a frame, if the console followed; the first
+  docked walks and the first docked forest and dam. States W (warm-up), D (docked, 1920x1080), then handheld A and
+  B, each loading escape1, forest and dam, 6 s still and a scripted walk.
+- **Measured:**
+  - The main thread's CPU a frame, handheld, against kit14's four handheld states (normal build, same spots):
+    escape1 still 7.95 ms against 8.04-8.13, forest still 7.21 against 7.52-7.65, forest walking 6.17 against
+    6.47-6.59; escape1 walking 8.88 against 8.13-9.37 (as noisy as before). The client's part: forest 6.05 against
+    6.32-6.41 ms, escape1 6.67 against 6.74-6.80. All 60 fps, p99 19.6-20.5 ms.
+  - Loads, handheld (A): escape1 7.62 s, forest 6.65 s, dam 7.85 s; kit14's A and Z (same settings) escape1
+    7.78-8.13 s, forest 6.85-7.03 s. The card's reads the same (2.8-3.3 s).
+  - Docked (D, 1920x1080), still / walking: escape1 60 / 60 fps (CPU 8.4 / 8.3 ms, GPU 7.8 / 8.4 ms), forest
+    60 / 60 fps (CPU 7.7 / 6.5 ms, GPU 9.5 / 9.2 ms), dam 34.4 / 59.9 fps. Loads docked: escape1 7.46 s, forest
+    6.75 s, dam 8.13 s.
+  - dam at its start, still: docked 34.4 fps, frames of 33 ms (p50 33.2 ms), the main thread's CPU 16.1 ms, the
+    GPU 9.0 ms; the main thread waited 41 % of the time for a free framebuffer (`st_manager_validate_framebuffers`).
+    Handheld at the same spot (A): 58.5 fps, p50 16.7 ms, p95 17.9 ms, CPU 14.9 ms, GPU 6.4 ms; kit9's dam 57.6 fps,
+    CPU 14.7 ms. Docked, cgame and the front end cost 0.2-0.3 ms more a frame than handheld in all three maps.
+  - dam's CPU at that spot (handheld, 2 ms samples): dynamic lights projected on the CPU
+    (`ProjectDlightTexture_scalar`) 4.3 %; the client's camera splines (`idSplineList::totalDistance` under
+    `getCameraInfo`, cgame's call) 1.7 %, with `getPosition`, `sin` and `cos` about 3.5 %.
+  - Mesa configures three framebuffers (`switch_create_window_surface` loops over three slots).
+- **Found:** the PGO build helps on a console, by a third to a half of the emulator's figure: the
+  emulator overstates the gain. Nothing broke in seven states (loads, still, walking, both modes, two mode changes).
+  Docked dam misses the 16.7 ms frame by its CPU alone and falls to 30 fps; handheld it passes by under 2 ms.
+- **Open:** state B is missing. Both dam walks ended in a reload of dam about 10-15 s later (`qagame` reset, a
+  141-144 ms load frame). In B the reload came after `spdevmap escape1`, which was lost: `@waitlevel` counted dam's
+  reload but no pregame screen followed, and the session waited until the app was closed. The session's noise is
+  taken from kit14's four handheld states instead.
+
+## kit14
+
+**2026-12-19 · build 7a5c8b16 · ~11 min, one manual step**
+
+- **Changed:** `nx_texStage` (Mesa's staging buffer objects for texture uploads kept in a cache instead of made and
+  freed per texture level), `nx_crc.c` (the pk3 CRCs on the CPU's CRC32 instructions) and `@waitmode`, for the first
+  docked state.
+- **Expected:** up to ~1.1 s less per load from the buffers (kit13 profile: `nvIoctl` and `_free_r`), ~0.15 s from
+  the CRC; the first docked frames. States K (docked, `nx_texStage` 1), then handheld A (1), S (0), Z (1), T (0),
+  each loading escape1 and forest, 6 s still and a scripted walk.
+- **Measured:**
+  - Loads, escape1 / forest, handheld: A 8.13 / 7.03 s, Z 7.78 / 6.85 with `nx_texStage` 1; S 10.76 / 9.11,
+    T 10.47 / 8.81 with 0. −2.7 s and −2.0 s; kit13's were 10.75-10.79 / 9.15-9.18. The card's reads were the same
+    in all four (escape1 3.3-3.6 s, forest 2.9-3.1 s).
+  - Profile of the two loads under each label (2 ms samples): the waits in Mesa's GPU requests 2,262 (S) → 702 (A)
+    samples, `_free_r` 731 → 102, `_malloc_r` 180 → 56. 85-93 % of each map's uploads reused a buffer; the cache's
+    peak 18-22 MB, freed when each load settles.
+  - CRC: 28 samples left of kit13's 161 (`__wrap_crc32`); self-check matched zlib's.
+  - The longest frame right after each load (the client's first frames in game): forest 0.69 s with 1 against
+    0.85-0.87 s with 0; escape1 0.76 s (Z) against 0.98 s (S, T).
+  - Docked, escape1 at its start, standing (42 s): 60 fps at 1920x1080, p99 20 ms, the GPU 8.7 ms at 768 MHz, the
+    main thread's CPU 8.6 ms. Handheld at the same spot: the GPU 4.8 ms at 307 MHz, the CPU 7.1 ms.
+  - Frames in handheld still and walking, both maps: 16.67 ms in every state, p99 19.1-20.7 ms still; walking
+    as kit13 except escape1-Sp (below).
+  - escape1-Sp (`nx_texStage` 0) logged three frames of 2.3, 1.7 and 0.6 s while walking, with 2.6 ms of server
+    and 6.6 ms of client in each and every core idle in that second: the process was not running. Not in T, the
+    other state with 0, nor in any other walk.
+- **Found:** the staging buffers were twice the expected gain (the profile's ~1.5 s a load, plus the frame after
+  the load). On by default. The CRC change is too small to see in a load's time.
+- **Open:** the console was not in the dock when the app started, and `@waitmode docked`'s line is not drawn over
+  the main menu, so it gave up. escape1 was then loaded from the menu, and the console was docked by hand: K's
+  `spdevmap escape1` reloaded the same map, which `@waitlevel` did not count (it waited 240 s; fixed since,
+  `[RTC-LEVEL]` follows `sv_serverid`), and the console left the dock before K's still and walking states, which ran
+  in handheld. Docked walking, forest and dam are unmeasured.
 
 ## kit13
 
@@ -305,6 +377,9 @@ Ryubing 1.3.3. The emulator proves "it runs, nothing broke, the same game"; neve
 
 | Date | Build | Result |
 |---|---|---|
+| 2026-12-19 | efcbc6fb | dam's CPU cuts (`nx_dlight.c`, `nx_spline.c`, `damcpu`): with `nx_dlightNeon 2` and dynamic lights on (a fresh home's first-run preset turns them off), 48 million dynamic-light vertices in dam and escape1, no difference from the engine's loop; a first version differed in the last bit of a third of the texture coordinates, because GCC fused its multiplies and adds where the engine's are not (fixed: `fp-contract=off` on that function). `nx_splineCache 2`: ~6,300 calls, no difference. `smoke`, `console-quick` (kit16) and `levels` (27 maps, clean exit) pass. The game hung at exit, in SDL's audio close, in 4 of 10 `damcpu` runs of these builds and in none of 6 of the builds before (kit15's, and the commit before without PGO); the last 3 runs and the three checks above exited cleanly |
+| 2026-12-19 | 5704c48d | PGO (`make -C nx PGO=gen` / `PGO=use`, `nx_pgo.c`, `pgotrain`): the counting build streams 447 objects' counts (0.6 MB a snapshot, 20-360 ms); the use build takes 442 profiles with no `coverage mismatch`. `bench`, normal against PGO twice: the main thread's CPU forest 3.3, 3.2 → 3.0, 2.9 ms, escape1 2.8, 2.8 → 2.4, 2.6 ms. `smoke`, `levels` and the kit15 session (`console-quick`) pass with the PGO build. Two steps of the merge write nothing without a message: a `.gcda` whose folder is missing, and a stream name the rename does not match (it lands in the counting build's folder) |
+| 2026-12-19 | 34eb61bb | `nx_texStage` and `nx_crc.c`: `smoke`, `levels` (26 maps, clean exit), `blackcheck` and the kit14 session (`console-quick`, docked) pass. 85-93 % of each map's texture uploads reuse a staging buffer (escape1: 4,383 of 4,727; the cache's peak 15-22 MB); the CRC self-check matches zlib's. `blackcheck` (fresh forest): 1.7-3.5 % black with `nx_texStage` 1 and 0 alike. `blackseq` ×4 (1, 0, 1, 0): the emulator's black surfaces after several loads in runs of both values (up to 86 % with 0), as before the change. Loads with 1 against 0 (CPU only, relative): escape1 3.5-3.7 / 3.9-4.0 s, forest 3.1 / 3.4-3.7 s. A first version tracked the buffers by any drop of a reference inside the unmap and lost most of them to the pushbuf's own references (10 % reused) |
 | 2026-12-10 | 9b6d4cb5 | `RTC_FS_CENSUS` and `nx_logAsync`: `bench` ×12 and `smoke` pass. Main thread's CPU per frame, forest / escape1: switches off 3.2-3.5 / 2.7-3.0 ms (4 runs), census only 3.4 / 2.9-3.0 (2), log thread only 3.4-3.5 / 2.8-3.0 (2), both 3.5-3.7 / 3.0-3.2 (3), profiler off 3.3 / 3.0 (1): each alone inside the control's own spread. The log's writes move to another thread (5 a 5 s). A map load in the census: ~4,000-4,700 reads (150-190 MB), ~800-1,100 opens, ~290-320 entry-type queries, ~80 folder opens, all on the main thread; standing still, 3-4 reads of 128 KB each 5 s. Card times in the emulator mean nothing |
 | 2026-11-24 | 0535e685 | `savemenu`, `smoke` and the kit7 session pass with the zip reopen and the write buffer. Loads (relative only): forest 11.5 → 8.7 s, startup 3.1 → 1.3 s; zip reopens 5,800 profile samples → none |
 | 2026-11-24 | c0f957bf | The GPU timeline's read one frame back waited for the GPU (back end 2 → 5 ms of CPU); read before the slot is reused, it costs nothing |

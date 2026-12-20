@@ -35,10 +35,15 @@ Clocks in play: CPU 1020 MHz, GPU 307.2 MHz, memory 1331.2 MHz, the system's usu
 | **The boost until the first frames settle** (`nx_sys.c`): 15 frames in a row under 40 ms, at most 4 s after the first frame in game. kit8 had 0.3-0.8 s frames after the boost went off, before the pregame screen | **UNVERIFIED** (kit9) | `nx_cpuBoost 0` |
 | **The loading screen redrawn at most every 100 ms** (`nx_sys.c`, wrap of `SCR_UpdateScreen`): cgame redrew it after each thing it loaded, each redraw a swap waiting for the screen. Emulator: 14 of 46 redraws in an escape1 load; `[RTC-LOAD] loading screen` line | **UNVERIFIED** (up to ~0.5 s a load if each skipped redraw waited a refresh) | `nx_loadDrawMs 0` |
 | **pk3 read ahead on core 2** (`ioapi.c`): once a file streams, the next 256 KB block is read by a thread on core 2 while the main thread inflates. Emulator, escape1: 85 blocks asked, 66 used (~16 of 106 MB); `[RTC-LOAD] pk3 read ahead` line | **UNVERIFIED** (at most ~0.9 s a load at the card's ~19 MB/s) | `nx_pakPrefetch 0` |
+| **Texture staging buffers kept** (`nx_texstage.c`): Mesa's nvc0 makes a new buffer object for each texture level it uploads and frees it after the copy; on the Switch each is several requests to the GPU's services plus a large malloc and free (kit13 profile of two loads: `nvIoctl` 18.4 % of the samples, 850 of 932 `_free_r` samples under those buffers). A finished buffer now waits in a cache for the next upload of its size; 85-93 % of a map's uploads reuse one (`[RTC-LOAD] texture staging` line) | kit14, handheld, against `nx_texStage 0` in the same session: escape1 10.5-10.8 → 7.8-8.1 s, forest 8.8-9.1 → 6.8-7.0 s (−2.0 to −2.7 s); the GPU requests of two loads 2,262 → 702 samples, `_free_r` 731 → 102 | `nx_texStage 0` |
+| **pk3 CRCs on the CPU's CRC32 instructions** (`nx_crc.c`): zlib's byte-table CRC was 161 samples of the same profile (~0.16 s a load) | kit14: on in both arms of the A/B, so not measured alone; the `nx_texStage 0` loads were 0-0.35 s shorter than kit13's, within the noise; 28 samples left of 161 | none (same result; falls back to zlib's if the self-check differs) |
 | **No "safe" video mode after a close from HOME** (`sys_main.c`). Every start did a second video restart from 640x480 | the start's longest frame | none |
 | **Flares without waiting for the GPU** (`nx_flares.c`): an occlusion query read two frames later instead of a depth read per flare | the back end's waits 22-30 % → 7.5 % (emulator) | `nx_flareAsync 0` |
 | **No `glFinish` in frames without a 3D view** (menus, loading screens) | the CPU stops spinning there | `r_finish 1` |
+| **Profile-guided optimisation** (`make -C nx PGO=use`, [BUILDING.md](BUILDING.md#profile-guided-optimisation-pgo)): trained in the emulator on `pgotrain` (six maps walked and fought through); code 9.19 → 9.92 MB. Emulator `bench`, two runs each way: the main thread's CPU per frame forest 3.2-3.3 → 2.9-3.0 ms, escape1 2.8 → 2.4-2.6 ms (−9 to −11 %) | Console (kit15, against kit14's four handheld states): the main thread's CPU a frame forest 7.52-7.65 → 7.21 ms still, 6.47-6.59 → 6.17 ms walking, escape1 8.04-8.13 → 7.95 ms still (−2 to −5 %); loads escape1 7.78-8.13 → 7.62 s, forest 6.85-7.03 → 6.65 s | the normal build (`make -C nx`); the release build is not PGO yet |
 | **Vertex ranges to Mesa** (`glDrawRangeElements`) | Mesa skips scanning the indices of every draw | `nx_drawRange 0` |
+| **The dynamic lights' vertex loop in NEON** (`nx_dlight.c`): kit15, dam at its start, 4.3 % of the main thread's time in `ProjectDlightTexture_scalar` and 0.5 % in its `lrintf` calls; escape1 2.1-4.4 %. Four vertices at a time, the same result: 48 million vertices checked with `nx_dlightNeon 2` in the emulator (dam and escape1), no difference in coordinates, colours or clip bits | **UNVERIFIED** on a console (kit16). Emulator `damcpu`, dam at its start with the next row, four runs of off, on, off, on: the main thread's CPU lower with them on in 7 of 8 pairs, by 0.4-2.6 ms (the emulator's frames vary by more than that between runs) | `nx_dlightNeon 0` |
+| **Splines' distances summed once** (`splines.cpp`, `nx_spline.c`): the lights that follow a spline (dam's searchlights) summed the whole spline twice per frame each, under cgame's `getCameraInfo`: ~3.5 % with `sin` and `cos` in kit15's dam profile. Now summed when the spline is built and the point found by bisection, in the same order and types: ~6,300 calls checked with `nx_splineCache 2`, no difference | **UNVERIFIED** on a console (kit16; with the row above in the emulator) | `nx_splineCache 0` |
 
 ## What the GPU's frame is made of
 
@@ -76,7 +81,28 @@ Lower resolutions cut the GPU time less than the pixels (90 %, 80 %, 75 %: −15
 
 ## Next
 
-- The first frames after a load (1.2-1.5 s) and the 6-7 s each load spends reading the card.
-- Docked: unmeasured.
+Where a load's time goes now (kit14 profile of escape1 and forest, label `LA`, 2 ms samples, 7-8 s a load):
+
+| Part | A load | Next step |
+|---|---|---|
+| Reading the pk3s from the card (`fsFileRead`, one request per file) | ~2.9 s | the largest wait left; fewer, larger requests would need the files repacked |
+| Mesa's GPU requests (`nvIoctl`): the textures' own buffer objects and the pushbuffer | ~0.7 s | was ~2.3 s before `nx_texStage` |
+| Inflate | ~0.55 s | a faster codec only with repacked files |
+| JPEG decoding (libjpeg 9, scaled IDCT for chroma) | ~0.5 s | libjpeg-turbo's NEON decoder (a devkitPro package) |
+| Heap frees (`_free_r`) | ~0.1 s | was ~0.7 s before `nx_texStage` |
+| CRC of each file | ~0.03 s | |
+| Lighting and mipmaps of textures on the CPU | ~0.15 s | |
+
+In play the main thread's CPU work is about 65 % game code, 25 % Mesa and libdrm, 7 % the C library (kit13, both
+maps, still and walking); half of each frame waits for vsync. The release build is `-O2` without profile-guided
+optimisation; the PGO build (above) took 2-5 % off on a console (kit15). Docked (kit15, 1920x1080): escape1 and forest 60 fps still
+and walking, the GPU 7.8-9.5 ms of the 16.7 ms frame at 768 MHz. dam at its start, still, is the one scene that
+misses: 34 fps docked (the main thread's CPU 16.1 ms, the GPU 9.0 ms), 58.5 fps handheld (CPU 14.9 ms). Its CPU
+there: dynamic lights projected on the CPU (`ProjectDlightTexture_scalar`, 4.3 %), the client's camera splines
+under cgame's `getCameraInfo` (~3.5 % with `sin`/`cos`; `idSplineList::totalDistance` walks the whole spline on
+every call), the world's surfaces (`R_AddWorldSurfaces`, `RB_SurfaceFace`, ~8 %).
+
+- The first frames in play after the pregame screen: a 300-350 ms frame in the server (the save at the map's start)
+  and a 350-380 ms frame in the client (kit13).
 - CPU headroom for heavier fights: the main thread does everything on one core while two sit idle; Quake III's
   old SMP split (the renderer's back end on a thread of its own) is the obvious next step if a scene needs it.

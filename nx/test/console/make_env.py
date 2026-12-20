@@ -7,21 +7,31 @@ import os
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')
 QUICK = False
 
-# kit13: the log written by a thread of its own (nx_logAsync) against the main
-# thread flushing it every second, and every SD card request counted
-# (RTC_FS_CENSUS) with the console's own times. Every state loads the same two
-# maps, stands still, then plays a scripted stretch; the states alternate
-# 0 / 1 / 0 / 1 so a drift over the session falls on both. No manual part: the
-# session quits by itself.
-MAPS = ["escape1", "forest"]
-ALL_ON = "0:set nx_pakPrefetch 0|0:set nx_loadDrawMs 100|0:set nx_pakSmallRead 1"
+# kit16: two CPU cuts for dam at its start, where kit15 docked ran at 34 fps
+# (the main thread's CPU 16.1 ms): the dynamic lights' vertex loop in NEON
+# (nx_dlightNeon) and the splines' distances summed once (nx_splineCache).
+# Both switch at once, without a reload: each map is loaded once per mode and
+# stood still in, the cuts on (1) and off (0) in the order 1, 0, 0, 1 so a
+# drift over the minutes falls on both alike. No walking: dam reloads itself
+# 10-15 s after kit15's walk, and a map command in that window is lost.
+# Handheld only: the main thread's CPU a frame is measured whatever the
+# refresh waits, at the same CPU clock as docked (1020 MHz), so the milliseconds
+# a cut saves handheld are the ones it saves docked (kit15: docked costs
+# 0.2-0.3 ms more a frame in cgame and the front end, the same in both arms).
+# A warm-up load of escape1 first; then state A: dam, then escape1 (dynamic
+# lights at its start too). The normal build (no PGO: its profile is for the
+# code before the cuts).
+MAPS = ["dam", "escape1"]
+CUTS = {1: "0:set nx_dlightNeon 1|0:set nx_splineCache 1", 0: "0:set nx_dlightNeon 0|0:set nx_splineCache 0"}
+ORDER = [(1, "a"), (0, "a"), (0, "b"), (1, "b")]
+ALL_ON = ("0:set nx_pakPrefetch 0|0:set nx_loadDrawMs 100|0:set nx_pakSmallRead 1|0:set nx_logAsync 0"
+          "|0:set nx_texStage 1")
 STATES = [
-    ("W", "warm-up: the first loads read a cold card (not compared)", ALL_ON + "|0:set nx_logAsync 0"),
-    ("A", "log flushed by the main thread (nx_logAsync 0)", ALL_ON + "|0:set nx_logAsync 0"),
-    ("B", "log written by its own thread (nx_logAsync 1)", ALL_ON + "|0:set nx_logAsync 1"),
-    ("C", "nx_logAsync 0 again", ALL_ON + "|0:set nx_logAsync 0"),
-    ("D", "nx_logAsync 1 again", ALL_ON + "|0:set nx_logAsync 1"),
+    ("A", "handheld", ALL_ON),
 ]
+# Before each state, the mode it needs: (mode, seconds to wait). The wait runs
+# in play, at the end of the state before (the warm-up for D).
+MODES = {}
 
 
 def enter_map(m, lab):
@@ -48,22 +58,30 @@ def still(label, secs=6):
                      "0:screenshotJPEG"])
 
 
-HEADER = """# Return to Castle NX -- console test session kit13 (docs/TESTING.md, LEIA-ME.txt).
-# Since kit12: nx_logAsync (the log written by its own thread) and RTC_FS_CENSUS
-# (every SD card request counted). Automatic from start to end: a warm-up pair of
-# loads, then four states of two loads each (escape1, forest), each standing
-# still and then playing a scripted stretch: nx_logAsync 0, 1, 0, 1. The game
-# quits by itself. Logs: sdmc:/return-to-castle/logs/
+HEADER = """# Return to Castle NX -- console test session kit16 (docs/TESTING.md, LEIA-ME.txt).
+# Since kit15: two CPU cuts for dam (dynamic lights in NEON, splines' distances
+# summed once), each switched on and off while standing still, handheld. Start
+# the game out of the dock and leave it there; nothing to press. dam, then
+# escape1. The game quits by itself.
+# Logs: sdmc:/return-to-castle/logs/
 """
 
 
 def build(error_dialog):
     steps = ["15000:@mark main menu" if not QUICK else "8000:@mark main menu"]
+    # The warm-up: the first loads read a cold card; not compared.
+    steps += ["0:@mark state W: warm-up (not compared)", ALL_ON, enter_map("escape1", "W")]
     for lab, what, cvars in STATES:
+        if lab in MODES:
+            mode, secs = MODES[lab]
+            steps += [f"0:@waitmode {mode} {10 if QUICK else secs}"]
         steps += [f"0:@mark state {lab}: {what}", cvars]
         for m in MAPS:
-            steps += [enter_map(m, lab), still(f"{m}-{lab}"), play(f"{m}-{lab}p")]
-    steps += ["0:set nx_abLabel -", "0:set nx_logAsync 0", "0:@mark session done", "3000:quit"]
+            steps += [enter_map(m, lab)]
+            for v, n in ORDER:
+                steps += [CUTS[v], "1000:@mark cuts " + str(v), still(f"{m}-{lab}{v}{n}", 8)]
+            steps += [CUTS[1]]
+    steps += ["0:set nx_abLabel -", "0:@mark session done", "3000:quit"]
     script = "|".join(steps)
     settings = [
         "RTC_ARGS=+set developer 0", "RTC_PERF_LOG=1", "RTC_PROFILE=2", "RTC_CORES_LOG=5", "RTC_SYS_LOG=10",

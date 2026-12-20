@@ -205,6 +205,9 @@ static void NX_PadFrame( int now )
 //   @hold k ms       hold key k for ms
 //   @mark text       a [RTC-MARK] line
 //   @mem             a [RTC-MEM] line
+//   @waitmode docked|handheld [s]
+//                    until the console is in that mode (60); while it waits, a
+//                    line on screen every 5 s says what to do; logs the result
 //===================================================================
 
 static char *nxCmdNext;      // rest of the script, inside nx_settings.cmdScript
@@ -341,6 +344,27 @@ static qboolean NX_CmdAction( const char *step, int now )
 		return qtrue;
 	}
 
+	if ( !Q_stricmp( name, "waitmode" ) ) {
+		qboolean docked = !Q_stricmp( a1, "docked" );
+		int timeout = a2[0] ? atoi( a2 ) * 1000 : 60000;
+		qboolean now_docked = appletGetOperationMode() == AppletOperationMode_Console;
+		if ( now_docked == docked ) {
+			NX_LogPrintf( "[RTC-CMD] @waitmode: %s after %d ms\n", docked ? "docked" : "handheld", elapsed );
+			return qtrue;
+		}
+		if ( elapsed >= timeout ) {
+			NX_LogPrintf( "[RTC-CMD] error: @waitmode gave up after %d ms, still %s\n", elapsed,
+				now_docked ? "docked" : "handheld" );
+			return qtrue;
+		}
+		if ( now - nxCmdLastAction >= 5000 || elapsed < 50 ) {
+			nxCmdLastAction = now;
+			Com_Printf( "^3TEST: %s\n", docked ? "put the console in the dock now (TV)"
+				: "take the console out of the dock now (handheld)" );
+		}
+		return qfalse;
+	}
+
 	if ( !Q_stricmp( name, "mem" ) ) {
 		NX_SysLogMemory( "script" );
 		return qtrue;
@@ -410,6 +434,7 @@ void NX_Frame( void )
 	static qboolean started, exiting;
 	static int startTime, lastFlush, lastPerf, perfFrames, perfMaxMsec, lastFrame;
 	static char lastMap[MAX_QPATH];
+	static int lastServerId;   // sv_serverid changes with every load, the same map's too
 	static u64 lastTick;
 	int now = Sys_Milliseconds();
 	u64 tick = armGetSystemTick();
@@ -451,9 +476,11 @@ void NX_Frame( void )
 	// A map finished loading.
 	if ( Cvar_VariableIntegerValue( "sv_running" ) ) {
 		const char *map = Cvar_VariableString( "mapname" );
+		int serverId = Cvar_VariableIntegerValue( "sv_serverid" );
 
-		if ( map[0] && Q_stricmp( map, lastMap ) ) {
+		if ( map[0] && ( Q_stricmp( map, lastMap ) || serverId != lastServerId ) ) {
 			Q_strncpyz( lastMap, map, sizeof( lastMap ) );
+			lastServerId = serverId;
 			// The map was loaded inside this frame, so its length is the load time.
 			nxLevelCount++;
 			NX_LogPrintf( "[RTC-LEVEL] %s (load frame %.0f ms)\n", lastMap, frameMs );

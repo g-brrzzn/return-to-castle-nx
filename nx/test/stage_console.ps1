@@ -2,7 +2,9 @@
 Return to Castle NX - stage a console test session (after recomp-playbook
 tools/stage_console.py).
 
-    powershell -File nx/test/stage_console.ps1 -Label kit1
+    powershell -File nx/test/stage_console.ps1 -Label kit1 [-Pgo]
+
+-Pgo builds with the merged profile (make -C nx PGO=use, docs/BUILDING.md).
 
 Builds the app with the label in its version (the log's first line shows it),
 then makes release/console-<label>/:
@@ -16,7 +18,8 @@ then makes release/console-<label>/:
 Refuses to reuse a label whose ELF differs (two builds must not share a label).
 #>
 param(
-    [Parameter(Mandatory = $true)][string]$Label
+    [Parameter(Mandatory = $true)][string]$Label,
+    [switch]$Pgo
 )
 
 $ErrorActionPreference = "Stop"
@@ -27,10 +30,12 @@ if (-not (Test-Path $bash)) { Write-Error "devkitPro MSYS2 not found at $bash"; 
 
 # Build with the label in the version. nx_main.o holds the version string and
 # does not depend on it, so rebuild it.
-Remove-Item (Join-Path $repo "SP\build-nx\release-switch-aarch64\client\nx_main.o") -ErrorAction SilentlyContinue
+$buildDir = if ($Pgo) { "build-nx-pgo" } else { "build-nx" }
+$pgoArg = if ($Pgo) { " PGO=use" } else { "" }
+Remove-Item (Join-Path $repo "SP\$buildDir\release-switch-aarch64\client\nx_main.o") -ErrorAction SilentlyContinue
 $repoUnix = '/' + $repo.Path.Substring(0, 1).ToLower() + ($repo.Path.Substring(2) -replace '\\', '/')
 $env:MSYSTEM = "MSYS"
-& $bash -lc "cd '$repoUnix' && export DEVKITPRO=/opt/devkitpro && make -C nx -j8 APP_VERSION=0.1.0-$Label NX_VERSION=$Label-`$(git describe --always --dirty)"
+& $bash -lc "cd '$repoUnix' && export DEVKITPRO=/opt/devkitpro && make -C nx -j8$pgoArg APP_VERSION=0.1.0-$Label NX_VERSION=$Label-`$(git describe --always --dirty)"
 if ($LASTEXITCODE -ne 0) { Write-Error "build failed"; exit 1 }
 
 $nro = Join-Path $repo "release\return-to-castle-nx.nro"

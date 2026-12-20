@@ -425,6 +425,7 @@ void NX_SysFrame( void )
 {
 	static int lastLog;
 	static cvar_t *nx_gpuBoost, *nx_perfConfig, *nx_gpuClockMHz, *nx_cpuClockMHz, *nx_pakPrefetchCvar, *nx_pakSmallReadCvar;
+	static cvar_t *nx_texStageCvar;
 	static qboolean firstCheck = qtrue;
 	int now = Sys_Milliseconds();
 
@@ -436,6 +437,7 @@ void NX_SysFrame( void )
 		nx_cpuBoost = Cvar_Get( "nx_cpuBoost", "1", 0 );
 		nx_pakPrefetchCvar = Cvar_Get( "nx_pakPrefetch", "0", CVAR_ARCHIVE );
 		nx_pakSmallReadCvar = Cvar_Get( "nx_pakSmallRead", "1", CVAR_ARCHIVE );
+		nx_texStageCvar = Cvar_Get( "nx_texStage", "1", CVAR_ARCHIVE );
 		nx_gpuClockMHz->modified = qfalse;
 		nx_cpuClockMHz->modified = qfalse;
 		nx_cpuBoost->modified = qfalse;
@@ -448,6 +450,7 @@ void NX_SysFrame( void )
 	}
 	nx_pakPrefetch = nx_pakPrefetchCvar->integer;
 	nx_pakSmallRead = nx_pakSmallReadCvar->integer;
+	nx_texStage = nx_texStageCvar->integer;
 
 	{
 		// The whole of a map's load on the client's side: kit6 had the boost
@@ -497,6 +500,7 @@ void NX_SysFrame( void )
 					NX_LogPrintf( "[RTC-LOAD] small reads (nx_pakSmallRead %d): %u headers read in %u KB instead of %u KB\n",
 						nx_pakSmallRead, reads, kb, reads * 64 );
 				}
+				NX_TexStageTrim( "load settled" );
 				nxLoadDrawn = nxLoadSkipped = 0;
 			}
 		}

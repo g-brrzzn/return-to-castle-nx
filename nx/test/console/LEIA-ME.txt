@@ -1,25 +1,27 @@
-RETURN TO CASTLE NX - SESSAO DE TESTE NO CONSOLE (kit13)
+RETURN TO CASTLE NX - SESSAO DE TESTE NO CONSOLE (kit16)
 ========================================================
 
 O que este kit mede:
-- O LOG DO JOGO gravado por uma thread propria em vez do jogo parar a cada
-  segundo para grava-lo no cartao. O jogo alterna os dois jeitos sozinho
-  (0, 1, 0, 1) para comparar carregamentos e quadros.
-- TODO ACESSO AO CARTAO SD contado, com o tempo real de cada um (leituras,
-  aberturas de arquivo, consultas), em cada carregamento e no jogo.
-Tudo automatico, ~6 min. O jogo fecha sozinho no fim.
+- Dois cortes de CPU para o comeco do dam, que no dock rodava a 34 fps:
+  as luzes dinamicas calculadas 4 vertices por vez e as curvas dos
+  holofotes sem recalcular o comprimento a cada frame.
+- Cada corte e ligado e desligado com o jogador parado, no dam e no
+  escape1, so no portatil (o tempo de CPU que o corte economiza e o mesmo
+  no dock). Ninguem anda (no kit15 a caminhada no dam fazia o mapa
+  recarregar).
+Tudo automatico, ~3 min. O jogo fecha sozinho no fim.
 Basta trocar o .nro e o env.txt pelos deste kit (os paks continuam).
 
 ANTES DE COMECAR
 ----------------
 1. Copie o conteudo da pasta "sd" deste kit para a RAIZ do cartao SD.
-2. Console no modo PORTATIL, fora do dock, bateria acima de 30%.
+2. Bateria acima de 30%. O console fica FORA do dock a sessao inteira.
 
-A SESSAO (~6 min, nao toque em nada)
+A SESSAO (~3 min, nada para apertar)
 ------------------------------------
-3. Abra o jogo PELO TITLE OVERRIDE (segure R ao abrir um jogo instalado).
-4. Ele carrega escape1 e forest 10 vezes ao todo; em cada mapa fica parado
-   uns segundos e depois anda e vira sozinho.
+3. Com o console FORA DO DOCK, abra o jogo PELO TITLE OVERRIDE (segure R ao
+   abrir um jogo instalado). Nao aperte nada: ele carrega o escape1 sozinho.
+4. Depois carrega o dam e o escape1 e fica parado em cada um.
 5. No fim ele fecha sozinho e volta ao menu. Se ficar parado mais de 2 min
    numa tela, feche (HOME, depois X no jogo) e mande os logs assim mesmo.
 
