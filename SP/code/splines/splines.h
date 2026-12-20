@@ -200,6 +200,8 @@ void clearSpline() {
 		delete splinePoints[i];
 	}
 	splinePoints.Clear();
+	splineDist.Clear();   // Return to Castle NX: the distances along it go with it
+	splineTotal = 0.0f;
 }
 
 void parse( const char *( *text ) );
@@ -292,6 +294,16 @@ void addSegmentTime( int index, int time ) {
 
 float totalDistance();
 
+// Return to Castle NX: the distances along the spline, summed once when it is
+// built (buildSpline) instead of on every call: totalDistance() and
+// idSplinePosition::getPosition walked the whole spline each frame for every
+// light that follows one (dam's searchlights). The sums keep the old order
+// and types, so the results are the same.
+int segmentAtDistance( double d );
+double segmentDistance( int index ) {
+	return splineDist[index];
+}
+
 static idVec3 zero;
 
 int getActiveSegment() {
@@ -345,6 +357,8 @@ float calcSpline( int step, float tension );
 idList<idVec3*> controlPoints;
 idList<idVec3*> splinePoints;
 idList<double> splineTime;
+idList<double> splineDist;   // Return to Castle NX: distance from point 0 to point i, as a double
+float splineTotal;           // Return to Castle NX: the whole length, summed in float as totalDistance() did
 idVec3 *selected;
 idVec3 pathColor, segmentColor, controlColor, activeColor;
 float granularity;

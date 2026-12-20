@@ -29,6 +29,20 @@ If you have questions concerning this license or the applicable additional terms
 #include "q_splineshared.h"
 #include "splines.h"
 
+// Return to Castle NX: nx_splineCache (nx/code/nx_spline.c); elsewhere the
+// distances summed once, always.
+#ifdef __SWITCH__
+extern "C" int NX_SplineCache( void );
+extern "C" void NX_SplineCheck( int same );
+#else
+static int NX_SplineCache( void ) {
+	return 1;
+}
+static void NX_SplineCheck( int same ) {
+	(void)same;
+}
+#endif
+
 extern "C" {
 int FS_Write( const void *buffer, int len, fileHandle_t f );
 long FS_ReadFile( const char *qpath, void **buffer );
@@ -253,6 +267,28 @@ void idSplineList::buildSpline() {
 			splinePoints.Append( new idVec3( x, y, z ) );
 		}
 	}
+
+	// Return to Castle NX: the distances along it, once (see splines.h).
+	{
+		float total = 0.0f;
+		double soFar = 0.0;
+		idVec3 temp;
+		int count = splinePoints.Num();
+
+		splineDist.Clear();
+		if ( count > 0 ) {
+			splineDist.Append( 0.0 );
+		}
+		for ( int i = 1; i < count; i++ ) {
+			temp = *splinePoints[i - 1];
+			temp -= *splinePoints[i];
+			float len = temp.Length();
+			total += len;
+			soFar += len;
+			splineDist.Append( soFar );
+		}
+		splineTotal = total;
+	}
 	dirty = false;
 	//Com_Printf("Spline build took %f seconds\n", (float)(Sys_Milliseconds() - start) / 1000);
 }
@@ -317,14 +353,19 @@ void idSplineList::draw( bool editMode ) {
 
 float idSplineList::totalDistance() {
 
-	// FIXME: save dist and return
-	//
 	if ( controlPoints.Num() == 0 ) {
 		return 0.0;
 	}
 
 	if ( dirty ) {
 		buildSpline();
+	}
+
+	// Return to Castle NX: summed in buildSpline, in the same order
+	// (nx_splineCache 1, the default; 0 sums it here, as before; 2 both).
+	int mode = NX_SplineCache();
+	if ( mode == 1 ) {
+		return splineTotal;
 	}
 
 	float dist = 0.0;
@@ -335,7 +376,31 @@ float idSplineList::totalDistance() {
 		temp -= *splinePoints[i];
 		dist += temp.Length();
 	}
+	if ( mode == 2 ) {
+		NX_SplineCheck( dist == splineTotal );
+	}
 	return dist;
+}
+
+// Return to Castle NX: the first point i >= 1 whose distance from point 0 is
+// at least d, numSegments() if none (and 1 for fewer than two points): what
+// idSplinePosition::getPosition's loop stopped at, found by bisection.
+int idSplineList::segmentAtDistance( double d ) {
+	int count = splineDist.Num();
+	int lo = 1, hi = count;
+
+	if ( count < 2 ) {
+		return 1;
+	}
+	while ( lo < hi ) {
+		int mid = ( lo + hi ) / 2;
+		if ( splineDist[mid] >= d ) {
+			hi = mid;
+		} else {
+			lo = mid + 1;
+		}
+	}
+	return lo;
 }
 
 void idSplineList::initPosition( long bt, long totalTime ) {
@@ -1371,22 +1436,40 @@ const idVec3 *idSplinePosition::getPosition( long t ) {
 
 	double lastDistance1,lastDistance2;
 	lastDistance1 = lastDistance2 = 0;
-	//FIXME: calc distances on spline build
-	idVec3 temp;
 	int count = target.numSegments();
 	// TTimo fixed MSVCism
 	int i;
-	for ( i = 1; i < count; i++ ) {
-		temp = *target.getSegmentPoint( i - 1 );
-		temp -= *target.getSegmentPoint( i );
-		tempDistance += temp.Length();
-		if ( i & 1 ) {
-			lastDistance1 = tempDistance;
-		} else {
-			lastDistance2 = tempDistance;
+	// Return to Castle NX: the walk along the spline summing each segment, as
+	// a lookup of the distances summed when it was built. Where the walk
+	// stopped at point i, it held the distances to points i - 1 and i.
+	int mode = NX_SplineCache();
+	if ( mode == 1 ) {
+		i = target.segmentAtDistance( targetDistance );
+		if ( i < count ) {
+			lastDistance1 = target.segmentDistance( i - 1 );
+			lastDistance2 = target.segmentDistance( i );
 		}
-		if ( tempDistance >= targetDistance ) {
-			break;
+	} else {
+		idVec3 temp;
+		for ( i = 1; i < count; i++ ) {
+			temp = *target.getSegmentPoint( i - 1 );
+			temp -= *target.getSegmentPoint( i );
+			tempDistance += temp.Length();
+			if ( i & 1 ) {
+				lastDistance1 = tempDistance;
+			} else {
+				lastDistance2 = tempDistance;
+			}
+			if ( tempDistance >= targetDistance ) {
+				break;
+			}
+		}
+		if ( mode == 2 ) {
+			int j = target.segmentAtDistance( targetDistance );
+			double lo = lastDistance1 < lastDistance2 ? lastDistance1 : lastDistance2;
+			double hi = lastDistance1 < lastDistance2 ? lastDistance2 : lastDistance1;
+			NX_SplineCheck( j == i && ( i >= count ||
+				( lo == target.segmentDistance( i - 1 ) && hi == target.segmentDistance( i ) ) ) );
 		}
 	}
 

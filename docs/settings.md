@@ -45,6 +45,8 @@ RTC_ARGS=+set nx_gyro 1
 | `nx_autoResolution` | `1` | yes | The resolution follows the mode: 1280x720 handheld, 1920x1080 docked, with a video restart on docking and undocking |
 | `nx_resolutionScale` | `1` | yes | Render below the screen's size (0.25-1, sizes rounded to multiples of 4); the system scales it up. Applied at the next video restart (`nx_vidRestart`) |
 | `nx_videoDefaults` | `0` → current | yes | Version of the port's video defaults applied once (below) |
+| `nx_dlightNeon` | `1` | yes | The dynamic lights' vertex loop in NEON (`nx_dlight.c`). `0`: the engine's loop; `2`: both, the engine's result used and the differences counted (`[RTC-DLIGHT]`). Only with `r_dlightBacks 1` |
+| `nx_splineCache` | `1` | yes | A spline's distances summed once when it is built, not on every call (dam's searchlights). `0`: summed on every call; `2`: both, the old result used and the differences counted (`[RTC-SPLINE]`) |
 | `nx_drawRange` | `1` | yes | Give Mesa each draw's vertex range (`glDrawRangeElements`) so it does not scan the indices |
 | `nx_flareAsync` | `1` | yes | Lens flares: 1 occlusion queries read two frames later (no wait), 0 the engine's depth read (waits for the GPU every flare), 2 the query read at once, 3 no depth test |
 

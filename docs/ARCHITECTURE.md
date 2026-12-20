@@ -37,7 +37,8 @@ Each is marked with a "Return to Castle NX" comment:
 | `SP/code/ui/ui_shared.c` | Clicking a text field opens the software keyboard (`NX_TextInput`) instead of waiting for a physical one. |
 | `SP/code/renderer/tr_backend.c` | Marks each 3D scene for the GPU timing (`NX_GpuScene`), and each change of the kind of surface for the GPU timeline (`NX_GpuMark`); no `glFinish` at the swap in frames without a 3D view (menus, loading screens) unless `r_finish` is 1. |
 | `SP/code/renderer/tr_flares.c` | A flare's visibility from an occlusion query read 2 frames later (`nx_flares.c`) instead of a depth read that waits for the GPU. |
-| `SP/code/renderer/tr_shade.c` | `R_DrawElements` gives Mesa the vertex range (`glDrawRangeElements`, `nx_draw.c`), so it does not scan the indices for it. |
+| `SP/code/renderer/tr_shade.c` | `R_DrawElements` gives Mesa the vertex range (`glDrawRangeElements`, `nx_draw.c`), so it does not scan the indices for it. `ProjectDlightTexture_scalar` asks `NX_DlightVerts()` for its vertex loop first (`nx_dlight.c`). |
+| `SP/code/splines/splines.cpp`, `splines.h` | A spline's distances are summed once when it is built: `totalDistance()` returns the sum and `idSplinePosition::getPosition` finds its point by bisection (`nx_splineCache`, `nx_spline.c`). |
 | `SP/code/ui/ui_main.c` | In the in-game menu: X quick save, Y quick load with a question first, and their hint; the Save page's name field filled with the map, date and time. |
 | `SP/code/sdl/sdl_input.c` (2) | No `SDL_StartTextInput` on the Switch: SDL shows the system keyboard for it. |
 | `SP/code/sdl/sdl_input.c` | Keeps the open controller when SDL announces another npad slot (it announces all 8 at start). |
@@ -62,6 +63,8 @@ Each is marked with a "Return to Castle NX" comment:
 | `nx_cores.c` | Core and thread use (`RTC_CORES_LOG`): a thread on each application core reads its idle time; `--wrap=threadCreate` catches every thread created and who created it |
 | `nx_fscensus.c` | SD card requests (`RTC_FS_CENSUS`): `--wrap` on libnx's file calls counts every card access from any library, with bytes and time, main thread apart |
 | `nx_draw.c` | `glDrawRangeElements` for the renderer's draws (`nx_drawRange`) |
+| `nx_dlight.c` | The dynamic lights' vertex loop in NEON, four vertices at a time, the same result as the engine's (`nx_dlightNeon`; `2` computes both and counts the differences) |
+| `nx_spline.c` | The switch for the splines' distances summed once (`nx_splineCache`; `2` computes both and counts the differences) |
 | `nx_texstage.c` | `--wrap` of Mesa's `nvc0_miptree_transfer_map`/`_unmap`, `nouveau_bo_new`, `nouveau_bo_ref`, `nouveau_fence_unref_bo` and `GLimp_Shutdown`: a texture upload's staging buffer object, once its copy's fence has passed, goes to a cache for the next upload of the same size (`nx_texStage`); Mesa and libdrm_nouveau are not rebuilt |
 | `nx_crc.c` | `--wrap=crc32`: zlib's CRC of every file read from a pk3 on the CPU's CRC32 instructions (same polynomial, self-checked against zlib's at the first call) |
 | `nx_pgo.c` | Only in the `PGO=gen` build: writes every object's profile counts to the card every 60 s and at exit ([BUILDING.md](BUILDING.md#profile-guided-optimisation-pgo)) |

@@ -1,11 +1,14 @@
-RETURN TO CASTLE NX - SESSAO DE TESTE NO CONSOLE (kit15)
+RETURN TO CASTLE NX - SESSAO DE TESTE NO CONSOLE (kit16)
 ========================================================
 
 O que este kit mede:
-- Um build com PGO (otimizacao guiada por perfil): o mesmo jogo, compilado
-  com o perfil de uma partida. Comparado com o kit14 nos mesmos mapas.
-- O JOGO NO DOCK (TV, 1920x1080) andando: escape1, forest e dam.
-Quase tudo automatico, ~9 min. O jogo fecha sozinho no fim.
+- Dois cortes de CPU para o comeco do dam, que no dock rodava a 34 fps:
+  as luzes dinamicas calculadas 4 vertices por vez e as curvas dos
+  holofotes sem recalcular o comprimento a cada frame.
+- Cada corte e ligado e desligado com o jogador parado, no dam e no
+  escape1, no dock e no portatil. Ninguem anda (no kit15 a caminhada no
+  dam fazia o mapa recarregar).
+Quase tudo automatico, ~6 min. O jogo fecha sozinho no fim.
 Basta trocar o .nro e o env.txt pelos deste kit (os paks continuam).
 
 ANTES DE COMECAR
@@ -13,19 +16,19 @@ ANTES DE COMECAR
 1. Copie o conteudo da pasta "sd" deste kit para a RAIZ do cartao SD.
 2. Bateria acima de 30%. Deixe o dock ligado na TV, mas o console FORA dele.
 
-A SESSAO (~9 min, dois passos manuais)
+A SESSAO (~6 min, dois passos manuais)
 --------------------------------------
 3. Com o console FORA DO DOCK, abra o jogo PELO TITLE OVERRIDE (segure R ao
    abrir um jogo instalado). Nao aperte nada: ele carrega o escape1 sozinho.
 4. Ja dentro do jogo, quando aparecer no canto da tela, em amarelo,
    "TEST: put the console in the dock now (TV)",
    COLOQUE O CONSOLE NO DOCK.
-5. Na TV ele carrega escape1, forest e dam, fica parado e anda sozinho
-   (~3 min).
-6. No dam, quando aparecer em amarelo
+5. Na TV ele carrega o dam e depois o escape1 e fica parado em cada um
+   (~1 min e meio).
+6. No escape1, quando aparecer em amarelo
    "TEST: take the console out of the dock now (handheld)",
    TIRE O CONSOLE DO DOCK e segure-o normalmente.
-7. Dai em diante e automatico: os tres mapas mais duas vezes no portatil.
+7. Dai em diante e automatico: dam e escape1 de novo, no portatil.
 8. No fim ele fecha sozinho e volta ao menu. Se ficar parado mais de 2 min
    numa tela, feche (HOME, depois X no jogo) e mande os logs assim mesmo.
 

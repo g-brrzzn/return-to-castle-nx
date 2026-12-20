@@ -53,7 +53,7 @@ NX_ENGINE_OBJS = $(B)/client/nx_main.o $(B)/client/nx_modules.o \
 	$(B)/client/nx_textinput.o $(B)/client/nx_gyro.o $(B)/client/nx_aimassist.o $(B)/client/nx_look.o $(B)/client/nx_rumble.o $(B)/client/nx_stats.o \
 	$(B)/client/nx_sys.o $(B)/client/nx_watchdog.o \
 	$(B)/client/nx_profiler.o $(B)/client/nx_flares.o \
-	$(B)/client/nx_cores.o $(B)/client/nx_draw.o $(B)/client/nx_gputime.o \
+	$(B)/client/nx_cores.o $(B)/client/nx_dlight.o $(B)/client/nx_draw.o $(B)/client/nx_spline.o $(B)/client/nx_gputime.o \
 	$(B)/client/nx_fscensus.o $(B)/client/nx_texstage.o $(B)/client/nx_crc.o \
 	$(B)/client/nx_pgo.o
 Q3OBJ += $(NX_ENGINE_OBJS)

@@ -189,6 +189,7 @@ never a copy). Exit code 0 means the run reached its exit with no `[RTC-CRASH]` 
 | `controlopts` | Your game files | Controls > Misc's rows on both Controls pages (Aim Assist, Look Speed, Invert Look turned on with A, Gyro Aiming, Vibration); a right stick turn at `nx_lookSpeed` 1 and 2 (`viewpos`, about twice the angle); `[RTC-RUMBLE]` lines for luger and MP40 shots, a panzerfaust, a grenade's explosion and its damage (god off), none at `nx_rumble 0` |
 | `menuall` | Your game files | A screenshot of every tab of Options (Controls: Look, Move, Shoot, Misc; System: Graphics, Sound; Game Options: Performance, View) and of the pause menu in game, in the order its `env.txt` lists; run it after any menu change and look at every screenshot |
 | `blackcheck` | Your game files | forest, fresh: a screenshot every eighth of a turn standing, then after a few steps. Count the black pixels with `python nx/tools/black_report.py <screenshots folder> [<another run's>...]` |
+| `damcpu` | Your game files | dam and escape1 at their start, standing still: `nx_dlightNeon` and `nx_splineCache` first in check mode (`[RTC-DLIGHT]`, `[RTC-SPLINE]`: differences counted), then off and on twice, 8 s each, no frame cap, dynamic lights on (a fresh home's first-run preset turns them off). Labels `d*`/`e*` |
 | `pgotrain` | Your game files | The PGO training route: escape1, village1, forest, dam, castle and factory, each loaded, walked and fought through with god on and the enemies fighting back (~45 s each). Run it with `-Nro release/return-to-castle-nx-pgogen.nro -Secs 1000` ([BUILDING.md](BUILDING.md#profile-guided-optimisation-pgo)) |
 | `blackseq` | Your game files | The first eight campaign maps loaded in a row, screenshots in crypt1 and crypt2, then `blackcheck`'s forest screenshots (`-Secs 540`). The emulator's black surfaces after several map loads ([known issues](known-issues.md#black-surfaces-in-the-emulator-after-several-map-loads)) |
 
@@ -214,17 +215,17 @@ builds the app with the label in its version and makes `release/console-kit1/`: 
 The session is generated: `python nx/test/console/make_env.py` writes `nx/test/console/env.txt` and, with the same
 steps and 2 s states, `nx/test/console-quick/env.txt`, which runs in the emulator first to check that the session
 goes through (`emu_run.ps1 -Test console-quick`). Each state is a label (`nx_abLabel`) standing still in the same
-scene; what changes between states happens under the label `-`. The current one (kit15), about 9 minutes,
-built with PGO (`stage_console.ps1 -Pgo`): a warm-up load of escape1 (`W`); in play, `@waitmode docked` asks on
-screen for the console to go into the dock; state `D` (1920x1080) loads escape1, forest and dam, stands still and
-walks in each; in dam's play `@waitmode handheld` asks for it to come out; two identical handheld states (`A`, `B`)
-follow, the same loads, stills and walks as kit14's handheld states. `RTC_FS_CENSUS=10` counts every card request.
-The game quits by itself at the end. `@waitmode` runs in play, where its `TEST:` line is drawn (not over the menus).
-In kit15 state B was lost: dam reloads itself 10-15 s after the scripted walk, and a map command given in that
-window is dropped (`@waitlevel` counts the reload, no pregame screen follows); the next session leaves dam's walk
-out or gives the reload time first.
+scene; what changes between states happens under the label `-`. The current one (kit16), about 6 minutes, the
+normal build: a warm-up load of escape1 (`W`); in play, `@waitmode docked` asks on screen for the console to go into
+the dock; state `D` (1920x1080) loads dam, then escape1, and stands still in each while `nx_dlightNeon` and
+`nx_splineCache` switch together, on and off in the order 1, 0, 0, 1 (labels `dam-D1a`, `dam-D0a`, `dam-D0b`,
+`dam-D1b`; 8 s each), with no reload between; in escape1's play `@waitmode handheld` asks for it to come out, and
+state `A` does the same handheld. No walking: in kit15 dam reloaded itself 10-15 s after the scripted walk, and a
+map command given in that window was dropped (`@waitlevel` counted the reload, no pregame screen followed); standing
+57 s in dam in the emulator, it did not reload. `RTC_FS_CENSUS=10` counts every card request. The game quits by
+itself at the end. `@waitmode` runs in play, where its `TEST:` line is drawn (not over the menus).
 
-Earlier sessions (kit14: `nx_texStage` and the first docked state; kit13: `nx_logAsync`; kit10-12: loads with and without each load change; kit9: the 26 campaign maps; kit8: the gyro's axes, the Save page's name, a start from the album)
+Earlier sessions (kit15: the PGO build and docked walks, forest and dam; kit14: `nx_texStage` and the first docked state; kit13: `nx_logAsync`; kit10-12: loads with and without each load change; kit9: the 26 campaign maps; kit8: the gyro's axes, the Save page's name, a start from the album)
 are in the history of `make_env.py`.
 
 Every line of the log is on: `[perf]` and `[gpu]` every second, the profile, cores and threads every 5 s, battery,

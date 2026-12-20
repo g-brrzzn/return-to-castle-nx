@@ -7,23 +7,29 @@ import os
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')
 QUICK = False
 
-# kit15: the build with profile-guided optimisation (make -C nx PGO=use,
-# trained in the emulator), compared with kit14's handheld states (same maps,
-# same walk, same settings), and docked play: walking, forest and dam.
+# kit16: two CPU cuts for dam at its start, where kit15 docked ran at 34 fps
+# (the main thread's CPU 16.1 ms): the dynamic lights' vertex loop in NEON
+# (nx_dlightNeon) and the splines' distances summed once (nx_splineCache).
+# Both switch at once, without a reload: each map is loaded once per mode and
+# stood still in, the cuts on (1) and off (0) in the order 1, 0, 0, 1 so a
+# drift over the minutes falls on both alike. No walking: dam reloads itself
+# 10-15 s after kit15's walk, and a map command in that window is lost.
 # A warm-up load of escape1 first; in play, the script asks on screen for the
 # console to go into the dock (@waitmode: its line shows in play, not over the
-# menus), then state D (1920x1080) loads escape1, forest and dam, stands still
-# and walks in each; in dam's play it asks for the console to come out, and two
-# identical handheld states (A, B) follow, so the session's own noise shows.
+# menus), then state D (1920x1080): dam, then escape1 (dynamic lights at its
+# start too); in escape1's play it asks for the console to come out, and state
+# A (handheld) does the same. The normal build (no PGO: its profile is for
+# the code before the cuts).
 # If the console never docks or undocks, @waitmode gives up and the session
 # goes on; [RTC-APPLET] and the [RTC-CMD] @waitmode lines say which mode ran.
-MAPS = ["escape1", "forest", "dam"]
+MAPS = ["dam", "escape1"]
+CUTS = {1: "0:set nx_dlightNeon 1|0:set nx_splineCache 1", 0: "0:set nx_dlightNeon 0|0:set nx_splineCache 0"}
+ORDER = [(1, "a"), (0, "a"), (0, "b"), (1, "b")]
 ALL_ON = ("0:set nx_pakPrefetch 0|0:set nx_loadDrawMs 100|0:set nx_pakSmallRead 1|0:set nx_logAsync 0"
           "|0:set nx_texStage 1")
 STATES = [
     ("D", "docked, 1920x1080", ALL_ON),
     ("A", "handheld", ALL_ON),
-    ("B", "handheld again (the session's noise)", ALL_ON),
 ]
 # Before each state, the mode it needs: (mode, seconds to wait). The wait runs
 # in play, at the end of the state before (the warm-up for D).
@@ -54,12 +60,12 @@ def still(label, secs=6):
                      "0:screenshotJPEG"])
 
 
-HEADER = """# Return to Castle NX -- console test session kit15 (docs/TESTING.md, LEIA-ME.txt).
-# Since kit14: the build with profile-guided optimisation. Start the game out of
-# the dock. In play, when the screen says so, put the console in the dock; in
-# dam, when it says so again, take it out. The rest is automatic: escape1,
-# forest and dam docked, then twice in handheld, each standing still and then
-# playing a scripted stretch. The game quits by itself.
+HEADER = """# Return to Castle NX -- console test session kit16 (docs/TESTING.md, LEIA-ME.txt).
+# Since kit15: two CPU cuts for dam (dynamic lights in NEON, splines' distances
+# summed once), each switched on and off while standing still. Start the game
+# out of the dock. In play, when the screen says so, put the console in the
+# dock; in escape1, when it says so again, take it out. The rest is automatic:
+# dam and escape1 docked, then in handheld. The game quits by itself.
 # Logs: sdmc:/return-to-castle/logs/
 """
 
@@ -74,7 +80,10 @@ def build(error_dialog):
             steps += [f"0:@waitmode {mode} {10 if QUICK else secs}"]
         steps += [f"0:@mark state {lab}: {what}", cvars]
         for m in MAPS:
-            steps += [enter_map(m, lab), still(f"{m}-{lab}"), play(f"{m}-{lab}p")]
+            steps += [enter_map(m, lab)]
+            for v, n in ORDER:
+                steps += [CUTS[v], "1000:@mark cuts " + str(v), still(f"{m}-{lab}{v}{n}", 8)]
+            steps += [CUTS[1]]
     steps += ["0:set nx_abLabel -", "0:@mark session done", "3000:quit"]
     script = "|".join(steps)
     settings = [
