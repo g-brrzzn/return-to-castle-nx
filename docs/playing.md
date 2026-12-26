@@ -52,9 +52,10 @@ may not fit there. **UNVERIFIED**: not tried.
 - The layout is applied once and saved with your settings, so changes made in the game's controls menu stay.
 - **Aim assist:** near an enemy the right stick turns slower, and while either stick moves the view turns a little
   toward him (never on its own). Options > Controls > Misc > Aim Assist sets how much, from off (left end) to the
-  most; it starts in the middle. Friendly characters are left alone.
-- **Options > Controls > Misc** also has Look Speed (the right stick's turning), Invert Look, Gyro Aiming (off; its
-  axes are not yet checked on a console) and Vibration (shots, damage, explosions nearby; off at the left end)
+  most; it starts in the middle. In the upper half it is clearly stronger, and when a new enemy comes near the
+  crosshair while you aim, the view takes a short quick pull onto him. Friendly characters are left alone.
+- **Options > Controls > Misc** also has Look Speed (the right stick's turning), Invert Look, Gyro Aiming (off), Gyro
+  Sensitivity and Vibration (shots, damage, explosions nearby; off at the left end)
   ([settings](settings.md#controls)).
 
 ## Saves and settings

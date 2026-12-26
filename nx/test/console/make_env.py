@@ -7,6 +7,8 @@ import os
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')
 QUICK = False
 
+# kit17: kit16's session (it did not run on a console), then the gyro and the
+# aim assist by hand (below).
 # kit16: two CPU cuts for dam at its start, where kit15 docked ran at 34 fps
 # (the main thread's CPU 16.1 ms): the dynamic lights' vertex loop in NEON
 # (nx_dlightNeon) and the splines' distances summed once (nx_splineCache).
@@ -58,13 +60,47 @@ def still(label, secs=6):
                      "0:screenshotJPEG"])
 
 
-HEADER = """# Return to Castle NX -- console test session kit16 (docs/TESTING.md, LEIA-ME.txt).
+HEADER = """# Return to Castle NX -- console test session kit17 (docs/TESTING.md, LEIA-ME.txt).
 # Since kit15: two CPU cuts for dam (dynamic lights in NEON, splines' distances
-# summed once), each switched on and off while standing still, handheld. Start
-# the game out of the dock and leave it there; nothing to press. dam, then
-# escape1. The game quits by itself.
+# summed once), each switched on and off while standing still, handheld; the
+# gyro's rework and a stronger aim assist. Start the game out of the dock and
+# leave it there; nothing to press until the gyro part. dam, then escape1.
+# Then escape1 again for the gyro and the aim assist: the lines on
+# screen say when to leave the console on a table, hold it still and turn it
+# slowly; after that, free play. Quit from HOME when done.
 # Logs: sdmc:/return-to-castle/logs/
 """
+
+
+def say_for(text, secs):
+    # The line on screen every 5 s for secs (the notify lines fade).
+    every = 2 if QUICK else 5
+    n = max(1, secs // every)
+    return "|".join([f"0:@say {text}"] + [f"{every * 1000}:@say {text}" for _ in range(n - 1)] + [f"{every * 1000}:@mark said"])
+
+
+def gyro_part():
+    # The gyro (nx_gyroLog 1: how far it turned the view every 0.5 s) at rest,
+    # held still and turned slowly, each under its own label; then free play
+    # with the aim assist at its most (nx_aimAssistLog 1), quit from HOME.
+    # nx_gyroDrift is archived: a config saved by the first version of the
+    # rework keeps 0 (loose) over the new default, so it is set here.
+    hold = 4 if QUICK else 15
+    return "|".join([
+        "0:@mark state G: gyro and aim assist by hand",
+        "0:set nx_abLabel LG", "2000:spdevmap escape1", "0:@waitlevel 240", "0:set nx_abLabel -",
+        "1000:@cursor -2000 -2000", "300:@cursor 600 450", "500:@key mouse1", "1000:@skipcam 60",
+        "0:@waitgame 60", "0:god",
+        "0:set nx_gyro 1", "0:set nx_gyroDrift 1", "0:set nx_gyroLog 1", "0:set nx_aimAssist 1", "0:set nx_aimAssistLog 1",
+        say_for("GIROSCOPIO - ponha o console na mesa e nao toque nele", 5),
+        "0:set nx_abLabel gyro-rest", say_for("console na mesa - nao toque", hold), "0:set nx_abLabel -",
+        say_for("agora segure o console o mais parado que conseguir", 5),
+        "0:set nx_abLabel gyro-still", say_for("segure parado", hold), "0:set nx_abLabel -",
+        say_for("agora gire devagar para a esquerda e para a direita", 5),
+        "0:set nx_abLabel gyro-slow", say_for("gire devagar", hold), "0:set nx_abLabel -",
+        "0:set nx_abLabel free",
+        say_for("JOGO LIVRE - giroscopio ligado e mira assistida no maximo - saia pelo HOME quando terminar", 15),
+    ])
 
 
 def build(error_dialog):
@@ -81,11 +117,13 @@ def build(error_dialog):
             for v, n in ORDER:
                 steps += [CUTS[v], "1000:@mark cuts " + str(v), still(f"{m}-{lab}{v}{n}", 8)]
             steps += [CUTS[1]]
-    steps += ["0:set nx_abLabel -", "0:@mark session done", "3000:quit"]
+    steps += ["0:set nx_abLabel -", "0:@mark automatic part done", gyro_part()]
+    if QUICK:
+        steps += ["10000:set nx_abLabel -", "0:@mark session done", "3000:quit"]
     script = "|".join(steps)
     settings = [
         "RTC_ARGS=+set developer 0", "RTC_PERF_LOG=1", "RTC_PROFILE=2", "RTC_CORES_LOG=5", "RTC_SYS_LOG=10",
-        "RTC_HITCH_MS=50", "RTC_HANG_SECS=5", "RTC_FS_CENSUS=10", "RTC_AUTO_EXIT_SECS=900", f"RTC_ERROR_DIALOG={error_dialog}", "RTC_MESA_CACHE=1",
+        "RTC_HITCH_MS=50", "RTC_HANG_SECS=5", "RTC_FS_CENSUS=10", f"RTC_AUTO_EXIT_SECS={300 if QUICK else 2400}", f"RTC_ERROR_DIALOG={error_dialog}", "RTC_MESA_CACHE=1",
         "RTC_CMD_SCRIPT=" + script,
     ]
     return script, HEADER + "\n".join(settings) + "\n"

@@ -16,7 +16,13 @@ GPLv3 with the additional terms in SP/COPYING.txt.
 //   - slows the right stick's turning while the crosshair is in that cone,
 //     the more the closer to the enemy (friction: easier to stop on him);
 //   - while either stick moves, turns the view a little toward him (a pull
-//     that never acts on its own: with the sticks still nothing moves).
+//     that never acts on its own: with the sticks still nothing moves);
+//   - above 0.5, when a new enemy comes into the cone while a stick moves, a
+//     short quick pull onto him (the snap: up to ~90 % of the way in 150 ms
+//     at 1), again only while a stick moves.
+// Up to 0.5 the strength scales friction and pull as in v1.2.0; above it both
+// grow faster (friction to 75 %, the pull to 12 a second and a wider reach at
+// 1), so the top of the slider is clearly stronger.
 // Enemies: AI characters not on the player's team and not neutral (the
 // entity's teamNum is the AI's team). The gyro and the menus are untouched.
 //
@@ -37,9 +43,34 @@ float nx_aimAssistStrength;
 
 static cvar_t *nx_aimAssist, *nx_aimAssistLog;
 
-#define NX_AIM_FRICTION 0.6f    // the most the turning slows, at full strength on the target
-#define NX_AIM_PULL     5.0f    // the share of the error turned per second, at full strength
 #define NX_AIM_STALE_MS 150     // a target older than this is ignored (no cgame frame: menus, loads)
+#define NX_AIM_SNAP_MS  150     // how long the snap lasts after a new enemy comes into the cone
+
+// How far above 0.5 the slider is, 0 to 1.
+static float NX_AimHigh( void )
+{
+	float high = ( nx_aimAssistStrength - 0.5f ) * 2.0f;
+
+	return high > 0.0f ? ( high < 1.0f ? high : 1.0f ) : 0.0f;
+}
+
+// The most the turning slows, on the target: 0.6 x strength up to 0.5 (0.3
+// there, as v1.2.0), then on to 0.75 at 1.
+static float NX_AimFriction( void )
+{
+	float low = nx_aimAssistStrength < 0.5f ? nx_aimAssistStrength : 0.5f;
+
+	return 0.6f * low + 0.45f * NX_AimHigh();
+}
+
+// The share of the error turned per second while a stick moves: 5 x strength
+// up to 0.5 (2.5 there, as v1.2.0), then on to 12 at 1.
+static float NX_AimPullRate( void )
+{
+	float low = nx_aimAssistStrength < 0.5f ? nx_aimAssistStrength : 0.5f;
+
+	return 5.0f * low + 9.5f * NX_AimHigh();
+}
 
 void NX_AimAssistFrame( void )
 {
@@ -115,7 +146,7 @@ void NX_AimAssistLook( float *yaw, float *pitch )
 	if ( err >= cone ) {
 		return;
 	}
-	scale = 1.0f - nx_aimAssistStrength * NX_AIM_FRICTION * ( 1.0f - err / cone );
+	scale = 1.0f - NX_AimFriction() * ( 1.0f - err / cone );
 	*yaw *= scale;
 	*pitch *= scale;
 	NX_AimLog( "friction", yawErr, pitchErr, cone, scale );
@@ -124,16 +155,36 @@ void NX_AimAssistLook( float *yaw, float *pitch )
 // Pull: while a stick moves, turns viewangles toward the target. msec: this frame.
 void NX_AimAssistPull( float *viewangles, int msec, qboolean sticksMoving )
 {
-	float yawErr, pitchErr, cone, err, share;
+	static int lastEntity = -1, snapUntil;
+	float yawErr, pitchErr, cone, err, share, reach, snap;
+	int now = Sys_Milliseconds();
 
-	if ( !sticksMoving || msec <= 0 || !NX_AimError( &yawErr, &pitchErr, &cone ) ) {
+	if ( !NX_AimError( &yawErr, &pitchErr, &cone ) ) {
+		lastEntity = -1;
 		return;
 	}
 	err = sqrt( yawErr * yawErr + pitchErr * pitchErr );
-	if ( err >= cone * 1.5f || err < 0.05f ) {
+
+	// A new enemy in the cone while the player aims: the snap starts.
+	if ( nx_aimTarget.entity != lastEntity && sticksMoving && err < cone ) {
+		lastEntity = nx_aimTarget.entity;
+		snapUntil = NX_AimHigh() > 0.0f ? now + NX_AIM_SNAP_MS : 0;
+	}
+	if ( !sticksMoving || msec <= 0 ) {
 		return;
 	}
-	share = nx_aimAssistStrength * NX_AIM_PULL * msec * 0.001f;
+	reach = cone * ( 1.5f + 0.5f * NX_AimHigh() );
+	if ( err >= reach || err < 0.05f ) {
+		return;
+	}
+	share = NX_AimPullRate() * msec * 0.001f;
+	if ( now < snapUntil ) {
+		// 25 % of what is left per 60 Hz frame at 1, 12.5 % at 0.75.
+		snap = 0.25f * NX_AimHigh() * msec / 16.67f;
+		if ( snap > share ) {
+			share = snap;
+		}
+	}
 	if ( share > 0.3f ) {
 		share = 0.3f;
 	}

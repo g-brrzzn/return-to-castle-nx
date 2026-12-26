@@ -1,35 +1,57 @@
-RETURN TO CASTLE NX - SESSAO DE TESTE NO CONSOLE (kit16)
+RETURN TO CASTLE NX - SESSAO DE TESTE NO CONSOLE (kit17)
 ========================================================
 
 O que este kit mede:
-- Dois cortes de CPU para o comeco do dam, que no dock rodava a 34 fps:
+- Dois cortes de CPU para o comeco do dam (que no dock rodava a 34 fps):
   as luzes dinamicas calculadas 4 vertices por vez e as curvas dos
-  holofotes sem recalcular o comprimento a cada frame.
-- Cada corte e ligado e desligado com o jogador parado, no dam e no
-  escape1, so no portatil (o tempo de CPU que o corte economiza e o mesmo
-  no dock). Ninguem anda (no kit15 a caminhada no dam fazia o mapa
-  recarregar).
-Tudo automatico, ~3 min. O jogo fecha sozinho no fim.
-Basta trocar o .nro e o env.txt pelos deste kit (os paks continuam).
+  holofotes sem recalcular o comprimento a cada frame. Cada corte e ligado
+  e desligado com o jogador parado, no dam e no escape1, no portatil.
+- O GIROSCOPIO refeito: a mira deve ficar parada com o console parado ou
+  seguro com a mao firme, e ainda virar com um giro lento de verdade.
+- A MIRA ASSISTIDA mais forte na metade de cima: no maximo, quando um
+  inimigo novo chega perto da mira enquanto voce mira, ela da uma puxadinha.
 
 ANTES DE COMECAR
 ----------------
 1. Copie o conteudo da pasta "sd" deste kit para a RAIZ do cartao SD.
 2. Bateria acima de 30%. O console fica FORA do dock a sessao inteira.
 
-A SESSAO (~3 min, nada para apertar)
-------------------------------------
+PARTE 1 - AUTOMATICA (~3 min, nada para apertar)
+------------------------------------------------
 3. Com o console FORA DO DOCK, abra o jogo PELO TITLE OVERRIDE (segure R ao
-   abrir um jogo instalado). Nao aperte nada: ele carrega o escape1 sozinho.
-4. Depois carrega o dam e o escape1 e fica parado em cada um.
-5. No fim ele fecha sozinho e volta ao menu. Se ficar parado mais de 2 min
-   numa tela, feche (HOME, depois X no jogo) e mande os logs assim mesmo.
+   abrir um jogo instalado). Nao aperte nada: ele carrega escape1, dam e
+   escape1 sozinho e fica parado em cada um.
+
+PARTE 2 - GIROSCOPIO (~1 min, siga as linhas amarelas na tela)
+--------------------------------------------------------------
+4. Ele carrega o escape1 de novo. Linhas amarelas "TEST: ..." dizem o que
+   fazer, cada passo uns 15 segundos:
+   a) "console na mesa - nao toque": ponha o console numa mesa e solte.
+   b) "segure parado": segure o console com as duas maos, o mais parado
+      que conseguir.
+   c) "gire devagar": gire devagar para a esquerda e para a direita.
+
+PARTE 3 - JOGO LIVRE (o tempo que quiser)
+-----------------------------------------
+5. Aparece "JOGO LIVRE". O giroscopio esta ligado e a mira assistida no
+   maximo. Jogue normal e repare:
+   - se a mira treme ou anda sozinha com o console parado ou na mao;
+   - se um giro lento ainda vira a mira;
+   - se a mira assistida no maximo puxa bem para os inimigos (com o
+     analogico, nao com o giroscopio), sem ficar exagerada.
+   Se tiver um Pro Controller, conecte no meio do jogo: o giroscopio deve
+   passar para ele na hora. Desconecte: volta para o console.
+6. Para sair: HOME e feche o jogo (X). Me conte o que sentiu.
+
+O giroscopio e a mira assistida ficam ligados depois. Para mudar:
+Options > Controls > Misc (Gyro Aiming, Gyro Sensitivity, Aim Assist).
 
 O QUE ME MANDAR
 ---------------
 - sdmc:/return-to-castle/logs/return-to-castle-nx.log
 - sdmc:/return-to-castle/logs/profile.txt
 - a pasta sdmc:/return-to-castle/main/screenshots
+- o que voce sentiu no giroscopio e na mira assistida
 
 NAO mande os arquivos do jogo (.pk3), saves ou chaves.
 

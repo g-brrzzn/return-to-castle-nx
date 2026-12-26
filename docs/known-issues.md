@@ -13,8 +13,9 @@ stops the game from being played.
   1280x720) and play goes on (kit14).
 - **Still open:** starting from
   the album (applet mode: limited memory; the game uses 480-610 MB of heap in play).
-- **Still open (v1.2.0):** how strong the aim assist and the vibration feel, and the motors themselves (the emulator
-  logs the `SDL_GameControllerRumble` calls, not the vibration); gyro aiming's axes (`nx_gyro`, off by default).
+- **Fixed:** the aim assist and gyro aiming work in play on a console (by feel, kit17's build).
+- **Still open (v1.2.0):** how strong the vibration feels, and the motors themselves (the emulator logs the
+  `SDL_GameControllerRumble` calls, not the vibration).
 - **Evidence:** kit9's log (8 s and 1.2 s frames, then minutes of play); kit14's `[RTC-APPLET]` lines.
 
 ## Black surfaces in the emulator after several map loads
@@ -38,8 +39,9 @@ stops the game from being played.
   walking 60 fps.
 - **Still open:** dam at its start, still: 34 fps docked, frames of 33 ms. The main thread's CPU is 16.1 ms there
   (handheld 14.9 ms, 58.5 fps), so docked it misses the 16.7 ms frame and waits for the next refresh. About 1.5 ms
-  less CPU there would hold 60 fps ([performance.md](performance.md)).
-- **Evidence:** kit15, states `dam-D` and `dam-A` (`profile_report.py --label dam-D`).
+  less CPU there would hold 60 fps ([performance.md](performance.md)). kit17: the dynamic-light and spline cuts
+  take 1.0 ms off there handheld (about 15.1 ms docked, if docked adds the same 0.2-0.3 ms), not yet measured docked.
+- **Evidence:** kit15, states `dam-D` and `dam-A` (`profile_report.py --label dam-D`); kit17, `dam-A1a` to `dam-A1b`.
 
 ## Loads and the first frames after one
 
@@ -67,9 +69,16 @@ stops the game from being played.
 
 ## Gyro aiming
 
-- **Fixed:** written (`nx_gyro`), off by default.
-- **Still open:** which sensor axis is yaw and which is pitch has not been checked on a console (`nx_gyroLog 1`
-  logs raw values for that).
+- **Fixed:** written (`nx_gyro`), off by default. The turn comes from the wrist motion (sensor Y) and the
+  steering-wheel motion (Z) together, the pitch from the tilt (X); every sample since the last frame is averaged, not
+  one per frame; the console's zero-drift correction in its standard mode, and a dead zone and ramp on the turn
+  rate (`nx_gyroDeadzone`, `nx_gyroTighten`), so the view stays still (the loose mode of the first version let it
+  creep). Sensitivity is on the Misc page. On a console: at rest the view did not move in 45 s (kit17), and aiming in
+  play works, by feel.
+- **Still open:** a controller connected while playing should take over at once; this build's version of that fix has
+  not run with a second controller. The axes, the dead zone, the ramp and the default sensitivity
+  (`nx_gyroSensitivity` 1) are chosen by feel, not measured (**UNVERIFIED** as numbers). Reversed directions are fixed with `nx_gyroSign` and
+  `nx_gyroPitchSign` set to `-1`.
 
 ## Save names used UTC
 
