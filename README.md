@@ -15,7 +15,7 @@ HOME) and graphics through OpenGL on Mesa/Nouveau.
 ## Features
 
 **Made for the Switch**
-- **60 fps in handheld mode**, the whole campaign, and maps that load in about 9-12 seconds.
+- **60 fps in handheld mode**, the whole campaign, and maps that load in about 7-10 seconds.
 - **Widescreen done right:** the HUD and the menus keep their proportions on the 16:9 screen, the crosshair stays
   round, and the HUD sits in the corners.
 - **Docked and handheld:** the picture follows the mode, 1280x720 in your hands and 1920x1080 on the TV, switching by
@@ -154,16 +154,17 @@ are in [docs/progress-log.md](docs/progress-log.md), and each one can be turned 
   GPU.
 
 **Loading and saving**
-- A map loads in 10-13.5 s (it took 25-33 s). Each file the game opened inside a `.pk3` used to search the whole
+- A map loads in 7-10 s (it took 25-33 s). Each file the game opened inside a `.pk3` used to search the whole
   archive again, about 70 small reads from the card; now it reuses what the first search found.
 - The CPU boost covers the whole load, the system's file service included.
 - The game no longer asks the card about files that are not there: before each file in a `.pk3` it looked for a
   loose copy in every folder, a slow question for an SD card. Remembering which folders do not exist took 2-2.6 s off
   each load (escape1 16.1 → 13.5 s).
+- The memory Mesa uses to send each texture to the GPU is kept for the next one: 2-2.7 s off each load.
 - Saving takes 0.15-0.6 s (it took 3.6-4.6 s): saves were written to the card 1 KB at a time, now 64 KB.
 - Starting the game no longer restarts the video a second time after it was closed from the HOME menu.
 
-**Next:** reading the card while the processor works (a second core), and measurements in docked mode.
+**Next:** reading the card while the processor works (a second core).
 
 ## Building from source
 

@@ -3,7 +3,14 @@
 What changed for players, newest first. The engineering record (every console session, what it measured) is
 [docs/progress-log.md](docs/progress-log.md).
 
-## Unreleased
+## v1.3.0 (26 December 2026)
+
+Gyro aiming redone, a stronger aim assist for those who want it, and shorter loads.
+
+**Faster**
+- Maps load 2-2.7 s sooner than in v1.2.0 (measured on a Switch: escape1 10.8 → about 8 s, forest 9.2 → about 7 s):
+  the memory used to send textures to the GPU is kept for the next one instead of being asked for again each time.
+- Scenes with moving lights ask less of the processor (1 ms less a frame at the start of dam).
 
 **Aiming**
 - Gyro aiming turns when you bring one wrist towards your eye and the other away (or turn the screen like a steering
@@ -18,6 +25,14 @@ What changed for players, newest first. The engineering record (every console se
 - Aim assist is stronger in the upper half of its slider: the turning slows more on an enemy, the view turns toward
   him faster and from a little further, and when a new enemy comes near the crosshair while you aim, the view
   takes a short quick pull onto him. At the middle (the default) and below it works as before.
+
+**Installing or updating:** extract the zip to the root of your SD card (it replaces the app; your saves and
+settings stay). First time: copy your game's `.pk3` files too, see the [README](README.md#how-to-install).
+
+If something goes wrong, [send us the log](README.md#reporting-a-problem).
+
+Gyro aiming in this version started from [jackazz86](https://github.com/jackazz86)'s
+[pull request](https://github.com/g-brrzzn/return-to-castle-nx/pull/1).
 
 ## v1.2.0 (10 December 2026)
 
