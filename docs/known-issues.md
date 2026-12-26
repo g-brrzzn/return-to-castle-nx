@@ -13,9 +13,9 @@ stops the game from being played.
   1280x720) and play goes on (kit14).
 - **Still open:** starting from
   the album (applet mode: limited memory; the game uses 480-610 MB of heap in play).
-- **Still open (v1.2.0):** how strong the aim assist and the vibration feel, and the motors themselves (the emulator
-  logs the `SDL_GameControllerRumble` calls, not the vibration); gyro aiming (`nx_gyro`, off by default): its axes,
-  its default sensitivity and how still the view stays with the controller at rest.
+- **Fixed:** the aim assist and gyro aiming work in play on a console (by feel, kit17's build).
+- **Still open (v1.2.0):** how strong the vibration feels, and the motors themselves (the emulator logs the
+  `SDL_GameControllerRumble` calls, not the vibration).
 - **Evidence:** kit9's log (8 s and 1.2 s frames, then minutes of play); kit14's `[RTC-APPLET]` lines.
 
 ## Black surfaces in the emulator after several map loads
@@ -72,14 +72,12 @@ stops the game from being played.
 - **Fixed:** written (`nx_gyro`), off by default. The turn comes from the wrist motion (sensor Y) and the
   steering-wheel motion (Z) together, the pitch from the tilt (X); every sample since the last frame is averaged, not
   one per frame; the console's zero-drift correction in its standard mode, and a dead zone and ramp on the turn
-  rate (`nx_gyroDeadzone`, `nx_gyroTighten`), so the view stays still with the controller at rest or held still
-  (the loose mode of the first version let the view creep). A controller connected while playing takes over at
-  once. Sensitivity is on the Misc page.
-- **Still open:** kit17: with the console on a table and held still the view did not move, but a "turn slowly"
-  step read exactly zero too, so whether slow turns get through the standard zero-drift mode is open (or there was no
-  turn: the log cannot tell). The axes, the dead zone and the ramp are **UNVERIFIED** (chosen by feel, not measured);
-  the default sensitivity (`nx_gyroSensitivity` 1) is a starting point, not measured here; it was
-  carried over from the same motion on another Switch port. Reversed directions are fixed with `nx_gyroSign` and
+  rate (`nx_gyroDeadzone`, `nx_gyroTighten`), so the view stays still (the loose mode of the first version let it
+  creep). Sensitivity is on the Misc page. On a console: at rest the view did not move in 45 s (kit17), and aiming in
+  play works, by feel.
+- **Still open:** a controller connected while playing should take over at once; this build's version of that fix has
+  not run with a second controller. The axes, the dead zone, the ramp and the default sensitivity
+  (`nx_gyroSensitivity` 1) are chosen by feel, not measured (**UNVERIFIED** as numbers). Reversed directions are fixed with `nx_gyroSign` and
   `nx_gyroPitchSign` set to `-1`.
 
 ## Save names used UTC

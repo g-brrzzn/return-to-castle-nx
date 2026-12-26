@@ -18,7 +18,7 @@ All sessions: handheld, firmware 23.0.1, started by title override (an applicati
 
 | Session | Build | Forest 720p | Escape1 720p | Forest load | Save | What it settled |
 |---|---|---|---|---|---|---|
-| [kit17](#kit17) | 3253d4f5 | — | 60 fps | — | — | dam's CPU cuts: 1 ms less a frame; gyro still at rest; slow turns read as zero |
+| [kit17](#kit17) | 3253d4f5 | — | 60 fps | — | — | dam's CPU cuts: 1 ms less a frame; gyro still at rest; gyro and aim assist work in play |
 | [kit15](#kit15) | da86075b | 60 fps | 60 fps | 6.6 s | — | PGO build: 2-5 % less CPU a frame, loads 0.2-0.5 s shorter; dam docked 30-35 fps standing |
 | [kit14](#kit14) | 7a5c8b16 | 60 fps | 60 fps | 6.8-7.0 s | — | Texture staging buffers kept: loads 2.0-2.7 s shorter; escape1 docked 60 fps at 1080p |
 | [kit13](#kit13) | 8dc935c2 | 60 fps | 60 fps | 9.1-9.2 s | — | The log's flush off the main thread changes nothing; card requests counted |
@@ -69,6 +69,10 @@ All sessions: handheld, firmware 23.0.1, started by title override (an applicati
   either the turn was below what it lets through, or there was none (the log cannot tell).
 - **Open:** whether slow turns reach the game in standard mode (a session comparing loose and standard with the
   same three steps); the aim assist with enemies in sight; the controller change; dam docked with the cuts.
+- **Later found:** the console was left lying during all three gyro steps, so the "held still" and "turn slowly"
+  zeros are a console at rest too and say nothing about the hand or slow turns. In play on a console the gyro and the
+  aim assist work (by feel, no numbers); no session comparing the zero-drift modes is needed. Still open: the
+  controller change, dam docked with the cuts.
 
 ## kit15
 
